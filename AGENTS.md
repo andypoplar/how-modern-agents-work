@@ -64,7 +64,7 @@ how-modern-agents-work/
 开发任何一座剧场（如 `src/theaters/p01-execution-state/`）时，严格按以下顺序执行：
 
 1. **核对蓝图与真源**：阅读 `docs/specs/PILLAR_BLUEPRINT.md` 中该柱子的分镜设计，必要时查阅对应源码/笔记核实细节。
-2. **编写剧场脚本 (`script.ts`)**：严格按 `TheaterModule` 契约编写 4~6 幕分镜（满足 `baseline` → `wall` → `evolution` → `sandbox` 四拍节奏），并补全 `interviewBrief`（30 秒口述 + Trade-off 追问 + 三方对照表）。
+2. **编写分镜脚本 (`script.ts`)**：按 `docs/specs/THEATER_SPEC.md` 匹配该模块最自然的叙事模式（`walkthrough` 真实过程拆帧 / `escalation` 压力递增演进 / `comparison` 同题横向对照），并补全 `interviewBrief`（30 秒口述 + Trade-off 追问 + 三方对照表）。
 3. **实现专属舞台装置 (`Stage.tsx`)**：只接收当前 `actIndex`、`activeVariant`、`sandboxState` 与回调，纯声明式驱动该柱子专属的 SVG / Canvas / HTML 动画装置。
 4. **注入 What-If 交互控件**：在 `sandbox` 幕（或全程关键节点）提供至少 1~2 个真实的故障注入或机制开关（例如“关闭 KV Cache 前缀锁”、“在节点 B 注入崩溃”、“在 `interrupt()` 前写入非幂等扣款”），让读者眼见为实。
 5. **注册接入**：在 `src/theaters/registry.ts` 注册该剧场，并更新 `src/data/pillars.ts` 与 `README.md` 的状态标记。

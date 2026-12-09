@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Layers, Moon, Sun } from 'lucide-react';
-import { PILLARS, SYSTEM_LABELS } from '@/data/pillars';
+import { NARRATIVE_MODE_META, PILLARS, SYSTEM_LABELS } from '@/data/pillars';
 import { useTheme } from '@/context/ThemeContext';
 
 const STATUS_BADGE = {
@@ -87,8 +87,8 @@ export function HomePage() {
           style={{ color: 'var(--color-text-secondary)' }}
         >
           基于 <strong>Claude Code</strong>、<strong>DeepSeek Harness</strong> 与{' '}
-          <strong>LangGraph</strong> 真实源码拆解。每个模块围绕真实执行过程定制专属交互演示，按
-          「朴素起点 → 撞墙现场 → 架构演进 → 自由实验」逐步展开，并内置面试速答与三方选型对照。
+          <strong>LangGraph</strong> 真实源码拆解。按每个模块的技术本质匹配
+          「真实过程拆帧」「压力递增演进」或「同题横向对照」，并内置面试速答与三方选型表。
         </p>
       </section>
 
@@ -97,6 +97,7 @@ export function HomePage() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {PILLARS.map((pillar) => {
             const badge = STATUS_BADGE[pillar.status];
+            const mode = NARRATIVE_MODE_META[pillar.narrativeMode];
             return (
               <Link
                 key={pillar.id}
@@ -118,6 +119,12 @@ export function HomePage() {
                         }}
                       >
                         {pillar.code}
+                      </span>
+                      <span
+                        className="rounded-full px-2 py-0.5 text-[11px] font-medium"
+                        style={{ backgroundColor: mode.softVar, color: mode.colorVar }}
+                      >
+                        {mode.label}
                       </span>
                       <span
                         className="rounded-full px-2 py-0.5 text-[11px] font-medium"

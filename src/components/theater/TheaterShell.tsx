@@ -11,7 +11,7 @@ import {
   RotateCcw,
   Sun,
 } from 'lucide-react';
-import { BEAT_META, SYSTEM_LABELS } from '@/data/pillars';
+import { STEP_TONE_META, SYSTEM_LABELS } from '@/data/pillars';
 import { useTheme } from '@/context/ThemeContext';
 import type { SystemVariant, TheaterModule } from '@/types/theater';
 import { InterviewDrawer } from './InterviewDrawer';
@@ -50,7 +50,7 @@ export function TheaterShell({ module }: TheaterShellProps) {
   }, [meta.id, meta.supportedVariants, module.defaultSandboxState]);
 
   const currentAct = acts[actIndex] ?? acts[0];
-  const beatInfo = BEAT_META[currentAct.beat];
+  const toneInfo = STEP_TONE_META[currentAct.tone];
 
   const handleNext = useCallback(() => {
     setActIndex((i) => Math.min(i + 1, acts.length - 1));
@@ -275,11 +275,11 @@ export function TheaterShell({ module }: TheaterShellProps) {
               <span
                 className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
                 style={{
-                  backgroundColor: beatInfo.softVar,
-                  color: beatInfo.colorVar,
+                  backgroundColor: toneInfo.softVar,
+                  color: toneInfo.colorVar,
                 }}
               >
-                {beatInfo.label}
+                {currentAct.badge}
               </span>
               <h2 className="text-sm font-semibold md:text-base">{currentAct.title}</h2>
             </div>
@@ -388,7 +388,7 @@ export function TheaterShell({ module }: TheaterShellProps) {
           <div className="flex flex-1 items-center justify-center gap-2" role="navigation" aria-label="分幕进度">
             {acts.map((act, idx) => {
               const active = idx === actIndex;
-              const info = BEAT_META[act.beat];
+              const info = STEP_TONE_META[act.tone];
               return (
                 <button
                   key={act.id}

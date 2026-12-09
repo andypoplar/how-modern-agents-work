@@ -1,14 +1,14 @@
-import { BEAT_META, SYSTEM_LABELS } from '@/data/pillars';
+import { NARRATIVE_MODE_META, STEP_TONE_META, SYSTEM_LABELS } from '@/data/pillars';
 import type { PillarMeta, StageProps } from '@/types/theater';
 
 /**
  * Fallback blueprint preview stage shown for pillars whose custom interactive
- * mechanism is scheduled next. Displays the pillar's planned four-beat structure
- * cleanly so every route works out of the box.
+ * mechanism is scheduled next.
  */
 export function createBlueprintStage(meta: PillarMeta) {
   return function BlueprintPreviewStage({ act, activeVariant }: StageProps) {
-    const beat = BEAT_META[act.beat];
+    const tone = STEP_TONE_META[act.tone];
+    const mode = NARRATIVE_MODE_META[meta.narrativeMode];
     const variantInfo = SYSTEM_LABELS[activeVariant];
 
     return (
@@ -20,12 +20,20 @@ export function createBlueprintStage(meta: PillarMeta) {
         }}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span
-            className="font-mono-num rounded-full px-3 py-1 text-xs font-semibold"
-            style={{ backgroundColor: beat.softVar, color: beat.colorVar }}
-          >
-            分镜蓝图预览 · {beat.label}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className="font-mono-num rounded-full px-3 py-1 text-xs font-semibold"
+              style={{ backgroundColor: mode.softVar, color: mode.colorVar }}
+            >
+              {mode.label}
+            </span>
+            <span
+              className="font-mono-num rounded-full px-3 py-1 text-xs font-medium"
+              style={{ backgroundColor: tone.softVar, color: tone.colorVar }}
+            >
+              {act.badge}
+            </span>
+          </div>
           <span
             className="font-mono-num rounded-full px-3 py-1 text-xs font-medium"
             style={{ backgroundColor: variantInfo.softVar, color: variantInfo.colorVar }}
@@ -58,7 +66,7 @@ export function createBlueprintStage(meta: PillarMeta) {
             className="mb-2 text-xs font-semibold uppercase tracking-wider"
             style={{ color: 'var(--color-text-muted)' }}
           >
-            本柱将实现的核心源码过程演示
+            本模块将演示的核心源码过程
           </div>
           <ul className="space-y-1.5 text-sm" style={{ color: 'var(--color-text-primary)' }}>
             {meta.highlights.map((item, idx) => (

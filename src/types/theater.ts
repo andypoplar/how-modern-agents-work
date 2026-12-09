@@ -1,12 +1,19 @@
 import type { ComponentType } from 'react';
 
 /**
- * Four-Beat Evolution Method (See docs/specs/THEATER_SPEC.md)
+ * Three natural narrative modes matched to each module's engineering nature
+ * (See docs/specs/THEATER_SPEC.md)
  */
-export type BeatType = 'baseline' | 'wall' | 'evolution' | 'sandbox';
+export type NarrativeMode = 'walkthrough' | 'escalation' | 'comparison';
 
 /**
- * Supported Agent Runtime perspectives across theaters
+ * Semantic phase tags for individual steps inside a module.
+ * Modules choose only the phases that naturally fit their story (never forced).
+ */
+export type StepTone = 'flow' | 'stress' | 'mechanism' | 'compare' | 'experiment';
+
+/**
+ * Supported Agent Runtime perspectives
  */
 export type SystemVariant = 'all' | 'claude-code' | 'deepseek-harness' | 'langgraph';
 
@@ -20,12 +27,14 @@ export interface SourceAnchor {
 
 export interface TheaterAct {
   id: string;
-  beat: BeatType;
+  tone: StepTone;
+  /** Concise phase badge shown next to step title (e.g. "Step 01 · Plan" / "水位 90%" / "同题对照") */
+  badge: string;
   title: string;
   narration: string;
-  /** Optional concise technical takeaway shown as a compact pill */
+  /** Optional concise technical takeaway */
   keyInsight?: string;
-  /** Real codebase references backing this act */
+  /** Real codebase references backing this step */
   sourceAnchors?: SourceAnchor[];
   /** Suggested auto-play dwell duration in milliseconds (default 4500) */
   durationMs?: number;
@@ -66,6 +75,7 @@ export interface PillarMeta {
   subtitle: string;
   question: string;
   mechanismName: string;
+  narrativeMode: NarrativeMode;
   supportedVariants: SystemVariant[];
   status: PillarStatus;
   highlights: string[];

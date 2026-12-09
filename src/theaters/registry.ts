@@ -1,46 +1,102 @@
 import { PILLARS } from '@/data/pillars';
 import { createBlueprintStage } from '@/components/theater/BlueprintPreviewStage';
-import type { PillarMeta, TheaterModule } from '@/types/theater';
+import type { PillarMeta, TheaterAct, TheaterModule } from '@/types/theater';
 
-/**
- * Generates a compliant four-beat blueprint module for pillars not yet wired
- * with their bespoke interactive stage. Replace entries in CUSTOM_THEATERS as
- * each pillar theater is built.
- */
+function buildDefaultActs(meta: PillarMeta): TheaterAct[] {
+  if (meta.narrativeMode === 'walkthrough') {
+    return [
+      {
+        id: `${meta.id}-step-1`,
+        tone: 'flow',
+        badge: 'Step 01 · 启动与输入',
+        title: `真实任务进入：${meta.title}开始运转`,
+        narration: `不绕弯子，直接用一条真实请求启动系统，观察「${meta.mechanismName}」的第一阶段状态变化。`,
+      },
+      {
+        id: `${meta.id}-step-2`,
+        tone: 'mechanism',
+        badge: 'Step 02 · 核心机制执行',
+        title: '关键机制落盘与状态跃迁',
+        narration: '逐帧拆解核心数据结构、版本/事件记录或控制流如何精确推进。',
+      },
+      {
+        id: `${meta.id}-step-3`,
+        tone: 'experiment',
+        badge: 'Step 03 · 破坏与故障注入',
+        title: '如果改错一行代码或中途崩溃会发生什么？',
+        narration: '通过交互开关注入真实生产故障或反模式写法，直观看清为什么源码必须这样守住边界。',
+      },
+    ];
+  }
+
+  if (meta.narrativeMode === 'comparison') {
+    return [
+      {
+        id: `${meta.id}-step-1`,
+        tone: 'compare',
+        badge: '同题设定',
+        title: `同一个真实任务：${meta.question}`,
+        narration: '不预设谁更高级，直接给不同架构路线输入同一个工程任务，对比它们的起点与假设。',
+      },
+      {
+        id: `${meta.id}-step-2`,
+        tone: 'flow',
+        badge: '同屏运行',
+        title: `${meta.mechanismName}：实时过程对照`,
+        narration: '同步观察不同架构在调用次数、延迟、Token 消耗或状态结构上的真实运行过程。',
+      },
+      {
+        id: `${meta.id}-step-3`,
+        tone: 'experiment',
+        badge: '场景权衡',
+        title: '拨动约束条件，验证架构选型边界',
+        narration: '切换任务复杂度、环境约束或团队需求，直观验证各条路线的 Trade-off。',
+      },
+    ];
+  }
+
+  // escalation
+  return [
+    {
+      id: `${meta.id}-step-1`,
+      tone: 'flow',
+      badge: '常规负载',
+      title: `任务初期：${meta.title}平稳运行`,
+      narration: '从真实会话与常规任务负载出发，观察资源水位与上下文在健康区间内的运行状态。',
+    },
+    {
+      id: `${meta.id}-step-2`,
+      tone: 'stress',
+      badge: '逼近红线',
+      title: '规模与复杂度上升：系统撞上资源瓶颈',
+      narration: '随着对话轮次拉长、工具输出暴涨或并发升高，亲眼看到失控指标如何触发预警。',
+    },
+    {
+      id: `${meta.id}-step-3`,
+      tone: 'mechanism',
+      badge: '防线激活',
+      title: `${meta.mechanismName}逐级介入`,
+      narration: '按真实阈值顺序观察系统如何通过压缩、溢写、索引或分治隔离把状态拉回可控区。',
+    },
+    {
+      id: `${meta.id}-step-4`,
+      tone: 'experiment',
+      badge: '压力调节',
+      title: '自由注入负载，验证阈值与代价',
+      narration: '手动调节压力参数或关闭关键保护开关，即时观察指标变化。',
+    },
+  ];
+}
+
 function buildBlueprintModule(meta: PillarMeta): TheaterModule {
   return {
     meta,
-    acts: [
-      {
-        id: `${meta.id}-baseline`,
-        beat: 'baseline',
-        title: `第 1 幕 · 朴素起点：${meta.title}的最简做法`,
-        narration: `围绕核心命题「${meta.question}」，从最直觉的最小原型出发，先跑通 Happy Path。`,
-      },
-      {
-        id: `${meta.id}-wall`,
-        beat: 'wall',
-        title: '第 2 幕 · 撞墙现场：生产压力下的系统崩溃',
-        narration: '引入真实工程负载、异常中断或资源瓶颈，亲眼观察朴素方案如何在边界条件下翻车。',
-      },
-      {
-        id: `${meta.id}-evolution`,
-        beat: 'evolution',
-        title: `第 3 幕 · 架构演进：${meta.mechanismName}`,
-        narration: `逐层拆解核心设计如何化解撞墙问题，并支持在顶部切换三方工业级源码视角进行横向对照。`,
-      },
-      {
-        id: `${meta.id}-sandbox`,
-        beat: 'sandbox',
-        title: '第 4 幕 · 自由实验：What-If 故障与开关',
-        narration: '亲手切换关键机制开关或注入异常，验证架构 Trade-off；按 I 键可随时呼出面试速答抽屉。',
-      },
-    ],
+    acts: buildDefaultActs(meta),
     interviewBrief: {
       elevatorPitch: `本模块聚焦「${meta.title}」，核心回答：${meta.question}（待接入专属交互演示后同步补全源码级口述提纲。）`,
       tradeoffs: [
         {
-          question: `为什么「${meta.title}」不能停留在朴素实现？`,
+          question: `「${meta.title}」在真实生产中有哪些关键机制与权衡？`,
           answer: meta.highlights.join('；') + '。',
         },
       ],
@@ -50,7 +106,7 @@ function buildBlueprintModule(meta: PillarMeta): TheaterModule {
 }
 
 /**
- * Registry of bespoke interactive theaters keyed by pillar slug.
+ * Registry of bespoke interactive modules keyed by pillar slug.
  * As each pillar is built inside `src/theaters/pXX-slug/`, register it here.
  */
 const CUSTOM_THEATERS: Partial<Record<string, TheaterModule>> = {};

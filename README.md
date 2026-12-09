@@ -17,10 +17,10 @@
 - 看不见为什么把动态时间戳塞进 System Prompt 头部会导致整段 KV Cache 全线雪崩；
 - 看不见传统串行 Tool Calling 与 DeepSeek Harness 的 **PTC（编程式工具调用）** 在延迟与 Token 上的数量级差距。
 
-**How Modern Agents Work** 以现代 Agent 的核心架构模块为主轴，为每个模块设计**专属的交互式分镜演进演示**：
-1. **先撞墙，再长架构**：每个模块都遵循「朴素起点 → 撞墙现场 → 架构演进 → 自由实验（What-If）」四拍节奏；
-2. **一模块一交互，拒绝模板化**：不为所有模块硬套同一种框线图，每个模块采用最贴合其底层机理的可视化演示；
-3. **三家工业级源码同台对照**：随时切换/对照 **Claude Code**、**DeepSeek Harness (`dsh`)**、**LangGraph** 的真实工程抉择；
+**How Modern Agents Work** 以现代 Agent 的核心架构模块为主轴，按每个模块的技术本质匹配三种自然叙事方式：
+1. **真实过程拆帧**（01 / 04 / 07）：直接跑真系统，逐帧解剖运行状态、落盘与异常恢复，用破坏开关验证红线；
+2. **压力递增演进**（02 / 05 / 06）：随真实负载升高自然逼近红线，亲眼看压缩、溢写、索引与多 Agent 分治逐级激活；
+3. **同题横向对照**（00 / 03）：把同一个真实任务丢进不同架构路线同屏实跑，一眼看穿延迟、成本与设计 Trade-off；
 4. **学习与面试双栖**：内置快捷键驱动的分步控制器，以及可一键呼出的「面试速答与 Trade-off 抽屉」。
 
 ---
@@ -54,7 +54,7 @@
 ## 🛠️ 技术栈与本地运行 {#tech-stack}
 
 - **Frontend**: React 19 + TypeScript + Vite + Tailwind CSS v4 + Motion (`motion/react`) + Lucide Icons
-- **Deployment**: 纯前端静态站点，零后端依赖，内置 GitHub Actions 自动部署至 GitHub Pages
+- **Deployment**: 纯前端静态站点，零后端依赖；内置 CI 校验工作流与手动触发的 GitHub Pages 部署工作流（仓库公开后按需开启自动部署）
 
 ```bash
 # 安装依赖
