@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>How Modern Agents Work — 现代 Agent 交互式分镜演进剧场</title>
+    <meta
+      name="description"
+      content="超越静态图文，用交互式分镜演进剧场解剖 Claude Code、DeepSeek Harness 与 LangGraph 的真实运行过程。"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('hmaw-theme');
+          var theme =
+            saved === 'dark' || saved === 'light'
+              ? saved
+              : window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.style.colorScheme = theme;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

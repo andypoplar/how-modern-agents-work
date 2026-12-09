@@ -1,0 +1,102 @@
+/* ==========================================================================
+   Design Tokens — Single Source of Truth (See docs/specs/DESIGN_SYSTEM.md)
+   Aesthetic: Precision Editorial Lab
+   ========================================================================== */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --color-bg-canvas: #fafaf8;
+  --color-bg-surface: #ffffff;
+  --color-bg-subtle: #f3f2ee;
+  --color-bg-stage: #ffffff;
+  --color-bg-grid: rgba(15, 23, 42, 0.045);
+
+  /* Borders */
+  --color-border-subtle: #e7e5df;
+  --color-border-strong: #d4d1c8;
+
+  /* Typography */
+  --color-text-primary: #14171f;
+  --color-text-secondary: #4b5563;
+  --color-text-muted: #78808f;
+
+  /* Three Agent Runtime Brand Colors */
+  --color-brand-claude: #c2592b;
+  --color-brand-claude-soft: rgba(194, 89, 43, 0.1);
+  --color-brand-deepseek: #2563eb;
+  --color-brand-deepseek-soft: rgba(37, 99, 235, 0.1);
+  --color-brand-langgraph: #0d9488;
+  --color-brand-langgraph-soft: rgba(13, 148, 136, 0.1);
+
+  /* Semantic Theater States */
+  --color-signal: #2563eb;
+  --color-signal-soft: rgba(37, 99, 235, 0.1);
+  --color-success: #059669;
+  --color-success-soft: rgba(5, 150, 105, 0.1);
+  --color-warning: #d97706;
+  --color-warning-soft: rgba(217, 119, 6, 0.12);
+  --color-danger: #dc2626;
+  --color-danger-soft: rgba(220, 38, 38, 0.1);
+  --color-accent: #7c3aed;
+  --color-accent-soft: rgba(124, 58, 237, 0.1);
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-pill: 9999px;
+
+  /* Motion */
+  --duration-fast: 150ms;
+  --duration-base: 320ms;
+  --duration-flow: 700ms;
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Fonts */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, ui-monospace, monospace;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --color-bg-canvas: #0f1115;
+  --color-bg-surface: #161920;
+  --color-bg-subtle: #1d212b;
+  --color-bg-stage: #12151b;
+  --color-bg-grid: rgba(255, 255, 255, 0.045);
+
+  /* Borders */
+  --color-border-subtle: #252a35;
+  --color-border-strong: #343b4a;
+
+  /* Typography */
+  --color-text-primary: #eef1f7;
+  --color-text-secondary: #a1a9b8;
+  --color-text-muted: #6e7788;
+
+  /* Three Agent Runtime Brand Colors */
+  --color-brand-claude: #e87a4a;
+  --color-brand-claude-soft: rgba(232, 122, 74, 0.15);
+  --color-brand-deepseek: #60a5fa;
+  --color-brand-deepseek-soft: rgba(96, 165, 250, 0.15);
+  --color-brand-langgraph: #2dd4bf;
+  --color-brand-langgraph-soft: rgba(45, 212, 191, 0.15);
+
+  /* Semantic Theater States */
+  --color-signal: #60a5fa;
+  --color-signal-soft: rgba(96, 165, 250, 0.15);
+  --color-success: #34d399;
+  --color-success-soft: rgba(52, 211, 153, 0.15);
+  --color-warning: #fbbf24;
+  --color-warning-soft: rgba(251, 191, 36, 0.15);
+  --color-danger: #f87171;
+  --color-danger-soft: rgba(248, 113, 113, 0.15);
+  --color-accent: #a78bfa;
+  --color-accent-soft: rgba(167, 139, 250, 0.15);
+}
