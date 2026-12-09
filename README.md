@@ -1,6 +1,6 @@
 # How Modern Agents Work
 
-> **Interactive Agent Architecture** — 超越静态文档，用交互式分镜演进拆解 **Claude Code × DeepSeek Harness × LangGraph** 的真实运行过程。
+> **Interactive Agent Architecture** — 超越静态文档，用交互式分镜演进拆解 **Claude Code × DeepSeek Harness** 的真实运行过程。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-0f172a.svg?style=flat-square)](./LICENSE)
 [![Stack](https://img.shields.io/badge/Stack-React_19_+_TypeScript_+_Vite-2563eb.svg?style=flat-square)](#tech-stack)
@@ -27,15 +27,15 @@
 
 ## 🏛️ 架构地图：00 基座 + 七大核心柱子 {#architecture-pillars}
 
-| 编号 | 模块 | 交互演进形式 | 三方源码对照焦点 | 状态 |
+| 编号 | 模块 | 交互演进形式 | 双方案源码对照焦点 | 状态 |
 | :---: | :--- | :--- | :--- | :---: |
-| **00** | **架构哲学基座** | 积木装配与内核解剖台 | CC 单机一体化 · DSH Cordis「一切皆插件」· LG 编译消解图边 (`channels + nodes`) | 🚧 规划完成 |
-| **01** | **执行引擎与状态持久化** | 回合心跳轨道 + 落盘解剖透视 | CC `StreamingToolExecutor` · DSH 事件溯源 JSONL (`Model-visible ⟺ logged`) · LG Pregel 回合制 + Postgres 3 表 | 🚧 规划完成 |
+| **00** | **架构哲学基座** | 双内核装配台 | CC 单机一体化 · DSH Cordis「一切皆插件」与可逆副作用 | 🚧 规划完成 |
+| **01** | **执行引擎与状态持久化** | 双引擎过程解剖台 | CC 双层生成器 & 流式抢跑 & 错误扣留 · DSH 三态机 & 事件溯源 Surface & 三域事件 | ✅ 已完成 |
 | **02** | **上下文工程与成本控制** | 水位警报 + KV Cache 热力图 + 五道压缩闸 | CC 五级压缩 & 静态前缀锁 · DSH 溢写 (Spill) + 防死循环 Guard | 🚧 规划完成 |
-| **03** | **工具系统与扩展编排** | 串行调用 vs PTC 代码编排赛跑 + Seam 切换 | CC 并发工具管道 · DSH 三角能力 Seam + PTC 沙箱编排 + MCP | 🚧 规划完成 |
-| **04** | **安全防线与可控执行 (HITL)** | 高危命令安检流水线 + `interrupt()` 冰冻复活 | CC 权限分类器 & Hook · DSH OS 沙箱 & `guard()` 一票否决 · LG `interrupt()` 抛异常暂停与重跑 | 🚧 规划完成 |
-| **05** | **记忆、知识检索与技能** | 双层索引档案柜 + 技能卡槽热插拔 | CC `MEMORY.md` 封闭分类与新鲜度告警 · DSH SQLite FTS 跨会话检索 + Skills / Preset | 🚧 规划完成 |
-| **06** | **多 Agent 协作与长任务编排** | 父子上下文分叉树 + 依赖 DAG 推进板 | CC Subagent / Worktree / Teams · DSH Fork/Spawn & 桥接 CC/Codex · LG `Send` 折扇并发 | 🚧 规划完成 |
+| **03** | **工具系统与扩展编排** | 串行调用 vs PTC 赛跑 + Seam 切换器 | CC 并发工具管道 · DSH 三角能力 Seam + PTC 沙箱编排 + MCP | 🚧 规划完成 |
+| **04** | **安全防线与可控执行 (HITL)** | 高危命令安检流水线与沙盒防线 | CC 权限分类器 & Hook · DSH OS 沙箱 & `guard()` 一票否决 | 🚧 规划完成 |
+| **05** | **记忆、知识检索与技能** | 双层索引档案柜 + 技能卡槽热插拔 | CC `MEMORY.md` 封闭分类与新鲜度告警 · DSH SQLite FTS5 跨会话检索 + Skills / Preset | 🚧 规划完成 |
+| **06** | **多 Agent 协作与长任务编排** | 父子上下文分叉树 + 依赖 DAG 推进板 | CC Subagent / Worktree / Teams · DSH Fork/Spawn & 桥接 CC/Codex | 🚧 规划完成 |
 | **07** | **可观测性、测试与评测** | Span 瀑布流 + 隐私脱敏闸 + 无密钥快照回放 | CC 隐私脱敏边界 · DSH OTel 遥测 + 无 API Key 录屏确定性回放 + 100% 覆盖门禁 | 🚧 规划完成 |
 
 ---
@@ -76,7 +76,7 @@ pnpm typecheck && pnpm build
 | `←` / `→` | 上一幕 / 下一幕 |
 | `Space` | 自动演进播放 / 暂停 |
 | `R` | 重置当前模块到第 1 幕 |
-| `1` / `2` / `3` / `0` | 切换三家架构视角（Claude Code / DeepSeek Harness / LangGraph / 综合对比） |
+| `0` / `1` / `2` | 切换视角（双方案对照 / Claude Code / DeepSeek Harness） |
 | `I` | 打开 / 关闭「面试速答与 Trade-off」抽屉 |
 | `T` | 切换日间纸白 / 夜间实验室主题 |
 

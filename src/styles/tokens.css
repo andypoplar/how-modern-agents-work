@@ -1,102 +1,115 @@
 /* ==========================================================================
-   Design Tokens — Single Source of Truth (See docs/specs/DESIGN_SYSTEM.md)
-   Aesthetic: Precision Editorial Lab
+   Design Tokens — 1:1 Aligned with Soulcandy Design System (Caramel & Moon)
+   Solid Pure Surfaces · Zero Borders · 4-Tier Radius (28 / 16 / 8 / 9999)
    ========================================================================== */
 
 :root,
 [data-theme='light'] {
   color-scheme: light;
 
-  /* Surfaces */
-  --color-bg-canvas: #fafaf8;
-  --color-bg-surface: #ffffff;
-  --color-bg-subtle: #f3f2ee;
-  --color-bg-stage: #ffffff;
-  --color-bg-grid: rgba(15, 23, 42, 0.045);
+  /* 4-Layer Pure Solid Neutral Surfaces (Caramel · Zero Color Cast) */
+  --color-bg-canvas: #ffffff;          /* L0: 通透纯白大底 */
+  --color-bg-surface: #f4f4f4;         /* L1: 主实体卡片 */
+  --color-bg-nested: #ffffff;          /* L2: 嵌套纯白纸本 */
+  --color-bg-subtle: #f0f0f0;          /* L3: Tab 导轨槽 / 次级灰阶 */
+  --color-bg-hover: #f0f0f0;           /* Hover 触碰温润加深 */
 
-  /* Borders */
-  --color-border-subtle: #e7e5df;
-  --color-border-strong: #d4d1c8;
+  /* Navigation Pill Tab & Primary Action Button (High-Contrast Monochrome) */
+  --color-tab-track: #f0f0f0;
+  --color-tab-active-bg: #09090b;
+  --color-tab-active-text: #ffffff;
+  --color-btn-primary-bg: #09090b;
+  --color-btn-primary-text: #ffffff;
+  --color-btn-primary-hover: #27272a;
 
-  /* Typography */
-  --color-text-primary: #14171f;
-  --color-text-secondary: #4b5563;
-  --color-text-muted: #78808f;
+  /* Hairline dividers (table rows & nested scope dashed lines only) */
+  --color-border-subtle: rgba(9, 9, 11, 0.08);
+  --color-border-strong: rgba(9, 9, 11, 0.16);
 
-  /* Three Agent Runtime Brand Colors */
+  /* 4-Tier High-Contrast Typography */
+  --color-text-primary: #09090b;       /* T1: 纯黑冷曜石 */
+  --color-text-secondary: #71717a;     /* T2: Zinc-500 中性高级灰 */
+  --color-text-muted: #a1a1aa;         /* T3: Zinc-400 微冷灰 */
+  --color-text-disabled: rgba(161, 161, 170, 0.45);
+
+  /* Architecture Runtime Accent Colors (Used sparingly for diagrams & identity) */
   --color-brand-claude: #c2592b;
-  --color-brand-claude-soft: rgba(194, 89, 43, 0.1);
+  --color-brand-claude-soft: rgba(194, 89, 43, 0.12);
   --color-brand-deepseek: #2563eb;
   --color-brand-deepseek-soft: rgba(37, 99, 235, 0.1);
-  --color-brand-langgraph: #0d9488;
-  --color-brand-langgraph-soft: rgba(13, 148, 136, 0.1);
 
-  /* Semantic Theater States */
+  /* Semantic Status (Aligned with SDL 4-Channel Status) */
   --color-signal: #2563eb;
-  --color-signal-soft: rgba(37, 99, 235, 0.1);
-  --color-success: #059669;
-  --color-success-soft: rgba(5, 150, 105, 0.1);
+  --color-signal-soft: rgba(37, 99, 235, 0.08);
+  --color-success: #2e6b38;
+  --color-success-soft: rgba(46, 107, 56, 0.08);
   --color-warning: #d97706;
-  --color-warning-soft: rgba(217, 119, 6, 0.12);
-  --color-danger: #dc2626;
-  --color-danger-soft: rgba(220, 38, 38, 0.1);
+  --color-warning-soft: rgba(217, 119, 6, 0.08);
+  --color-danger: #e04438;
+  --color-danger-soft: rgba(224, 68, 56, 0.08);
   --color-accent: #7c3aed;
-  --color-accent-soft: rgba(124, 58, 237, 0.1);
+  --color-accent-soft: rgba(124, 58, 237, 0.08);
 
-  /* Radii */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
+  /* Strict 4-Tier Radius Hierarchy (SDL) */
+  --radius-card-outer: 28px;
+  --radius-card-inner: 16px;
+  --radius-strip: 8px;
   --radius-pill: 9999px;
 
   /* Motion */
   --duration-fast: 150ms;
-  --duration-base: 320ms;
-  --duration-flow: 700ms;
+  --duration-base: 250ms;
+  --duration-grow: 750ms;
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* Fonts */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif;
+  /* Typography Families */
+  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, ui-monospace, monospace;
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
 
-  /* Surfaces */
-  --color-bg-canvas: #0f1115;
-  --color-bg-surface: #161920;
-  --color-bg-subtle: #1d212b;
-  --color-bg-stage: #12151b;
-  --color-bg-grid: rgba(255, 255, 255, 0.045);
+  /* 4-Layer Pure Solid Neutral Surfaces (Moon · Zero Color Cast) */
+  --color-bg-canvas: #141414;          /* L0: 沉浸深黑 */
+  --color-bg-surface: #222222;         /* L1: 纯净深炭主卡 */
+  --color-bg-nested: #2a2a2a;          /* L2: 纯炭微亮嵌套纸本 */
+  --color-bg-subtle: #272727;          /* L3: Tab 导轨槽 */
+  --color-bg-hover: #2c2c2c;           /* Hover 触碰提亮深灰 */
 
-  /* Borders */
-  --color-border-subtle: #252a35;
-  --color-border-strong: #343b4a;
+  /* Navigation Pill Tab & Primary Action Button (High-Contrast Monochrome) */
+  --color-tab-track: #272727;
+  --color-tab-active-bg: #141414;
+  --color-tab-active-text: #ffffff;
+  --color-btn-primary-bg: #ffffff;
+  --color-btn-primary-text: #09090b;
+  --color-btn-primary-hover: #eaeaea;
 
-  /* Typography */
-  --color-text-primary: #eef1f7;
-  --color-text-secondary: #a1a9b8;
-  --color-text-muted: #6e7788;
+  /* Hairline dividers */
+  --color-border-subtle: rgba(246, 245, 241, 0.08);
+  --color-border-strong: rgba(246, 245, 241, 0.16);
 
-  /* Three Agent Runtime Brand Colors */
+  /* 4-Tier Warm Off-White Typography */
+  --color-text-primary: #f6f5f1;       /* T1: 暖米白 (13.9:1) */
+  --color-text-secondary: #c9c5bd;     /* T2: 次级柔和白 */
+  --color-text-muted: #8f8b83;         /* T3: 幽静暗灰 */
+  --color-text-disabled: rgba(143, 139, 131, 0.4);
+
+  /* Architecture Runtime Accent Colors */
   --color-brand-claude: #e87a4a;
-  --color-brand-claude-soft: rgba(232, 122, 74, 0.15);
+  --color-brand-claude-soft: rgba(232, 122, 74, 0.16);
   --color-brand-deepseek: #60a5fa;
-  --color-brand-deepseek-soft: rgba(96, 165, 250, 0.15);
-  --color-brand-langgraph: #2dd4bf;
-  --color-brand-langgraph-soft: rgba(45, 212, 191, 0.15);
+  --color-brand-deepseek-soft: rgba(96, 165, 250, 0.16);
 
-  /* Semantic Theater States */
+  /* Semantic Status (Aligned with Moon 4-Channel Status) */
   --color-signal: #60a5fa;
-  --color-signal-soft: rgba(96, 165, 250, 0.15);
-  --color-success: #34d399;
-  --color-success-soft: rgba(52, 211, 153, 0.15);
+  --color-signal-soft: rgba(96, 165, 250, 0.14);
+  --color-success: #c3d64b;
+  --color-success-soft: rgba(195, 214, 75, 0.14);
   --color-warning: #fbbf24;
-  --color-warning-soft: rgba(251, 191, 36, 0.15);
-  --color-danger: #f87171;
-  --color-danger-soft: rgba(248, 113, 113, 0.15);
+  --color-warning-soft: rgba(251, 191, 36, 0.14);
+  --color-danger: #f07167;
+  --color-danger-soft: rgba(240, 113, 103, 0.14);
   --color-accent: #a78bfa;
-  --color-accent-soft: rgba(167, 139, 250, 0.15);
+  --color-accent-soft: rgba(167, 139, 250, 0.14);
 }

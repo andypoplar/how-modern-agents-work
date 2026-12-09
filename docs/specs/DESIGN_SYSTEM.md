@@ -1,67 +1,60 @@
-# DESIGN_SYSTEM.md — 视觉与动效设计规范
+# How Modern Agents Work 设计语言核心规范 (Design System & Tokens)
 
-> 美学定位：**Precision Editorial Lab（精密编辑实验台）**  
-> 融合 *Bartosz Ciechanowski* 的物理清晰度、*Stripe / Linear* 的克制工程感与 *科学解剖图鉴* 的阅读温度。拒绝廉价霓虹发光、拒绝大面积毛玻璃、拒绝视觉噪音。
-
----
-
-## 1. 核心视觉原则
-
-1. **舞台绝对主角**：导航、边栏、控制条全部退居低饱和中性色，把高饱和色彩留给**正在流动的数据包、状态跃迁、警报红线与三家品牌锚点**。
-2. **层级靠明度与细 hairline，不靠重阴影**：
-   - 日间（`light`）：微暖实验纸白画布 `#FAFAF8` + 纯白卡片 `#FFFFFF` + 1px 极细石墨线 `#E5E5E0`。
-   - 夜间（`dark`）：深炭黑画布 `#0F1115` + 浮层深灰 `#171A21` + 1px 极细冷灰线 `#262B36`。
-3. **等宽数字铁律**：凡是 Token 数、耗时 (ms)、百分比水位、版本号 (`v0 → v4`)、Checkpoint ID、内存/显存占用，必须使用等宽字体并开启 `font-variant-numeric: tabular-nums`，杜绝动画跳数时的宽度抖动。
-4. **有物理感的克制动效**：状态跃迁使用 spring 或平滑 `cubic-bezier(0.22, 1, 0.36, 1)`，每个动画都必须传递**因果信息**（数据从哪来、到哪去、触发了哪道闸门），严禁无意义的呼吸闪烁。
+> **唯一权威真值源 (SSOT)**：
+> - 生产代码唯一令牌基底：[`src/styles/tokens.css`](../../src/styles/tokens.css)
+> - 色彩体系、纯实体明度模型与四级圆角完全对齐 `Soulcandy Design Language`（`caramel` 白昼 / `moon` 暗夜纯中性灰阶梯）。
 
 ---
 
-## 2. 语义色彩真值源（对应 `src/styles/tokens.css`）
+## 1. 核心设计五大铁律 (Core Principles)
 
-### A. 三家架构专属品牌色（全站严禁串用）
+1. **告别玻璃感，全面纯实体化 (Solid Pure Surfaces)**：杜绝 `backdrop-blur` 毛玻璃模糊与高反光折射，全面采用零色偏纯中性实体面（白昼 `#FFFFFF` / `#F4F4F4` / `#F0F0F0`，暗夜 `#141414` / `#222222` / `#2A2A2A` / `#272727`）。
+2. **全站实体 0 边框铁律 (Zero Borders Principle)**：全站卡片、面板、按钮、Tab 切换器、问答条与架构步骤节点一律强制 **0 边框（`border: none` / `stroke: none`）**，纯靠 L0 至 L3 明度阶梯拉开空间层次。
+3. **严密四级阶梯圆角 (Radius Hierarchy)**：
+   - **28px (`--radius-card-outer`)**：外层大面板、架构画布外壳、右侧解读面板、首页大卡片、表格外框。
+   - **16px (`--radius-card-inner`)**：内部嵌套卡片、架构步骤节点、要点条目、面试问答折叠条。
+   - **8px (`--radius-strip`)**：紧凑代码条、流向条、紧凑行内展示。
+   - **9999px (`--radius-pill`)**：所有交互按钮、Tab 胶囊槽与选中项、徽章、独立正圆图标底座。
+4. **双架构品牌主题色驱动高光（Claude 橙 / DeepSeek 蓝）**：底层页面、卡片与槽位保持零色偏纯中性灰；而架构 Tab 选中态、主行动按钮（「播放」等）与流程高光严格跟随当前框架主题色——**Claude Code 采用赤陶橙（白昼 `#C2592B` / 暗夜 `#E87A4A` 配白字）**，**DeepSeek Harness 采用深海蓝（白昼 `#2563EB` / 暗夜 `#60A5FA` 配白字）**；仅「双方案对照」等中性入口使用黑白高对比。
+5. **图标底座正圆铁律 (Circular Icon Principle)**：所有独立图标按钮（主题切换、重置 `↺`、翻页 `← →`）一律强制正圆 `9999px`。
 
-| 架构体系 | 语义 Token | 日间 Hex | 夜间 Hex | 记忆意象 |
+---
+
+## 2. 标准化色彩与物理度量映射
+
+### 01. 文字排版 4 级层次
+
+| 层次 | CSS 变量 Token | 白昼 (Light) | 暗夜 (Dark) | 说明 |
 | :--- | :--- | :---: | :---: | :--- |
-| **Claude Code** | `--color-brand-claude` | `#C2592B` | `#E87A4A` | 赤陶暖橙（终端工匠感） |
-| **DeepSeek Harness** | `--color-brand-deepseek` | `#2563EB` | `#60A5FA` | 深海鲸蓝（微内核理性感） |
-| **LangGraph** | `--color-brand-langgraph` | `#0D9488` | `#2DD4BF` | 松石青绿（通道状态流） |
+| **T1 核心标题/正文** | `--color-text-primary` | `#09090B` | `#F6F5F1` | 白昼冷曜石 / 暗夜暖米白 (13.9:1) |
+| **T2 副标题/描述** | `--color-text-secondary` | `#71717A` | `#C9C5BD` | Zinc-500 / 次级柔和白 |
+| **T3 弱化/路径** | `--color-text-muted` | `#A1A1AA` | `#8F8B83` | Zinc-400 / 幽静暗灰 |
+| **T4 禁用态** | `--color-text-disabled` | `rgba(161,161,170,0.45)` | `rgba(143,139,131,0.40)` | 禁用与占位 |
 
-### B. 剧场叙事与机制状态色
+### 02. 纯实体 4 层中性灰模型 (Zero Color Cast)
 
-| 语义用途 | 语义 Token | 含义示例 |
-| :--- | :--- | :--- |
-| 控制流 / 正常信号 | `--color-signal` | 正常心跳、主循环流转、RPC 调用 |
-| 成功 / 命中 / 放行 | `--color-success` | KV Cache 命中、安全检查放行、Checkpoint 落盘成功 |
-| 警戒 / 挂起 / 审批 | `--color-warning` | Context 水位 75%、HITL 审批挂起、新鲜度过期提醒 |
-| 撞墙 / 崩溃 / 拦截 | `--color-danger` | 爆窗 OOM、Cache 雪崩、节点异常、`guard()` 一票否决、`throw GraphInterrupt` |
-| 沙盒 / 元信息 / 投影 | `--color-accent` | What-If 实验模式、纯函数投影、PTC 代码沙盒 |
+| 层次 | CSS 变量 Token | 白昼 (Light) | 暗夜 (Dark) | 用途 |
+| :--- | :--- | :---: | :---: | :--- |
+| **L0 画布大底** | `--color-bg-canvas` | `#FFFFFF` | `#141414` | 全局页面大底 |
+| **L1 主实体卡片** | `--color-bg-surface` | `#F4F4F4` | `#222222` | 首页模块卡、左右大面板、问答卡 |
+| **L2 嵌套实体面** | `--color-bg-nested` | `#FFFFFF` | `#2A2A2A` | L1 内部嵌套卡、代码块、架构步骤节点 |
+| **L3 Tab 导轨槽** | `--color-tab-track` | `#F0F0F0` | `#272727` | 顶部视角切换槽底（0 边框） |
+| **悬浮态 (Hover)** | `--color-bg-hover` | `#F0F0F0` | `#2C2C2C` | 卡片触碰反馈 |
+| **架构 Tab & 主按钮** | `--color-brand-claude` / `--color-brand-deepseek` | Claude 橙 / DSH 蓝（白字） | 暗夜亮橙 / 亮蓝（白字） | 视角切换与播放按钮随框架品牌色联动 |
+| **中性对照 Tab** | `--color-tab-active-bg` | `#09090B` (白字) | `#141414` (白字) | 「双方案对照」等中性 Tab 选中态 |
 
----
+### 03. 双架构品牌点缀色
 
-## 3. 排版阶梯
+| 架构体系 | 主色 Token | 白昼 | 暗夜 | 浅底 Token |
+| :--- | :--- | :---: | :---: | :--- |
+| **Claude Code** | `--color-brand-claude` | `#C2592B` | `#E87A4A` | `--color-brand-claude-soft` |
+| **DeepSeek Harness** | `--color-brand-deepseek` | `#2563EB` | `#60A5FA` | `--color-brand-deepseek-soft` |
 
-- **UI 无衬线主字体**：`"Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", system-ui, sans-serif`
-- **代码与遥测等宽字体**：`"JetBrains Mono", "SF Mono", Menlo, Consolas, monospace`
-- **字号层级**：
-  - 首页主标题：`clamp(1.75rem, 3vw, 2.5rem)`，`font-weight: 700`，紧凑字距 `-0.025em`
-  - 单幕标题：`1.05rem`，`font-weight: 600`
-  - 单幕解说正文：`0.875rem`，`line-height: 1.6`
-  - 舞台标签 / 遥测 Chip：`0.75rem`，等宽 + `tabular-nums`
+### 04. 四级圆角与动效
 
----
-
-## 4. 动效时长与曲线规范
-
-| 动效层级 | Token | 值 | 适用场景 |
-| :--- | :--- | :--- | :--- |
-| 微反馈 | `--duration-fast` | `150ms` | 按钮悬停、Tab 切换、芯片高亮 |
-| 状态跃迁 | `--duration-base` | `320ms` | 幕次切换、水位变化、面板展开 |
-| 过程流动 | `--duration-flow` | `700ms` | 数据包沿管道移动、事件落盘、分叉生长 |
-| 标准缓动 | `--ease-out-expo` | `cubic-bezier(0.22, 1, 0.36, 1)` | 绝大多数布局与元素入场 |
-
----
-
-## 5. 主题切换规范
-
-- 通过 `<html data-theme="light" | "dark">` 控制全局主题，并同步设置 `color-scheme: light` / `dark`。
-- 初次访问尊重系统偏好或默认日间纸白，用户手动切换后持久化至 `localStorage('hmaw-theme')`。
+```css
+--radius-card-outer: 28px;
+--radius-card-inner: 16px;
+--radius-strip: 8px;
+--radius-pill: 9999px;
+```

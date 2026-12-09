@@ -5,8 +5,8 @@ export const SYSTEM_LABELS: Record<
   { name: string; short: string; colorVar: string; softVar: string }
 > = {
   all: {
-    name: '全景对照',
-    short: '全景',
+    name: '双方案对照',
+    short: '对照',
     colorVar: 'var(--color-text-primary)',
     softVar: 'var(--color-bg-subtle)',
   },
@@ -22,12 +22,6 @@ export const SYSTEM_LABELS: Record<
     colorVar: 'var(--color-brand-deepseek)',
     softVar: 'var(--color-brand-deepseek-soft)',
   },
-  langgraph: {
-    name: 'LangGraph',
-    short: 'LG',
-    colorVar: 'var(--color-brand-langgraph)',
-    softVar: 'var(--color-brand-langgraph-soft)',
-  },
 };
 
 export const NARRATIVE_MODE_META: Record<
@@ -36,7 +30,7 @@ export const NARRATIVE_MODE_META: Record<
 > = {
   walkthrough: {
     label: '真实过程拆帧',
-    description: '直接跑真系统，按时间轴拆解每一步状态与落盘变化，配合破坏开关验证红线',
+    description: '直接跑真系统，按时间轴拆解每一步状态与落盘变化，配合故障开关验证红线',
     colorVar: 'var(--color-signal)',
     softVar: 'var(--color-signal-soft)',
   },
@@ -64,7 +58,7 @@ export const STEP_TONE_META: Record<StepTone, { colorVar: string; softVar: strin
 
 /**
  * Single Source of Truth for 00 Foundation + 01~07 Seven Core Pillars
- * Aligned with docs/specs/PILLAR_BLUEPRINT.md
+ * Focused on Claude Code × DeepSeek Harness
  */
 export const PILLARS: PillarMeta[] = [
   {
@@ -73,15 +67,15 @@ export const PILLARS: PillarMeta[] = [
     slug: 'foundation',
     title: '架构哲学基座',
     subtitle: 'Architectural Foundations',
-    question: '同样是写 Agent，为什么三家在第 1 行代码上就走向三条不同世界观？',
-    mechanismName: '三方内核装配台',
+    question: '同样是构建生产级 Agent，为什么两家从第 1 行代码就走向了截然不同的世界观？',
+    mechanismName: '双内核装配台',
     narrativeMode: 'comparison',
-    supportedVariants: ['all', 'claude-code', 'deepseek-harness', 'langgraph'],
+    supportedVariants: ['all', 'claude-code', 'deepseek-harness'],
     status: 'planned',
     highlights: [
-      'CC：单机一体化单主循环',
-      'DSH：Cordis 微内核「一切皆插件」与可逆副作用',
-      'LG：编译消解图边 → channels + nodes 两张表',
+      'CC：单机一体化双层生成器，面向单一模型与终端体验极致打磨',
+      'DSH：Cordis 微内核「一切皆插件」，Profile → Bundle → Patch 声明式装配',
+      '可逆副作用 ctx.effect() 与对象能力隔离 AgentHandle',
     ],
   },
   {
@@ -90,15 +84,15 @@ export const PILLARS: PillarMeta[] = [
     slug: 'execution-state',
     title: '执行引擎与状态持久化',
     subtitle: 'Execution Engine & State Persistence',
-    question: '主循环如何流转？并发怎么不乱序？进程挂了如何无损断点续跑？',
-    mechanismName: '回合心跳轨道 + 落盘解剖台',
+    question: '主循环如何流转？工具怎么抢跑或平账？一字不改的日志如何同时服务模型与人类？',
+    mechanismName: '双引擎过程解剖台',
     narrativeMode: 'walkthrough',
-    supportedVariants: ['all', 'claude-code', 'deepseek-harness', 'langgraph'],
-    status: 'planned',
+    supportedVariants: ['all', 'claude-code', 'deepseek-harness'],
+    status: 'live',
     highlights: [
-      'CC：StreamingToolExecutor 流式工具抢跑',
-      'DSH：事件溯源 JSONL (Model-visible ⟺ logged) + 纯函数投影',
-      'LG：Pregel 回合制 + Postgres 3 张真表增量去重与跳过已成功节点',
+      'CC：QueryEngine + query() 双层拉式生成器、StreamingToolExecutor 流式抢跑、错误扣留',
+      'DSH：三态机 (idle/maintenance/running) + 事件溯源 Inbox 双队列 + wakeRequested 锁存',
+      'DSH：Append-only 流水账 + Surface 一账读两面 + 投影管家 Object.is 节流',
     ],
   },
   {
@@ -141,15 +135,15 @@ export const PILLARS: PillarMeta[] = [
     slug: 'safety-hitl',
     title: '安全防线与可控执行 (HITL)',
     subtitle: 'Safety Guardrails & Human-in-the-Loop',
-    question: '如何防止 Agent 删库闯祸？人工审批如何不占内存实现跨天复活？',
-    mechanismName: '安检流水线 + interrupt() 冰冻复活台',
+    question: 'Agent 手握终端与文件权限，如何分层拦截高危指令并做到可控审批？',
+    mechanismName: '高危指令安检流水线与沙盒防线',
     narrativeMode: 'walkthrough',
-    supportedVariants: ['all', 'claude-code', 'deepseek-harness', 'langgraph'],
+    supportedVariants: ['all', 'claude-code', 'deepseek-harness'],
     status: 'planned',
     highlights: [
-      'LG：interrupt() 25 行真相 — throw 抛异常冰冻 & 从第 1 行重跑',
-      'CC：PreToolUse Hook + 权限分类器 (Auto Mode)',
-      'DSH：OS 级沙箱隔离 + ctx.tools.guard() 一票否决红线',
+      'CC：BashTool 23 项安全检查、PreToolUse Hook 与权限分类器 (Auto Mode)',
+      'DSH：OS 级沙箱隔离、tools/pre-execute 审批挂起与 ctx.tools.guard() 一票否决',
+      '凭证隔离与运行时不可越权的能力边界',
     ],
   },
   {
@@ -165,7 +159,7 @@ export const PILLARS: PillarMeta[] = [
     status: 'planned',
     highlights: [
       'CC：MEMORY.md 轻量索引 + 封闭分类法 + 新鲜度告警',
-      'DSH：SQLite FTS 跨会话检索与血缘追踪',
+      'DSH：SQLite FTS5 跨会话检索与血缘追踪',
       'Skills 渐进式披露：目录常驻，命中时动态插槽加载',
     ],
   },
@@ -178,12 +172,12 @@ export const PILLARS: PillarMeta[] = [
     question: '如何隔离探索噪声、治理并发深度，并让长程任务无人值守推进？',
     mechanismName: '父子上下文分叉树 + 依赖 DAG 看板',
     narrativeMode: 'escalation',
-    supportedVariants: ['all', 'claude-code', 'deepseek-harness', 'langgraph'],
+    supportedVariants: ['all', 'claude-code', 'deepseek-harness'],
     status: 'planned',
     highlights: [
-      'CC：Subagent 隔离 + Git Worktree + Agent Teams',
-      'DSH：Fork/Spawn + 跨生态桥接 Claude Code / Codex + Goal/Schedule',
-      'LG：Send 动态折扇扇出 + NamedBarrierValue 汇聚开闸',
+      'CC：Subagent 独立上下文 + Git Worktree 隔离 + Agent Teams',
+      'DSH：Fork/Spawn + 跨生态桥接 Claude Code / Codex + Goal/Schedule 自治',
+      'Task 依赖 DAG 推进与并发/嵌套深度上限治理',
     ],
   },
   {

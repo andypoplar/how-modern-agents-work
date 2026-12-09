@@ -1,5 +1,6 @@
 import { PILLARS } from '@/data/pillars';
 import { createBlueprintStage } from '@/components/theater/BlueprintPreviewStage';
+import { p01ExecutionStateModule } from '@/theaters/p01-execution-state';
 import type { PillarMeta, TheaterAct, TheaterModule } from '@/types/theater';
 
 function buildDefaultActs(meta: PillarMeta): TheaterAct[] {
@@ -109,7 +110,9 @@ function buildBlueprintModule(meta: PillarMeta): TheaterModule {
  * Registry of bespoke interactive modules keyed by pillar slug.
  * As each pillar is built inside `src/theaters/pXX-slug/`, register it here.
  */
-const CUSTOM_THEATERS: Partial<Record<string, TheaterModule>> = {};
+const CUSTOM_THEATERS: Partial<Record<string, TheaterModule>> = {
+  'execution-state': p01ExecutionStateModule,
+};
 
 export function getTheaterBySlug(slug: string): TheaterModule | undefined {
   const meta = PILLARS.find((p) => p.slug === slug);
