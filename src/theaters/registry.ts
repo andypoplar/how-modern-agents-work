@@ -26,18 +26,18 @@ function buildBlueprintModule(meta: PillarMeta): TheaterModule {
       {
         id: `${meta.id}-evolution`,
         beat: 'evolution',
-        title: `第 3 幕 · 架构生长：${meta.mechanismName}登场`,
+        title: `第 3 幕 · 架构演进：${meta.mechanismName}`,
         narration: `逐层拆解核心设计如何化解撞墙问题，并支持在顶部切换三方工业级源码视角进行横向对照。`,
       },
       {
         id: `${meta.id}-sandbox`,
         beat: 'sandbox',
-        title: '第 4 幕 · 自由拨弄：What-If 故障与开关实验室',
+        title: '第 4 幕 · 自由实验：What-If 故障与开关',
         narration: '亲手切换关键机制开关或注入异常，验证架构 Trade-off；按 I 键可随时呼出面试速答抽屉。',
       },
     ],
     interviewBrief: {
-      elevatorPitch: `本剧场聚焦「${meta.title}」，核心回答：${meta.question}（待接入本柱专属交互剧场后同步补全源码级口述提纲。）`,
+      elevatorPitch: `本模块聚焦「${meta.title}」，核心回答：${meta.question}（待接入专属交互演示后同步补全源码级口述提纲。）`,
       tradeoffs: [
         {
           question: `为什么「${meta.title}」不能停留在朴素实现？`,

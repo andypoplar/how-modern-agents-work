@@ -42,12 +42,12 @@ export const BEAT_META = {
     softVar: 'var(--color-danger-soft)',
   },
   evolution: {
-    label: '架构生长',
+    label: '架构演进',
     colorVar: 'var(--color-success)',
     softVar: 'var(--color-success-soft)',
   },
   sandbox: {
-    label: '自由拨弄',
+    label: '自由实验',
     colorVar: 'var(--color-accent)',
     softVar: 'var(--color-accent-soft)',
   },

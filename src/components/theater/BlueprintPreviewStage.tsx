@@ -39,7 +39,7 @@ export function createBlueprintStage(meta: PillarMeta) {
             className="font-mono-num text-xs uppercase tracking-wider"
             style={{ color: 'var(--color-text-muted)' }}
           >
-            专属舞台机械装置：{meta.mechanismName}
+            交互演示：{meta.mechanismName}
           </div>
           <h3 className="mt-1 text-xl font-bold">{act.title}</h3>
           <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>

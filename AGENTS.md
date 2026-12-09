@@ -52,7 +52,7 @@ how-modern-agents-work/
 │   │   ├── p06-multi-agent-plan/    # 06. 多 Agent 协作与长任务编排
 │   │   └── p07-observability-eval/  # 07. 可观测性、测试与评测
 │   └── pages/
-│       ├── HomePage.tsx             # 剧场总览大厅（00+07 柱子卡片 + 三方矩阵）
+│       ├── HomePage.tsx             # 首页总览（00~07 模块卡片目录）
 │       └── PillarPage.tsx           # 单柱剧场装载页
 └── .github/workflows/deploy.yml     # GitHub Pages 自动部署
 ```

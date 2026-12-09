@@ -43,7 +43,7 @@
 - **UI 无衬线主字体**：`"Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", system-ui, sans-serif`
 - **代码与遥测等宽字体**：`"JetBrains Mono", "SF Mono", Menlo, Consolas, monospace`
 - **字号层级**：
-  - 剧场大厅主标题：`clamp(1.75rem, 3vw, 2.5rem)`，`font-weight: 700`，紧凑字距 `-0.025em`
+  - 首页主标题：`clamp(1.75rem, 3vw, 2.5rem)`，`font-weight: 700`，紧凑字距 `-0.025em`
   - 单幕标题：`1.05rem`，`font-weight: 600`
   - 单幕解说正文：`0.875rem`，`line-height: 1.6`
   - 舞台标签 / 遥测 Chip：`0.75rem`，等宽 + `tabular-nums`

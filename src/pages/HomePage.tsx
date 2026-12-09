@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Layers, Moon, Play, Sun } from 'lucide-react';
+import { ArrowUpRight, Layers, Moon, Sun } from 'lucide-react';
 import { PILLARS, SYSTEM_LABELS } from '@/data/pillars';
 import { useTheme } from '@/context/ThemeContext';
 
@@ -39,7 +39,7 @@ export function HomePage() {
             <div>
               <div className="text-sm font-bold tracking-tight">How Modern Agents Work</div>
               <div className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                Modern Agent Runtime Theater
+                Interactive Agent Architecture
               </div>
             </div>
           </div>
@@ -77,21 +77,9 @@ export function HomePage() {
       </header>
 
       {/* Hero Section */}
-      <section className="mx-auto max-w-6xl px-4 pb-10 pt-12 md:px-6 md:pt-16">
-        <div
-          className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium"
-          style={{
-            backgroundColor: 'var(--color-bg-surface)',
-            border: '1px solid var(--color-border-subtle)',
-            color: 'var(--color-text-secondary)',
-          }}
-        >
-          <Play size={11} style={{ color: 'var(--color-signal)' }} />
-          <span>00 架构基座 + 01~07 现代 Agent 七大核心柱子</span>
-        </div>
-
-        <h1 className="mt-4 max-w-3xl text-3xl font-bold tracking-tight md:text-5xl md:leading-[1.15]">
-          告别静态图文，用分镜演进剧场看懂现代 Agent 的真实运行过程
+      <section className="mx-auto max-w-6xl px-4 pb-10 pt-10 md:px-6 md:pt-14">
+        <h1 className="max-w-3xl text-3xl font-bold tracking-tight md:text-5xl md:leading-[1.15]">
+          用交互式分镜演进，看懂现代 Agent 的真实运行过程
         </h1>
 
         <p
@@ -99,8 +87,8 @@ export function HomePage() {
           style={{ color: 'var(--color-text-secondary)' }}
         >
           基于 <strong>Claude Code</strong>、<strong>DeepSeek Harness</strong> 与{' '}
-          <strong>LangGraph</strong> 真实源码拆解。每一根柱子都采用专属可视化机械装置，按
-          「朴素起点 → 撞墙现场 → 架构生长 → 自由拨弄」四拍演进，并内置面试速答与三方选型对照。
+          <strong>LangGraph</strong> 真实源码拆解。每个模块围绕真实执行过程定制专属交互演示，按
+          「朴素起点 → 撞墙现场 → 架构演进 → 自由实验」逐步展开，并内置面试速答与三方选型对照。
         </p>
       </section>
 
@@ -160,7 +148,7 @@ export function HomePage() {
                       color: 'var(--color-text-primary)',
                     }}
                   >
-                    舞台装置：{pillar.mechanismName}
+                    {pillar.mechanismName}
                   </div>
                 </div>
 

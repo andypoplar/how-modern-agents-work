@@ -9,13 +9,13 @@ export function PillarPage() {
   if (!module) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6">
-        <h1 className="text-xl font-bold">未找到该架构柱子剧场</h1>
+        <h1 className="text-xl font-bold">未找到该架构模块</h1>
         <Link
           to="/"
           className="rounded-lg px-4 py-2 text-sm font-medium text-white"
           style={{ backgroundColor: 'var(--color-signal)' }}
         >
-          返回剧场大厅
+          返回首页
         </Link>
       </div>
     );

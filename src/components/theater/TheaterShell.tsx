@@ -156,7 +156,7 @@ export function TheaterShell({ module }: TheaterShellProps) {
             }}
           >
             <ArrowLeft size={14} />
-            <span>剧场大厅</span>
+            <span>全部模块</span>
           </Link>
           <div className="flex items-center gap-2">
             <span

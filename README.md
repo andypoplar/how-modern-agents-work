@@ -1,6 +1,6 @@
 # How Modern Agents Work
 
-> **Modern Agent Runtime Theater** — 超越静态文档，用可操控的「分镜演进剧场」解剖 **Claude Code × DeepSeek Harness × LangGraph** 的真实运行过程。
+> **Interactive Agent Architecture** — 超越静态文档，用交互式分镜演进拆解 **Claude Code × DeepSeek Harness × LangGraph** 的真实运行过程。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-0f172a.svg?style=flat-square)](./LICENSE)
 [![Stack](https://img.shields.io/badge/Stack-React_19_+_TypeScript_+_Vite-2563eb.svg?style=flat-square)](#tech-stack)
@@ -17,17 +17,17 @@
 - 看不见为什么把动态时间戳塞进 System Prompt 头部会导致整段 KV Cache 全线雪崩；
 - 看不见传统串行 Tool Calling 与 DeepSeek Harness 的 **PTC（编程式工具调用）** 在延迟与 Token 上的数量级差距。
 
-**How Modern Agents Work** 以 **现代 Agent 七大核心柱子** 为统一主轴，为每一根柱子定制一座**专属的交互式分镜演进剧场**：
-1. **先撞墙，再长架构**：每一座剧场都遵循「朴素起点 → 撞墙翻车 → 核心机制演进 → 自由拨弄（What-If）」四拍节奏；
-2. **一柱一装置，拒绝模板化**：不为所有模块硬套同一种框线图，每根柱子都有最贴合其底层机理的可视化机械装置；
+**How Modern Agents Work** 以现代 Agent 的核心架构模块为主轴，为每个模块设计**专属的交互式分镜演进演示**：
+1. **先撞墙，再长架构**：每个模块都遵循「朴素起点 → 撞墙现场 → 架构演进 → 自由实验（What-If）」四拍节奏；
+2. **一模块一交互，拒绝模板化**：不为所有模块硬套同一种框线图，每个模块采用最贴合其底层机理的可视化演示；
 3. **三家工业级源码同台对照**：随时切换/对照 **Claude Code**、**DeepSeek Harness (`dsh`)**、**LangGraph** 的真实工程抉择；
-4. **学习与面试双栖**：内置快捷键驱动的剧场播放器，以及可一键呼出的「面试速答与 Trade-off 抽屉」。
+4. **学习与面试双栖**：内置快捷键驱动的分步控制器，以及可一键呼出的「面试速答与 Trade-off 抽屉」。
 
 ---
 
 ## 🏛️ 架构地图：00 基座 + 七大核心柱子 {#architecture-pillars}
 
-| 编号 | 模块 | 专属分镜剧场装置 | 三方源码对照焦点 | 状态 |
+| 编号 | 模块 | 交互演进形式 | 三方源码对照焦点 | 状态 |
 | :---: | :--- | :--- | :--- | :---: |
 | **00** | **架构哲学基座** | 积木装配与内核解剖台 | CC 单机一体化 · DSH Cordis「一切皆插件」· LG 编译消解图边 (`channels + nodes`) | 🚧 规划完成 |
 | **01** | **执行引擎与状态持久化** | 回合心跳轨道 + 落盘解剖透视 | CC `StreamingToolExecutor` · DSH 事件溯源 JSONL (`Model-visible ⟺ logged`) · LG Pregel 回合制 + Postgres 3 表 | 🚧 规划完成 |
@@ -60,7 +60,7 @@
 # 安装依赖
 pnpm install
 
-# 启动本地开发剧场
+# 启动本地开发服务
 pnpm dev
 
 # 类型检查与生产构建
@@ -69,13 +69,13 @@ pnpm typecheck && pnpm build
 
 ---
 
-## ⌨️ 全局剧场快捷键
+## ⌨️ 全局快捷键
 
 | 按键 | 作用 |
 | :--- | :--- |
 | `←` / `→` | 上一幕 / 下一幕 |
 | `Space` | 自动演进播放 / 暂停 |
-| `R` | 重置当前剧场到第 1 幕 |
+| `R` | 重置当前模块到第 1 幕 |
 | `1` / `2` / `3` / `0` | 切换三家架构视角（Claude Code / DeepSeek Harness / LangGraph / 综合对比） |
 | `I` | 打开 / 关闭「面试速答与 Trade-off」抽屉 |
 | `T` | 切换日间纸白 / 夜间实验室主题 |
