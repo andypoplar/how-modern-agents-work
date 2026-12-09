@@ -1,13 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Layers, Moon, Sun } from 'lucide-react';
-import { NARRATIVE_MODE_META, PILLARS, SYSTEM_LABELS } from '@/data/pillars';
+import { PILLARS, SYSTEM_LABELS } from '@/data/pillars';
 import { useTheme } from '@/context/ThemeContext';
-
-const STATUS_BADGE = {
-  live: { label: '可交互', bg: 'var(--color-success-soft)', color: 'var(--color-success)' },
-  'in-progress': { label: '打磨中', bg: 'var(--color-warning-soft)', color: 'var(--color-warning)' },
-  planned: { label: '蓝图就绪', bg: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)' },
-} as const;
 
 export function HomePage() {
   const { theme, toggleTheme } = useTheme();
@@ -95,92 +89,64 @@ export function HomePage() {
       {/* 00 + 07 Pillars Grid */}
       <main className="mx-auto max-w-6xl px-4 pb-20 md:px-6">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {PILLARS.map((pillar) => {
-            const badge = STATUS_BADGE[pillar.status];
-            const mode = NARRATIVE_MODE_META[pillar.narrativeMode];
-            return (
-              <Link
-                key={pillar.id}
-                to={`/pillar/${pillar.slug}`}
-                className="group flex flex-col justify-between rounded-2xl p-5 transition-all hover:-translate-y-0.5"
-                style={{
-                  backgroundColor: 'var(--color-bg-surface)',
-                  border: '1px solid var(--color-border-subtle)',
-                }}
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="font-mono-num rounded-md px-2 py-0.5 text-xs font-bold"
-                        style={{
-                          backgroundColor: 'var(--color-bg-subtle)',
-                          color: 'var(--color-text-primary)',
-                        }}
-                      >
-                        {pillar.code}
-                      </span>
-                      <span
-                        className="rounded-full px-2 py-0.5 text-[11px] font-medium"
-                        style={{ backgroundColor: mode.softVar, color: mode.colorVar }}
-                      >
-                        {mode.label}
-                      </span>
-                      <span
-                        className="rounded-full px-2 py-0.5 text-[11px] font-medium"
-                        style={{ backgroundColor: badge.bg, color: badge.color }}
-                      >
-                        {badge.label}
-                      </span>
-                    </div>
-                    <ArrowUpRight
-                      size={16}
-                      className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                      style={{ color: 'var(--color-text-muted)' }}
-                    />
-                  </div>
-
-                  <h2 className="mt-3 text-lg font-bold tracking-tight">{pillar.title}</h2>
-                  <p
-                    className="mt-1 text-xs leading-relaxed"
-                    style={{ color: 'var(--color-text-secondary)' }}
-                  >
-                    {pillar.question}
-                  </p>
-
-                  <div
-                    className="mt-3 inline-block rounded-md px-2.5 py-1 text-[11px] font-medium"
+          {PILLARS.map((pillar) => (
+            <Link
+              key={pillar.id}
+              to={`/pillar/${pillar.slug}`}
+              className="group flex flex-col justify-between rounded-2xl p-5 transition-all hover:-translate-y-0.5"
+              style={{
+                backgroundColor: 'var(--color-bg-surface)',
+                border: '1px solid var(--color-border-subtle)',
+              }}
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className="font-mono-num rounded-md px-2 py-0.5 text-xs font-bold"
                     style={{
                       backgroundColor: 'var(--color-bg-subtle)',
                       color: 'var(--color-text-primary)',
                     }}
                   >
-                    {pillar.mechanismName}
-                  </div>
+                    {pillar.code}
+                  </span>
+                  <ArrowUpRight
+                    size={16}
+                    className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    style={{ color: 'var(--color-text-muted)' }}
+                  />
                 </div>
 
-                <div
-                  className="mt-4 flex flex-wrap items-center gap-1.5 pt-3"
-                  style={{ borderTop: '1px solid var(--color-border-subtle)' }}
+                <h2 className="mt-3 text-lg font-bold tracking-tight">{pillar.title}</h2>
+                <p
+                  className="mt-1.5 text-xs leading-relaxed"
+                  style={{ color: 'var(--color-text-secondary)' }}
                 >
-                  {pillar.supportedVariants
-                    .filter((v) => v !== 'all')
-                    .map((v) => {
-                      const info = SYSTEM_LABELS[v];
-                      return (
-                        <span
-                          key={v}
-                          className="font-mono-num rounded px-2 py-0.5 text-[11px] font-medium"
-                          style={{ backgroundColor: info.softVar, color: info.colorVar }}
-                        >
-                          {info.name}
-                        </span>
-                      );
-                    })}
-                </div>
-              </Link>
-            );
-          })}
+                  {pillar.question}
+                </p>
+              </div>
+
+              <div
+                className="mt-5 flex flex-wrap items-center gap-1.5 pt-3.5"
+                style={{ borderTop: '1px solid var(--color-border-subtle)' }}
+              >
+                {pillar.supportedVariants
+                  .filter((v) => v !== 'all')
+                  .map((v) => {
+                    const info = SYSTEM_LABELS[v];
+                    return (
+                      <span
+                        key={v}
+                        className="font-mono-num rounded px-2 py-0.5 text-[11px] font-medium"
+                        style={{ backgroundColor: info.softVar, color: info.colorVar }}
+                      >
+                        {info.name}
+                      </span>
+                    );
+                  })}
+              </div>
+            </Link>
+          ))}
         </div>
       </main>
     </div>
