@@ -1,229 +1,375 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { ClaudeCodeMemorySvg } from './ClaudeCodeMemorySvg';
-import { DeepSeekMemorySvg } from './DeepSeekMemorySvg';
-import { DiagramLegend } from '@/components/theater/DiagramLegend';
+import { ArrowRight, RotateCcw } from 'lucide-react';
+import {
+  ClaudeCodeMemoryAspectSvg,
+  type ClaudeCodeMemoryAspectId,
+} from './ClaudeCodeMemoryAspectSvgs';
+import {
+  DeepSeekMemoryAspectSvg,
+  type DeepSeekMemoryAspectId,
+} from './DeepSeekMemoryAspectSvgs';
 import { GlossaryText } from '@/components/glossary/GlossaryText';
 
-interface DiffAxis {
+interface ComparisonAspect {
   id: string;
+  code: string;
   label: string;
-  ccHighlightIds: string[];
-  dshHighlightIds: string[];
+  question: string;
+  ccAspectId: ClaudeCodeMemoryAspectId;
+  ccName: string;
+  ccBrief: string;
   ccTakeaway: string;
+  dshAspectId: DeepSeekMemoryAspectId;
+  dshName: string;
+  dshBrief: string;
   dshTakeaway: string;
   whenToChoose: string;
 }
 
-const DIFF_AXES: DiffAxis[] = [
+const ASPECTS: ComparisonAspect[] = [
   {
-    id: 'memory-boundary',
-    label: '长期记忆边界：内置 vs 外置',
-    ccHighlightIds: ['closed-memory', 'memory-index'],
-    dshHighlightIds: ['mcp-memory', 'domain-memory'],
+    id: 'memory-what',
+    code: '01',
+    label: '记忆存什么（内置 vs 外置）',
+    question: '长期记忆该不该做进框架内核？到底该存什么、绝不该存什么？',
+    ccAspectId: 'memory-what',
+    ccName: '内置四类 Markdown 档案',
+    ccBrief: '只存不可推导的 4 类元信息 + MEMORY.md 索引 + 排除 projectSettings',
     ccTakeaway:
-      '把轻量级本地 Markdown 记忆直接做进产品内核：严格收口在 user / feedback / project / reference 四类，只记无法从代码和 Git 推导的元信息，并用 MEMORY.md（200 行 / 25KB 双截断）作为开局索引。',
+      '垂直编程终端直接内置轻量本地 Markdown 记忆：严格收口在 user / feedback / project / reference 四类，绝不存代码结构与 Git 历史防过时；用 MEMORY.md（200 行 / 25KB 双截断）做索引，排除仓库 projectSettings 防路径投毒。',
+    dshAspectId: 'memory-boundary',
+    dshName: '内核留白 + 两条外置路线',
+    dshBrief: '内核只守原始 Session Log，长期记忆通过 MCP 挂载或留给上层业务',
     dshTakeaway:
-      '内核刻意不内置长期记忆库，避免绑死某套向量库、Embedding 模型或业务表结构；需要跨会话偏好或知识图谱时通过 MCP 按需挂载（如 Memorix、Engram、MCP Reference Graph），把重业务记忆完整留给上层插件。',
+      '内核刻意不建 packages/memory/，避免锁死向量库、Embedding 与业务表结构；轻量跨会话偏好用 --patch 挂载 Memorix / Engram / MCP Reference Graph，重业务深度记忆（CRM / 日记 / 陪伴）完整留给上层插件。',
     whenToChoose:
-      '垂直单品追求开箱即用的个人习惯沉淀，选轻量内置文件记忆；通用平台底座要同时支撑编程、客服 CRM 或陪伴等差异极大的业务，应把长期记忆外置为可替换模块。',
+      '垂直单品追求开箱即用的个人协作偏好沉淀，选轻量内置文件记忆；通用平台底座要承载差异极大的多类业务，应把长期记忆划在内核之外按需组合。',
   },
   {
-    id: 'retrieval-mechanism',
-    label: '知识与历史检索机制',
-    ccHighlightIds: ['semantic-recall'],
-    dshHighlightIds: ['fts5-index', 'query-tools'],
+    id: 'memory-when',
+    code: '02',
+    label: '何时写与何时取（召回与护栏）',
+    question: '什么时候自动写记忆、什么时候取出来？怎么防过时盲信、越权偷看与爆窗？',
+    ccAspectId: 'memory-when',
+    ccName: '异步语义召回 + 共享缓存提取',
+    ccBrief: '读扫前 30 行 + Sonnet(≤5) + 贴龄核验；写走 Stop Hook Fork 提取',
     ccTakeaway:
-      '先做单次并行扫描读取各文件前 30 行元数据（保留最新 200 篇），过滤掉本会话已展示记录后，异步调 Sonnet 语义筛选最多 5 条相关记忆并结合 recentTools 去噪，把检索耗时藏进主回复生成里。',
+      '读时：开机载索引，对话中单次扫前 30 行元数据后由 Sonnet 异步预取最多 5 条，超 1 天贴 memoryAge 过时警告并强制先核验代码再断言。写时：除显式 /remember 外，回合结束由 Stop Hook 派共享热缓存的 runForkedAgent 静默提炼，靠 pendingContext 防并发写乱。',
+    dshAspectId: 'session-query',
+    dshName: '原始日志 FTS5 + 4 道工具护栏',
+    dshBrief: '每步自动追加原始日志不受压缩影响；按需调 5 工具受 cwd 与限流守卫',
     dshTakeaway:
-      '靠 session-query 直接为永不删改的原始 Session Log 建立 SQLite FTS5 全文倒排索引，完全不受 /compact 压缩影响；向模型暴露 5 个只读工具，同时覆盖跨会话搜索、事件搜索、父子血缘树与压缩链溯源。',
+      '写时：原始 Session Log 每步追加落盘永不删改（完全不受 /compact 影响），session-query-sqlite 建本地 FTS5 倒排索引。取时：按需挂载 5 个无游标只读工具，凭 exec.agent cwd 字符串严格相等防探针、隐藏游标与 limit（写死 100）、超大事件复用 spill-policy。',
     whenToChoose:
-      '短小、偏主观语义的偏好笔记更适合模型语义筛选；海量且要求一字不差回溯历史报错、命令输出和分支血缘的档案库，本地 FTS5 倒排索引更确定、零模型费。',
+      '主观偏好笔记适合异步语义筛选配新鲜度核验；需要一字不差回溯历史报错与命令输出的客观档案，本地 FTS5 精确检索配合运行时硬隔离更稳、零模型费。',
   },
   {
-    id: 'staleness-and-guards',
-    label: '防过时、防越权与防爆窗',
-    ccHighlightIds: ['freshness-extract', 'closed-memory'],
-    dshHighlightIds: ['query-guards'],
+    id: 'skill-disclosure',
+    code: '03',
+    label: '技能披露、缓存与安全',
+    question: '几十份操作指南怎么做到既不撑爆开局窗口，又不会反复打碎前缀缓存？',
+    ccAspectId: 'skill-disclosure',
+    ccName: '五源合并 + 1% 预算增量披露',
+    ccBrief: '内置不可覆盖 + 只读 Frontmatter + 远程 MCP 显式禁 Shell + 白名单',
     ccTakeaway:
-      '用 memoryAge 把修改时间转成人类可读天数，超 1 天自动贴新鲜度警告，配合 TRUSTING_RECALL 铁律要求断言代码前先核验；自定义路径排除仓库 projectSettings 防止恶意仓库路径投毒。',
+      '五类来源按优先级合并确保内置不可被覆盖；开局按窗口 1% 预算经 <system-reminder> 按 agentId 增量发送目录（内置永不截断）；命中后跑 4 步预处理，代码显式 if (loadedFrom !== "mcp") 禁止远程技能跑 Shell，权限走 SAFE_SKILL_PROPERTIES 前向白名单。',
+    dshAspectId: 'skill-catalog',
+    dshName: 'digest 保缓存 + 双入口与远端发现',
+    dshBrief: '500 字摘要 + pre-step digest 无变不重发 + 删空废止 + 仅人触发开关',
     dshTakeaway:
-      '授权只认执行上下文 cwd 严格一致，模型盲猜其他项目 ID 时返回与“不存在”完全相同的表现防探针；彻底隐藏分页游标与 limit（硬上限 100），超大原始事件直接复用 spill-policy 落盘预览。',
+      '<available_skills> 作为持久 user 消息下发（单条默认限 500 字），每步比对 digest 无变化绝不重发稳守 KV Cache，删空时追加空目录明文废止旧名；skill 工具与 /name 共享渲染，高危配 disable-model-invocation 仅人触发，切远端 SSH 主机自动发现项目技能。',
     whenToChoose:
-      '记忆系统最大的生产事故往往不是“没记住”，而是“记错了还深信不疑”或“跨项目越权读库”——防盲信核验与基于运行时身份的硬隔离都是上线必选项。',
+      '两家核心共识都是“发现轻、执行全、不改静态系统前缀”；高频热插拔与跨远端主机场景尤其值得借鉴 digest 差异校验、空目录废止与三角来源解耦。',
   },
   {
-    id: 'skill-progressive',
-    label: '技能渐进式披露与保缓存',
-    ccHighlightIds: ['skill-discovery', 'skill-preprocess'],
-    dshHighlightIds: ['skill-catalog'],
+    id: 'skill-continuity',
+    code: '04',
+    label: '执行隔离、压缩保活与代际演进',
+    question: '技能执行如何兼顾调参与隔离？长会话压缩或后台热更配置后，怎么保证不丢失、不漂移？',
+    ccAspectId: 'skill-isolation',
+    ccName: 'Inline / Fork 双模式 + 压缩回注',
+    ccBrief: 'Inline 带 contextModifier 调参 vs Fork 独立子代理 + 25K 预算回注',
     ccTakeaway:
-      '启动只读 YAML frontmatter，按上下文窗口 1% 预算分配目录（内置技能永不截断，其余均分），通过 <system-reminder> 按 agentId 增量发送目录，避免把几十份操作指南一次性塞进开局系统前缀。',
+      'Inline 模式在主对话里通过 contextModifier 动态调整允许工具、模型与思考深度；Fork 模式派独立子代理隔噪声、结束即清理。触发全量压缩后，按 invokedAt 降序且按 agentId 隔离自动回注最近激活技能（5K/技能、25K 总预算）。',
+    dshAspectId: 'preset-generation',
+    dshName: 'agentPreset 打包与版本代际保留',
+    dshBrief: '人设 + 工具 + 技能整体打包 · 升 Gen 2 时运行中老会话继续稳守 Gen 1',
     dshTakeaway:
-      '把精简后的 <available_skills>（单条默认上限 500 字符）作为持久 user 消息下发；每步先比对 digest 指纹，技能列表无变动绝不重发以护住 KV Cache，全删光时则专门追加空目录废止旧名。',
+      '把人设、工具集与技能集打包为声明式 agentPreset，并将生效版本写入 Session 事件投影。后台热更新发布第 2 代时，运行中的老会话继续沿用第 1 代，避免中途规则割裂或打碎前缀缓存，新会话与空白会话无缝挂入第 2 代。',
     whenToChoose:
-      '两种方案殊途同归：开局只发极简目录、用时再加载正文，且都不去直接改写系统提示词前缀；DeepSeek 的 digest 差异检查与空目录废止对高频热插拔场景尤其友好。',
-  },
-  {
-    id: 'skill-execution-isolation',
-    label: '技能执行隔离与多来源安全',
-    ccHighlightIds: ['skill-exec', 'skill-preprocess'],
-    dshHighlightIds: ['skill-dual-source'],
-    ccTakeaway:
-      '用户 /name 与模型 SkillTool 汇合执行，支持 Inline（带 contextModifier 动态调整允许工具、模型和思考深度）与 Fork（runAgent 独立子代理隔离噪声）；权限走前向安全白名单，远程 MCP 技能显式禁跑内联 Shell。',
-    dshTakeaway:
-      'skill 工具与用户输入 /name 共享完全相同的 <skill_content> 正文渲染并提醒勿重复加载；高危技能用 disable-model-invocation 锁死仅人触发；技能来源按三角 Seam 解耦，切到远端 SSH 主机时自动发现远端项目技能。',
-    whenToChoose:
-      '需要技能顺带切换模型档位或在独立上下文里跑完一整套流程，选 Inline + Fork 双模式；需要跨本机与远端主机无缝发现并严格管控高危操作入口，选 Seam 来源解耦加仅人触发开关。',
-  },
-  {
-    id: 'long-session-continuity',
-    label: '长会话防遗忘与代际演进',
-    ccHighlightIds: ['skill-recovery', 'freshness-extract'],
-    dshHighlightIds: ['preset-generation', 'fts5-index'],
-    ccTakeaway:
-      '回合结束后挂 Stop Hook 派发共享前缀缓存的 runForkedAgent 自动沉淀新记忆；触发全量压缩后，按 invokedAt 降序且按 agentId 隔离自动回注最近激活的技能（单技能 5K、总预算 25K），防止长会话中途忘掉规范。',
-    dshTakeaway:
-      '通过 agentPreset 把人设、工具集与技能集整体打包，并用代际保留（Generation）把配置变更记录进 Session 投影：后台发布新一代预设时，运行中的老会话稳守旧代际不漂移，也不打碎既有前缀缓存。',
-    whenToChoose:
-      '长会话既怕压缩把技能指令洗掉，也怕后台热更新让进行到一半的对话突然切换规则——前者需要压缩后按预算回注，后者需要按会话固定配置代际。',
+      '长会话既怕压缩把技能指令洗掉，也怕后台热更让进行到一半的对话突然切换规则——前者需按预算回注，后者需按会话固定配置代际。',
   },
 ];
 
-const ALWAYS_VISIBLE = () => true;
-
-const DEFAULT_OVERVIEW = {
-  ccSummary:
-    '内置双闭环的垂直产品方案：把轻量级四类 Markdown 记忆、Sonnet 异步语义召回、防盲信告警和后台共享缓存提取全部集成进内核，再配合五源渐进式技能、Inline/Fork 双执行与压缩后自动回注。',
-  dshSummary:
-    '边界克制的平台底座方案：内核坚决不内置会耦死业务的长期记忆库，专注不可变原始日志的 SQLite FTS5 精确检索与 4 项安全护栏，将长期记忆交由 MCP 按需挂载，并以 digest 保缓存技能与代际预设收尾。',
-  summary:
-    '点击上方任意对比维度，或直接点击左右图中的节点，即可同步高亮两套架构在对应环节的实现差异。',
-};
+const THREE_MEMORY_SCHOOLS = [
+  {
+    tag: '流派 1 · 轻量内置文件',
+    example: 'Claude Code src/memdir/',
+    colorVar: 'var(--color-brand-claude)',
+    softVar: 'var(--color-brand-claude-soft)',
+    fit: '个人编程助手与单人长期协作：只存不可从代码推导的四类元信息，零外部库依赖。',
+  },
+  {
+    tag: '流派 2 · 原始日志 + 外置 MCP',
+    example: 'DeepSeek Harness',
+    colorVar: 'var(--color-brand-deepseek)',
+    softVar: 'var(--color-brand-deepseek-soft)',
+    fit: '通用平台底座：内核守住 FTS5 精确查原始日志，偏好与知识图谱交外部 MCP 即插即用。',
+  },
+  {
+    tag: '流派 3 · 业务级深度记忆引擎',
+    example: '陪伴 / 日记 / CRM 垂直产品',
+    colorVar: 'var(--color-text-primary)',
+    softVar: 'var(--color-bg-surface)',
+    fit: '记忆本身即核心资产：需要人物关系表、时间线、混合 RAG、冲突消解与严格事实归属。',
+  },
+];
 
 export function DualComparisonView() {
-  const [activeAxisId, setActiveAxisId] = useState<string | null>(null);
-  const axis = activeAxisId ? DIFF_AXES.find((a) => a.id === activeAxisId) ?? null : null;
+  const [activeAspectId, setActiveAspectId] = useState<string | null>(null);
+  const aspect = activeAspectId ? ASPECTS.find((a) => a.id === activeAspectId) ?? null : null;
 
-  const handleToggleAxis = (id: string) => {
-    setActiveAxisId((prev) => (prev === id ? null : id));
-  };
-
-  const handleSelectByNode = (side: 'cc' | 'dsh', id: string) => {
-    const matched = DIFF_AXES.find((item) =>
-      side === 'cc' ? item.ccHighlightIds.includes(id) : item.dshHighlightIds.includes(id),
-    );
-    if (matched) setActiveAxisId(matched.id);
+  const handleToggle = (id: string) => {
+    setActiveAspectId((prev) => (prev === id ? null : id));
   };
 
   return (
     <div className="w-full space-y-5">
-      {/* Dimension Pill Switcher (None selected by default) */}
-      <div className="flex flex-wrap items-center gap-2">
-        {DIFF_AXES.map((item) => {
-          const selected = item.id === activeAxisId;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => handleToggleAxis(item.id)}
-              className="rounded-full px-4 py-1.5 text-xs font-semibold transition-colors"
-              style={{
-                backgroundColor: selected ? 'var(--color-tab-active-bg)' : 'var(--color-bg-surface)',
-                color: selected ? 'var(--color-tab-active-text)' : 'var(--color-text-secondary)',
-              }}
-            >
-              {item.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Side-by-Side Architecture Diagrams */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <div className="surface-outer flex flex-col p-5 md:p-6">
-          <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
-            <span
-              className="font-mono-num rounded-full px-3 py-1 text-xs font-semibold"
-              style={{
-                backgroundColor: 'var(--color-brand-claude-soft)',
-                color: 'var(--color-brand-claude)',
-              }}
-            >
-              Claude Code
-            </span>
-            <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-              内置轻量文件记忆 + 渐进式技能
-            </span>
-          </div>
-
-          <div className="relative flex items-center justify-center lg:h-[520px]">
-            <ClaudeCodeMemorySvg
-              isVisible={ALWAYS_VISIBLE}
-              isCurrent={(_order, id) => (axis ? axis.ccHighlightIds.includes(id) : false)}
-              onSelectNode={(_order, id) => handleSelectByNode('cc', id)}
-              className="h-auto w-full max-w-[540px] select-none lg:h-full lg:w-auto lg:max-w-full"
-            />
-            <DiagramLegend
-              accentColor="var(--color-brand-claude)"
-              dashedLabel="后台写回 / 注入"
-              className="hidden sm:flex sm:absolute sm:bottom-1 sm:right-1"
-            />
-          </div>
+      {/* Aspect Pill Switcher (None selected by default) */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {ASPECTS.map((item) => {
+            const selected = item.id === activeAspectId;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleToggle(item.id)}
+                className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors"
+                style={{
+                  backgroundColor: selected ? 'var(--color-tab-active-bg)' : 'var(--color-bg-surface)',
+                  color: selected ? 'var(--color-tab-active-text)' : 'var(--color-text-secondary)',
+                }}
+              >
+                <span className="font-mono-num opacity-75">{item.code}</span>
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
         </div>
 
-        <div className="surface-outer flex flex-col p-5 md:p-6">
-          <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
-            <span
-              className="font-mono-num rounded-full px-3 py-1 text-xs font-semibold"
-              style={{
-                backgroundColor: 'var(--color-brand-deepseek-soft)',
-                color: 'var(--color-brand-deepseek)',
-              }}
-            >
-              DeepSeek Harness
-            </span>
-            <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-              FTS5 原始日志 + 外置 MCP + 技能代际
-            </span>
-          </div>
-
-          <div className="relative flex items-center justify-center lg:h-[520px]">
-            <DeepSeekMemorySvg
-              isVisible={ALWAYS_VISIBLE}
-              isCurrent={(_order, id) => (axis ? axis.dshHighlightIds.includes(id) : false)}
-              onSelectNode={(_order, id) => handleSelectByNode('dsh', id)}
-              className="h-auto w-full max-w-[540px] select-none lg:h-full lg:w-auto lg:max-w-full"
-            />
-            <DiagramLegend
-              accentColor="var(--color-brand-deepseek)"
-              dashedLabel="预设打包 / 归集"
-              className="hidden sm:flex sm:absolute sm:bottom-1 sm:right-1"
-            />
-          </div>
-        </div>
+        {aspect && (
+          <button
+            type="button"
+            onClick={() => setActiveAspectId(null)}
+            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors"
+            style={{
+              backgroundColor: 'var(--color-bg-surface)',
+              color: 'var(--color-text-secondary)',
+            }}
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>返回 4 切面全景</span>
+          </button>
+        )}
       </div>
 
-      {/* Bottom Comparison Strip */}
-      <motion.div
-        key={axis ? axis.id : 'overview'}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2 }}
-        className="p-5 md:p-6"
-      >
-        {axis ? (
-          <>
+      {/* Default View: 4-Aspect Panorama + 3 Memory Schools Matrix */}
+      {!aspect ? (
+        <motion.div
+          key="panorama"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2 }}
+          className="space-y-4"
+        >
+          <div className="surface-outer space-y-3 p-5 md:p-6">
+            <div>
+              <h3 className="text-base font-semibold" style={{ color: 'var(--color-text-primary)' }}>
+                四大记忆与技能切面全景图谱
+              </h3>
+              <p className="mt-1 text-xs" style={{ color: 'var(--color-text-muted)' }}>
+                记忆与技能不是单向流程，而是“存什么、何时写与取、怎么披露与隔离”四个独立切面——点击任意一行进入双结构图同屏对照
+              </p>
+            </div>
+
+            <div className="space-y-2.5">
+              {ASPECTS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveAspectId(item.id)}
+                  className="group grid w-full grid-cols-1 items-center gap-3 rounded-2xl p-4 text-left transition-colors lg:grid-cols-12"
+                  style={{ backgroundColor: 'var(--color-bg-nested)' }}
+                >
+                  <div className="lg:col-span-3">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="font-mono-num rounded-full px-2 py-0.5 text-[11px] font-bold"
+                        style={{
+                          backgroundColor: 'var(--color-bg-surface)',
+                          color: 'var(--color-text-primary)',
+                        }}
+                      >
+                        {item.code}
+                      </span>
+                      <span className="text-sm font-semibold" style={{ color: 'var(--color-text-primary)' }}>
+                        {item.label}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--color-text-muted)' }}>
+                      {item.question}
+                    </p>
+                  </div>
+
+                  <div
+                    className="rounded-xl px-3.5 py-2.5 lg:col-span-4"
+                    style={{ backgroundColor: 'var(--color-bg-surface)' }}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] font-bold" style={{ color: 'var(--color-brand-claude)' }}>
+                        Claude Code
+                      </span>
+                      <span className="text-xs font-semibold" style={{ color: 'var(--color-text-primary)' }}>
+                        {item.ccName}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
+                      {item.ccBrief}
+                    </p>
+                  </div>
+
+                  <div
+                    className="rounded-xl px-3.5 py-2.5 lg:col-span-4"
+                    style={{ backgroundColor: 'var(--color-bg-surface)' }}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] font-bold" style={{ color: 'var(--color-brand-deepseek)' }}>
+                        DeepSeek Harness
+                      </span>
+                      <span className="text-xs font-semibold" style={{ color: 'var(--color-text-primary)' }}>
+                        {item.dshName}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
+                      {item.dshBrief}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-end lg:col-span-1">
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold transition-transform group-hover:translate-x-0.5"
+                      style={{
+                        backgroundColor: 'var(--color-bg-surface)',
+                        color: 'var(--color-text-primary)',
+                      }}
+                    >
+                      <span>对比</span>
+                      <ArrowRight className="h-3 w-3" />
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 3 Industry Memory Schools Reference Strip */}
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            {THREE_MEMORY_SCHOOLS.map((school) => (
+              <div
+                key={school.tag}
+                className="rounded-2xl p-4"
+                style={{ backgroundColor: 'var(--color-bg-subtle)' }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span
+                    className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                    style={{ backgroundColor: school.softVar, color: school.colorVar }}
+                  >
+                    {school.tag}
+                  </span>
+                  <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
+                    {school.example}
+                  </span>
+                </div>
+                <p className="mt-2 text-xs leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
+                  {school.fit}
+                </p>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+      ) : (
+        /* Side-by-Side Dedicated Aspect Structural Comparison */
+        <motion.div
+          key={aspect.id}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22 }}
+          className="space-y-5"
+        >
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <div className="surface-outer flex flex-col p-5 md:p-6">
+              <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
+                <span
+                  className="font-mono-num rounded-full px-3 py-1 text-xs font-semibold"
+                  style={{
+                    backgroundColor: 'var(--color-brand-claude-soft)',
+                    color: 'var(--color-brand-claude)',
+                  }}
+                >
+                  Claude Code · {aspect.ccName}
+                </span>
+                <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
+                  切面 {aspect.code}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-center lg:h-[450px]">
+                <ClaudeCodeMemoryAspectSvg
+                  aspectId={aspect.ccAspectId}
+                  className="h-auto w-full max-w-[540px] select-none lg:h-full lg:w-auto lg:max-w-full"
+                />
+              </div>
+            </div>
+
+            <div className="surface-outer flex flex-col p-5 md:p-6">
+              <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
+                <span
+                  className="font-mono-num rounded-full px-3 py-1 text-xs font-semibold"
+                  style={{
+                    backgroundColor: 'var(--color-brand-deepseek-soft)',
+                    color: 'var(--color-brand-deepseek)',
+                  }}
+                >
+                  DeepSeek Harness · {aspect.dshName}
+                </span>
+                <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
+                  切面 {aspect.code}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-center lg:h-[450px]">
+                <DeepSeekMemoryAspectSvg
+                  aspectId={aspect.dshAspectId}
+                  className="h-auto w-full max-w-[540px] select-none lg:h-full lg:w-auto lg:max-w-full"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="p-2 md:p-3">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="rounded-xl p-4" style={{ backgroundColor: 'var(--color-bg-subtle)' }}>
                 <div
                   className="mb-1.5 text-xs font-semibold"
                   style={{ color: 'var(--color-brand-claude)' }}
                 >
-                  Claude Code · {axis.label}
+                  Claude Code · {aspect.ccName}
                 </div>
                 <p className="text-[13px] leading-relaxed" style={{ color: 'var(--color-text-primary)' }}>
-                  <GlossaryText text={axis.ccTakeaway} />
+                  <GlossaryText text={aspect.ccTakeaway} />
                 </p>
               </div>
 
@@ -232,10 +378,10 @@ export function DualComparisonView() {
                   className="mb-1.5 text-xs font-semibold"
                   style={{ color: 'var(--color-brand-deepseek)' }}
                 >
-                  DeepSeek Harness · {axis.label}
+                  DeepSeek Harness · {aspect.dshName}
                 </div>
                 <p className="text-[13px] leading-relaxed" style={{ color: 'var(--color-text-primary)' }}>
-                  <GlossaryText text={axis.dshTakeaway} />
+                  <GlossaryText text={aspect.dshTakeaway} />
                 </p>
               </div>
             </div>
@@ -250,49 +396,11 @@ export function DualComparisonView() {
               <span className="font-semibold" style={{ color: 'var(--color-text-primary)' }}>
                 工程选型建议：
               </span>
-              <GlossaryText text={axis.whenToChoose} />
+              <GlossaryText text={aspect.whenToChoose} />
             </div>
-          </>
-        ) : (
-          <>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="rounded-xl p-4" style={{ backgroundColor: 'var(--color-bg-subtle)' }}>
-                <div
-                  className="mb-1.5 text-xs font-semibold"
-                  style={{ color: 'var(--color-brand-claude)' }}
-                >
-                  Claude Code · 整体思路
-                </div>
-                <p className="text-[13px] leading-relaxed" style={{ color: 'var(--color-text-primary)' }}>
-                  <GlossaryText text={DEFAULT_OVERVIEW.ccSummary} />
-                </p>
-              </div>
-
-              <div className="rounded-xl p-4" style={{ backgroundColor: 'var(--color-bg-subtle)' }}>
-                <div
-                  className="mb-1.5 text-xs font-semibold"
-                  style={{ color: 'var(--color-brand-deepseek)' }}
-                >
-                  DeepSeek Harness · 整体思路
-                </div>
-                <p className="text-[13px] leading-relaxed" style={{ color: 'var(--color-text-primary)' }}>
-                  <GlossaryText text={DEFAULT_OVERVIEW.dshSummary} />
-                </p>
-              </div>
-            </div>
-
-            <div
-              className="mt-3 rounded-xl px-4 py-3 text-[13px] leading-relaxed"
-              style={{
-                backgroundColor: 'var(--color-bg-subtle)',
-                color: 'var(--color-text-secondary)',
-              }}
-            >
-              {DEFAULT_OVERVIEW.summary}
-            </div>
-          </>
-        )}
-      </motion.div>
+          </div>
+        </motion.div>
+      )}
     </div>
   );
 }

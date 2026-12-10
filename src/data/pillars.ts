@@ -153,8 +153,8 @@ export const PILLARS: PillarMeta[] = [
     title: '记忆、知识检索与技能',
     subtitle: 'Memory, Retrieval & Skills',
     question: '既不能每次失忆，又不能开局塞爆窗口，知识如何按需唤醒并防过期？',
-    mechanismName: '双层档案索引柜 + 技能卡槽插拔',
-    narrativeMode: 'escalation',
+    mechanismName: '四大知识切面浏览器 + 三大记忆流派对照',
+    narrativeMode: 'comparison',
     supportedVariants: ['all', 'claude-code', 'deepseek-harness'],
     status: 'live',
     highlights: [

@@ -1,310 +1,188 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'motion/react';
-import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from 'lucide-react';
-import { DeepSeekMemorySvg } from './DeepSeekMemorySvg';
-import { DiagramLegend } from '@/components/theater/DiagramLegend';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  DeepSeekMemoryAspectSvg,
+  type DeepSeekMemoryAspectId,
+} from './DeepSeekMemoryAspectSvgs';
 import { GlossaryText } from '@/components/glossary/GlossaryText';
 
-interface StageKeyPoint {
+interface AspectKeyPoint {
   heading: string;
   body: string;
 }
 
-interface MemoryStage {
-  id: string;
-  order: number;
+interface MetaCell {
   label: string;
+  value: string;
+}
+
+export interface DeepSeekMemoryAspectSpec {
+  id: DeepSeekMemoryAspectId;
+  code: string;
+  shortLabel: string;
   title: string;
+  overview: string;
+  metaCells: [MetaCell, MetaCell, MetaCell];
+  keyPoints: AspectKeyPoint[];
   file: string;
-  summary: string;
-  keyPoints: StageKeyPoint[];
   codeSnippet: string;
 }
 
-const STAGES: MemoryStage[] = [
+export const DEEPSEEK_MEMORY_ASPECTS: DeepSeekMemoryAspectSpec[] = [
   {
-    id: 'fts5-index',
-    order: 1,
-    label: '01 · 不可变原始日志 + SQLite FTS5',
-    title: '基于永不删改的 Session Log 建立全文索引，历史会话压缩多次仍可查回原文',
-    file: 'packages/session-query/session-query/ · packages/session-query/session-query-sqlite/',
-    summary:
-      'DeepSeek Harness 虽然不内置长期记忆库，但把“查询历史会话原始记录”做成了一套独立的共享基础设施，供程序化查询、Web 导出和模型检索工具共同复用。',
+    id: 'memory-boundary',
+    code: '01',
+    shortLabel: '记忆存什么（外置边界）',
+    title: '内核刻意不内置长期记忆库：守住原始日志与接口，长期记忆划在内核之外',
+    overview:
+      '翻遍 DeepSeek Harness 全部能力包都找不到 packages/memory/——这不是缺了功能，而是避免把向量库、Embedding 模型和业务表结构死死耦合进通用底座的清醒边界。',
+    metaCells: [
+      { label: '内核存什么', value: '原始 Session Log' },
+      { label: '长期记忆怎么接', value: 'MCP --patch / 上层插件' },
+      { label: '设计收益', value: '零向量库与业务绑定' },
+    ],
     keyPoints: [
       {
-        heading: '压缩不影响原始历史可查性',
-        body: 'session-query 检索的是底层只追加不删改的原始 Session Log，而不是压缩后的摘要视图。哪怕一场历史会话做过多次 /compact，当初的报错堆栈、命令输出和原始讨论依然可以逐字查回。',
+        heading: '轻量跨会话偏好：通过 --patch 按需挂载 MCP 记忆服务',
+        body: '默认发行版不含长期记忆库；需要跨会话记住用户偏好或知识图谱时，挂载外部 MCP 服务即可。官方提供 3 套开箱参考：Memorix（沿用 Git 项目隔离的本地启发式记忆）、MCP Reference Memory（本地 JSONL 知识图谱）和 Engram（Go 轻量本地库），接入后自动成为 mcp__<server>__save / search 工具。',
       },
       {
-        heading: '本地单文件 SQLite FTS5，接口与实现解耦',
-        body: 'session-query 负责定义 ctx.sessionQuery 查询接口，session-query-sqlite 用本地单文件 SQLite FTS5 建立全文倒排索引，结果完全确定且无需额外部署数据库；未来若需接入企业搜索引擎，直接替换后端实现即可。',
+        heading: '重业务深度记忆：完整留给上层插件自由建模',
+        body: '编程助手 95% 的事实直接读代码更准；客服 CRM 的记忆必须打通工单、客户分级与企业权限；C 端陪伴或日记产品依赖人物关系表、时间线、情绪轨迹与冲突消解。内核不替业务拍板底层存储和遗忘算法，只提供干净的原始日志与扩展接口。',
       },
     ],
-    codeSnippet:
-      'ctx.sessionQuery (接口) ← session-query-sqlite (SQLite FTS5 全文索引) ← 不可变 Session Log',
-  },
-  {
-    id: 'query-tools',
-    order: 2,
-    label: '02 · 5 个只读检索工具（按需启用）',
-    title: '可选挂载的实验插件，为模型提供跨会话搜索、血缘追踪与原始事件读取',
-    file: 'packages/experimental/tool-session-query/src/',
-    summary:
-      'tool-session-query 是默认关闭、按需挂载（opt-in）的实验插件。启用后会在请求里附加固定指引和 5 个只读工具，让模型按需翻查历史会话记录。',
-    keyPoints: [
-      {
-        heading: '2 个全文搜索工具（独占执行，默认 30 秒超时）',
-        body: 'session_search 按字面关键词搜索其他历史会话（始终排除当前会话），返回标题与最佳片段摘录；session_event_search 在指定会话内搜索命中事件，查当前会话时会自动截停在当前步骤之前，避免循环自引用。两项搜索带有 30 秒协作式超时（searchTimeoutMs），因需消费内部世代游标而独占执行。',
-      },
-      {
-        heading: '3 个追踪与读取工具（支持并发执行）',
-        body: 'session_trace 查询父子会话血缘树（祖先链与派生的子 Agent 后代树）；session_event_trace 查询单条事件的替换关系与源事件引用链（如压缩链）；session_event_read 按序号读取完整的原始事件 JSON（可选附带相邻事件摘要）。',
-      },
-    ],
-    codeSnippet:
-      'session_search | session_event_search | session_trace | session_event_trace | session_event_read',
-  },
-  {
-    id: 'query-guards',
-    order: 3,
-    label: '03 · 权限与结果护栏',
-    title: '4 项安全与稳定性约束：运行时鉴权、隐藏分页上限、复用通用溢写与错误净化',
-    file: 'packages/experimental/tool-session-query/src/workspace-access.ts · service-boundary.ts',
-    summary:
-      '将历史日志开放给模型时，最容易遇到跨项目越权探测、分页死循环或单条结果撑爆上下文等问题。tool-session-query 通过 4 条硬约束在工具边界直接拦截。',
-    keyPoints: [
-      {
-        heading: '身份取自 exec.agent，cwd 字符串严格匹配防探针',
-        body: '权限绝不信任模型入参，而是直接从执行上下文读取调用方工作目录：跨会话访问要求 cwd 字符串完全一致（连符号链接等价路径也不共享；无 cwd 的调用方只能查自己）。模型若猜测其他项目的 sessionId，返回表现与“不存在”完全一致；血缘树遇到未授权节点则替换为不含真实 ID 的占位标记。',
-      },
-      {
-        heading: '隐藏游标与 limit，大结果交给 spill-policy 统一处理',
-        body: '工具 schema 刻意不暴露 cursor、offset 和 limit，防止模型传入超大 limit 撑爆窗口或拿着过期游标死循环翻页；单次命中上限由部署配置固定（默认 maxSearchResults = 100），超限时提示模型缩小关键词。读出超大事件时不另写截断逻辑，直接交由通用的 spill-policy 落盘预览；底层 SQLite 诊断则净化为安全的业务错误码。',
-      },
-    ],
-    codeSnippet:
-      'cwd 严格相等校验 · 隐藏 cursor/limit(上限 100) · 大事件复用 spill-policy · SESSION_QUERY_TOOL_UNAUTHORIZED',
-  },
-  {
-    id: 'mcp-memory',
-    order: 4,
-    label: '04 · MCP 外置长期记忆',
-    title: '内核故意不内置长期记忆库，需要跨会话偏好与事实时通过 MCP 即插即用',
     file: 'docs/user/guide/mcp-memory.zh.md · packages/mcp/mcp-client/',
-    summary:
-      '翻遍 DeepSeek Harness 全部能力包都找不到 packages/memory/——这不是缺了功能，而是经过权衡后的克制边界。',
-    keyPoints: [
-      {
-        heading: '通过 --patch 挂接任意记忆 MCP 服务',
-        body: '默认发行版不含长期记忆库；需要跨会话记住偏好、事实或知识图谱时，直接用 --patch 挂载外部 MCP 服务即可。官方提供 3 套开箱参考：Memorix（按 Git 项目隔离的本地启发式记忆）、MCP Reference Memory（实体/关系/观察知识图谱）和 Engram（Go 轻量本地记忆库）。',
-      },
-      {
-        heading: '零厂商绑定：普通工具 + 一句极简引导',
-        body: '接入后自动成为标准 mcp__<server>__save / search 工具，只需在提示词里补一句与具体存储无关的引导（“用户要求记住时写记忆，历史可能相关时先检索”）即可生效，随时可整套更换记忆后端。',
-      },
-    ],
     codeSnippet:
-      '--patch mcp-memory.yml → 挂载 Memorix / Engram / Graph MCP → mcp__<server>__save & search',
+      '--patch memorix.cordis.yml → mcp__<server>__save / search // 补一句与提供方无关的提示即可生效',
   },
   {
-    id: 'domain-memory',
-    order: 5,
-    label: '05 · 业务记忆留给上层',
-    title: '长期记忆强绑定业务形态，框架内核不该强行锁死向量库、模型与遗忘算法',
-    file: 'docs/user/guide/mcp-memory.zh.md',
-    summary:
-      '为什么一个平台级 Agent Runtime 不自己造“通用长期记忆”？因为不同业务对记忆的数据结构、准确度与衰减逻辑南辕北辙。',
+    id: 'session-query',
+    code: '02',
+    shortLabel: '何时写与何时取（FTS5）',
+    title: '写靠原始日志自动追加永不删改，取靠可选 5 工具 + 4 道硬护栏防越权爆窗',
+    overview:
+      '对历史客观事实的回溯，DeepSeek Harness 不依赖容易失真的二次摘要，而是基于不可变原始日志建本地 SQLite FTS5 全文索引，并用 4 条硬约束守住面向模型的检索边界。',
+    metaCells: [
+      { label: '什么时候写', value: '每步自动追加原始日志' },
+      { label: '什么时候取', value: '按需调 5 个只读工具' },
+      { label: '安全护栏', value: 'cwd 严等 + 限 100 + 溢写' },
+    ],
     keyPoints: [
       {
-        heading: '不同业务对记忆的要求完全不同',
-        body: '编程助手只偶尔记几条习惯，95% 的代码事实直接读源码比靠记忆更准；客服或 CRM 的记忆必须跟工单、客户分级和企业权限打通；C 端陪伴和日记产品的记忆则依赖人物关系表、时间线、情绪轨迹与冲突消解。',
+        heading: '写时：Append-only 原始日志 + 本地 SQLite FTS5，不受压缩影响',
+        body: 'session-query 定义 ctx.sessionQuery 接口，session-query-sqlite 直接为永不删改的原始 Session Log 建单文件 FTS5 倒排索引。哪怕老会话做过多次 /compact 摘要，当初的报错堆栈、命令输出和原始讨论仍可逐字查回，部署零外部数据库依赖。',
       },
       {
-        heading: '清晰的架构分工边界',
-        body: '如果内核强行绑定某套 Embedding 模型、向量库和抽取流水线，反而会让上层业务陷入数据迁移和账号耦合。因此 DeepSeek Harness 内核只守好“原始事件日志检索 + MCP/插件扩展接口”，把深度记忆建模权完整留给上层业务。',
+        heading: '取时：按需挂载（opt-in）的 5 个无游标只读工具',
+        body: '实验插件 tool-session-query 默认关闭，启用后提供 2 个独占全文搜索工具（session_search、session_event_search，带 30 秒协作式超时，查当前会话自动截停在当前步前防自引用）和 3 个并发追踪读取工具（session_trace 查血缘树、session_event_trace 查压缩链、session_event_read 读完整事件 JSON）。',
+      },
+      {
+        heading: '4 道工具边界护栏：运行时鉴权、隐藏游标、复用溢写与错误净化',
+        body: '① 身份取自 exec.agent 而非模型入参，跨会话要求 cwd 纯字符串严格相等（连符号链接不共享；无 cwd 仅限查自己），盲猜其他项目返回与“不存在”完全一致防探针；② 彻底隐藏 cursor/offset/limit，配置写死上限 100 条；③ 超大事件不另写截断，直接交 spill-policy 落盘预览；④ 底层 SQLite 诊断写内部日志，对外统一安全错误码。',
       },
     ],
+    file: 'packages/session-query/session-query-sqlite/ · packages/experimental/tool-session-query/src/',
     codeSnippet:
-      '内核职责: 原始 Session Log + FTS5 + MCP 接口 | 上层职责: 向量召回 / 关系建模 / 冲突消解',
+      'cwd 严格相等 · 隐藏 cursor/limit(上限 100, 30s 超时) · 复用 spill-policy · SESSION_QUERY_TOOL_UNAUTHORIZED',
   },
   {
     id: 'skill-catalog',
-    order: 6,
-    label: '06 · 按需技能目录与缓存保护',
-    title: '开局只发精简目录防止撑爆窗口，每步先比对 digest 指纹，无变化不重发以保缓存',
-    file: 'packages/skill/tool-skill/src/index.ts:30-198',
-    summary:
-      '面对几十份专业操作指南，packages/skill/ 采用两段式按需加载，并针对前缀缓存命中率做了差异更新控制。',
+    code: '03',
+    shortLabel: '技能目录与缓存保护',
+    title: '开局只发 500 字摘要目录，靠 digest 指纹保前缀缓存，高危技能限仅人触发',
+    overview:
+      '面对几十份专业指南，packages/skill/ 采用两段式按需加载：既不让开局窗口爆炸，又通过 digest 指纹检查确保目录不变时不打碎 KV Cache，且来源解耦支持远端 SSH 自动发现。',
+    metaCells: [
+      { label: '怎么发现', value: '500 字 <available_skills>' },
+      { label: '保缓存策略', value: 'pre-step digest 无变不重发' },
+      { label: '安全与来源', value: '仅人触发 + 远端 SSH 发现' },
+    ],
     keyPoints: [
       {
-        heading: '<available_skills> 精简目录，要求先读正文再执行',
-        body: '技能目录作为持久的 user 角色消息下发，仅包含技能名称与简短描述（默认单条上限 500 字符），并在提示中明确要求模型动手前先用 skill 工具加载完整指令，不得凭标题猜测。',
+        heading: 'digest 差异更新保缓存 + 删空追加空目录废止旧名',
+        body: '目录作为持久 user 消息下发，单条描述默认上限 500 字符，明令模型动手前先领完整正文不得凭标题臆断。每次 agent/pre-step 比对当前技能列表的 digest 指纹：无变化绝不重发以稳守 KV Cache；仅变动时末尾追加新目录。若技能全部移除，专门追加空目录明文废止旧名称，防止模型靠历史惯性继续幻觉调用。',
       },
       {
-        heading: 'digest 差异更新，技能清空时追加空目录废止旧名',
-        body: '每次 agent/pre-step 先计算当前技能目录的 digest 指纹并与历史比对：没有任何增删改就不重发，确保前缀 KV Cache 持续命中；仅在发生变化时才在末尾追加新目录。若技能全部被移除，会专门追加一份空目录明文废止旧名称，避免模型受历史记录影响继续幻觉调用。',
+        heading: '双入口同渲染 + 防重复加载 + disable-model-invocation',
+        body: '模型调用 skill({ name }) 与用户输入 /name 注入完全相同的 <skill_content> 正文，并在目录末尾提醒已被内联注入时勿再重复调工具。标记了 disable-model-invocation 的高危技能不进模型目录，只能由人手动敲 /name 触发。',
+      },
+      {
+        heading: '三角来源解耦，切到远端主机自动发现项目技能',
+        body: 'skill/ 定义 ctx.skills 注册表，skill-filesystem 扫项目/自定义/用户目录并热监听，skill-office 提供内置 Word / PPT / Excel 指南。会话切到远端 SSH 主机（change_host）后，项目级技能自动从远端目录发现。',
       },
     ],
+    file: 'packages/skill/tool-skill/src/index.ts:30-198 · skill-filesystem/ · skill-office/',
     codeSnippet:
-      'DEFAULT_CATALOG_DESCRIPTION_MAX_LENGTH = 500 // agent/pre-step 比对 digest，无变化不重发',
-  },
-  {
-    id: 'skill-dual-source',
-    order: 7,
-    label: '07 · 工具与 /name 双入口',
-    title: '模型调用 skill 工具与用户输入 /name 共享正文渲染，高危技能可设为仅人触发',
-    file: 'packages/skill/skill/ · skill-filesystem/ · tool-skill/src/index.ts:196',
-    summary:
-      '无论由用户手动触发还是由模型按需加载，注入的正文格式完全一致；同时技能来源与加载工具解耦，支持在切换远端主机后自动发现项目技能。',
-    keyPoints: [
-      {
-        heading: '双入口统一渲染、防重复加载与仅人触发保护',
-        body: '模型调用 skill({ name }) 或用户输入 /name 时，注入的是完全相同的 <skill_content> 正文；目录末尾附带说明，提示模型已被内联注入时不要重复调用工具。标记了 disable-model-invocation 的高危技能不会出现在模型目录中，只能由用户手动输入 /name 触发。',
-      },
-      {
-        heading: '多来源解耦，随工作主机切换自动发现',
-        body: 'skill/ 负责定义 ctx.skills 注册表；skill-filesystem 扫描项目、自定义与用户目录并监听变更，skill-office 提供内置的 Word、PPT、Excel 工作流技能。当会话切换到远端 SSH 主机（change_host）后，项目级技能会自动从远端目录发现。',
-      },
-    ],
-    codeSnippet:
-      'skill({ name }) & /name → 同一 <skill_content> // disable-model-invocation 仅限 /name 触发',
+      'DEFAULT_CATALOG_DESCRIPTION_MAX_LENGTH = 500 // pre-step 比对 digest · disable-model-invocation 仅限 /name',
   },
   {
     id: 'preset-generation',
-    order: 8,
-    label: '08 · 角色预设与版本代际（agentPreset）',
-    title: '将人设、工具与技能打包为声明式预设，配置升级后老会话继续沿用旧版本',
-    file: 'packages/preset/agent-preset-registry/src/index.ts:32 · session.ts',
-    summary:
-      '除单个技能外，packages/preset/ 还支持更高一层的能力组合：把人设（persona）、工具集和技能集打包为声明式角色预设（如 standard / ptc / minimal），派生子 Agent 时也可直接按名称选用。',
+    code: '04',
+    shortLabel: '角色预设与版本代际',
+    title: '人设、工具与技能整体打包，后台热升级新一代时老会话稳守旧版本不漂移',
+    overview:
+      '除了单个技能，packages/preset/ 提供更高一层的角色能力封装，并用“代际保留（Generation）”解决线上配置热更新惊动运行中长会话的经典痛点。',
+    metaCells: [
+      { label: '打包内容', value: '人设 + 工具集 + 技能集' },
+      { label: '热更新隔离', value: '老会话守 Gen 1 / 新会话用 Gen 2' },
+      { label: '持久化还原', value: 'Session 事件投影记录代际' },
+    ],
     keyPoints: [
       {
-        heading: '代际保留（Generation）：热更新不影响运行中的会话',
-        body: '当后台修改预设配置生成第 2 代时，系统不会覆盖正在运行的旧会话——老会话继续沿用第 1 代的工具与提示词（避免中途行为割裂，也保住既有前缀缓存），只有新会话或尚未开始对话的空白会话切换时才生效第 2 代。',
+        heading: '代际保留（Generation）：配置随时热更，不惊动运行中的老会话',
+        body: '将 persona、工具集与技能集打包为声明式 agentPreset（如 standard / ptc / minimal），派子代理也可按名选用。后台修改配置发布第 2 代时，运行中的老会话继续沿用第 1 代工具与系统提示，既避免中途行为割裂，也保住既有前缀 KV Cache；仅新会话或未发首条消息的空白会话切入第 2 代。',
       },
       {
-        heading: '版本写入会话投影，恢复时准确还原配置',
-        body: '会话实际生效的是哪一代预设，直接从 agentPreset 事件投影中还原，确保断点续跑或跨端恢复时工具清单与提示词完全一致。',
+        heading: '实际代际写入 Session 投影，断点续跑 100% 一致',
+        body: '会话生效哪一代预设不靠脆弱的初始头死记，而是从 agentPreset 事件投影折叠还原，确保跨端恢复与重启续跑时工具清单与提示词严格一致。',
       },
     ],
+    file: 'packages/preset/agent-preset-registry/src/index.ts:32 · session.ts',
     codeSnippet:
-      'agentPreset = { persona, tools, skills } // Session 投影记录 Generation，老会话稳守旧代际',
+      'agentPreset = { persona, tools, skills } // Session 投影记录 Generation，老会话沿用 Gen 1',
   },
 ];
 
-const ARCHITECTURE_OVERVIEW = {
-  headline: '长期记忆外置留白 + 原始日志全文检索 + 保缓存技能与预设代际',
-  summary:
-    'DeepSeek Harness 在“记忆与知识”上划了一条清晰的架构边界：内核不内置容易绑定向量库和业务结构的长期记忆系统，而是守住不可变原始日志的 SQLite FTS5 精确检索，把长期记忆交由外部 MCP 或上层业务按需实现，再配合保缓存的按需技能目录与角色预设代际。',
-  pillars: [
-    {
-      index: '01',
-      title: '长期记忆外置边界：不把业务耦合进内核',
-      detail:
-        '默认发行版不含长期记忆库；需要跨会话记住偏好或知识图谱时，通过 --patch 挂载 MCP 记忆服务（如 Memorix、Engram、MCP Reference Graph），重业务场景的深度记忆留给上层插件自由建模。',
-    },
-    {
-      index: '02',
-      title: '原始日志 FTS5 检索与 4 项安全护栏',
-      detail:
-        'session-query 直接索引永不删改的 Session Log（不受 /compact 影响），可选插件 tool-session-query 提供 5 个只读工具，并靠 cwd 严格隔离、隐藏分页上限 100 与复用 spill-policy 守住安全边界。',
-    },
-    {
-      index: '03',
-      title: '按需技能目录与角色预设代际保留',
-      detail:
-        'skill/ 开局只发 500 字精简目录，每步比对 digest 做到无变化不重发以保 KV Cache，支持工具与 /name 双入口同渲染；preset/ 将人设、工具与技能打包，靠代际保留保证配置更新不影响运行中的老会话。',
-    },
-  ],
-  sourceFiles: [
-    'packages/session-query/session-query-sqlite/',
-    'packages/experimental/tool-session-query/',
-    'packages/skill/tool-skill/src/index.ts',
-    'packages/preset/agent-preset-registry/src/index.ts',
-    'docs/user/guide/mcp-memory.zh.md',
-  ],
-};
-
 export function DeepSeekMemoryView() {
-  const [playStep, setPlayStep] = useState<number | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [activeId, setActiveId] = useState<DeepSeekMemoryAspectId>('memory-boundary');
+  const currentIdx = DEEPSEEK_MEMORY_ASPECTS.findIndex((a) => a.id === activeId);
+  const aspect = DEEPSEEK_MEMORY_ASPECTS[currentIdx] ?? DEEPSEEK_MEMORY_ASPECTS[0];
 
-  const selectedStage = selectedId ? STAGES.find((s) => s.id === selectedId) ?? null : null;
-
-  const isVisible = useCallback(
-    (order: number) => (playStep === null ? true : playStep >= order),
-    [playStep],
-  );
-
-  const isCurrent = useCallback(
-    (order: number, id: string) => {
-      if (selectedId !== null) return selectedId === id;
-      if (playStep !== null) return playStep === order;
-      return false;
-    },
-    [selectedId, playStep],
-  );
-
-  useEffect(() => {
-    if (!isPlaying) return;
-    if (playStep !== null && playStep >= STAGES.length) {
-      setIsPlaying(false);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      setPlayStep((prev) => {
-        const next = prev === null ? 1 : Math.min(prev + 1, STAGES.length);
-        const stage = STAGES.find((s) => s.order === next);
-        if (stage) setSelectedId(stage.id);
-        return next;
-      });
-    }, 1500);
-    return () => window.clearTimeout(timer);
-  }, [isPlaying, playStep]);
-
-  const handleTogglePlay = () => {
-    if (isPlaying) {
-      setIsPlaying(false);
-      return;
-    }
-    if (playStep === null || playStep >= STAGES.length) {
-      setPlayStep(1);
-      setSelectedId(STAGES[0].id);
-    }
-    setIsPlaying(true);
-  };
-
-  const handleReset = () => {
-    setIsPlaying(false);
-    setPlayStep(null);
-    setSelectedId(null);
-  };
-
-  const handleSelectNode = (_order: number, id: string) => {
-    setIsPlaying(false);
-    setSelectedId(id);
-  };
-
-  const handleStepNav = (delta: -1 | 1) => {
-    setIsPlaying(false);
-    const currentOrder = selectedStage ? selectedStage.order : delta > 0 ? 0 : STAGES.length + 1;
-    const nextOrder = Math.max(1, Math.min(STAGES.length, currentOrder + delta));
-    const target = STAGES.find((s) => s.order === nextOrder);
-    if (target) {
-      setSelectedId(target.id);
-      if (playStep !== null && playStep < nextOrder) {
-        setPlayStep(nextOrder);
-      }
-    }
+  const handleStep = (delta: -1 | 1) => {
+    const nextIdx = Math.max(0, Math.min(DEEPSEEK_MEMORY_ASPECTS.length - 1, currentIdx + delta));
+    setActiveId(DEEPSEEK_MEMORY_ASPECTS[nextIdx].id);
   };
 
   return (
-    <div className="w-full">
-      <div className="grid grid-cols-1 gap-6 lg:h-[720px] lg:grid-cols-12">
-        {/* LEFT: Architecture Diagram */}
+    <div className="w-full space-y-5">
+      {/* 4 Aspect Pills (No fake linear playback) */}
+      <div className="flex flex-wrap items-center gap-2">
+        {DEEPSEEK_MEMORY_ASPECTS.map((item) => {
+          const active = item.id === activeId;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActiveId(item.id)}
+              className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-colors"
+              style={{
+                backgroundColor: active ? 'var(--color-brand-deepseek)' : 'var(--color-bg-surface)',
+                color: active ? '#FFFFFF' : 'var(--color-text-secondary)',
+              }}
+            >
+              <span className="font-mono-num opacity-80">{item.code}</span>
+              <span>{item.shortLabel}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Main Split: Dedicated Structural Diagram (Left) + Mechanism Breakdown (Right) */}
+      <div className="grid grid-cols-1 gap-6 lg:h-[640px] lg:grid-cols-12">
+        {/* LEFT: Dedicated Aspect Structure SVG */}
         <div className="surface-outer flex flex-col p-5 md:p-7 lg:col-span-7 lg:h-full lg:min-h-0">
-          <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-3">
+          <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <span
                 className="font-mono-num rounded-full px-3 py-1 text-xs font-semibold"
@@ -313,323 +191,177 @@ export function DeepSeekMemoryView() {
                   color: 'var(--color-brand-deepseek)',
                 }}
               >
-                DeepSeek Harness
+                DeepSeek Harness · 切面 {aspect.code}
               </span>
-              <span className="text-xs font-medium" style={{ color: 'var(--color-text-muted)' }}>
-                {playStep === null ? '完整架构' : `播放 ${playStep} / ${STAGES.length}`}
+              <span className="text-xs font-semibold" style={{ color: 'var(--color-text-primary)' }}>
+                {aspect.shortLabel}
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleTogglePlay}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors"
-                style={{
-                  backgroundColor: isPlaying
-                    ? 'var(--color-brand-deepseek-soft)'
-                    : 'var(--color-brand-deepseek)',
-                  color: isPlaying ? 'var(--color-brand-deepseek)' : '#FFFFFF',
-                }}
-              >
-                {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                <span>{isPlaying ? '暂停' : '播放'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleReset}
-                title="恢复初始状态"
-                aria-label="恢复初始状态"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors"
-                style={{
-                  backgroundColor: 'var(--color-bg-surface)',
-                  color: 'var(--color-text-secondary)',
-                }}
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-              </button>
-            </div>
+            <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
+              {currentIdx + 1} / {DEEPSEEK_MEMORY_ASPECTS.length} 个核心切面
+            </span>
           </div>
 
-          <div className="relative flex flex-1 min-h-0 items-center justify-center">
-            <DeepSeekMemorySvg
-              isVisible={isVisible}
-              isCurrent={isCurrent}
-              onSelectNode={handleSelectNode}
-            />
-            <DiagramLegend
-              accentColor="var(--color-brand-deepseek)"
-              dashedLabel="预设打包 / 归集"
-              className="hidden sm:flex sm:absolute sm:bottom-1 sm:right-1"
-            />
+          <motion.div
+            key={aspect.id}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22 }}
+            className="flex flex-1 min-h-0 items-center justify-center"
+          >
+            <DeepSeekMemoryAspectSvg aspectId={aspect.id} />
+          </motion.div>
+
+          <div className="mt-3 flex shrink-0 items-center justify-between pt-2">
+            <span className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
+              01~02 聚焦记忆边界与原始日志读写，03~04 聚焦技能目录与角色预设代际
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={currentIdx <= 0}
+                onClick={() => handleStep(-1)}
+                aria-label="上一个切面"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35"
+                style={{
+                  backgroundColor: 'var(--color-bg-surface)',
+                  color: 'var(--color-text-primary)',
+                }}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                disabled={currentIdx >= DEEPSEEK_MEMORY_ASPECTS.length - 1}
+                onClick={() => handleStep(1)}
+                aria-label="下一个切面"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35"
+                style={{
+                  backgroundColor: 'var(--color-bg-surface)',
+                  color: 'var(--color-text-primary)',
+                }}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* RIGHT: Architecture Overview OR Selected Node Details */}
+        {/* RIGHT: Transparent Panel with Meta Cells + Key Mechanisms */}
         <div className="flex min-w-0 flex-col p-5 lg:col-span-5 lg:h-full lg:min-h-0">
-          {selectedStage ? (
-            <motion.div
-              key={selectedStage.id}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-              className="flex min-w-0 flex-1 min-h-0 flex-col"
-            >
-              <div className="min-w-0 flex-1 min-h-0 space-y-3 overflow-y-auto pb-1 pr-1">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span
-                    className="font-mono-num rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                    style={{
-                      backgroundColor: 'var(--color-brand-deepseek-soft)',
-                      color: 'var(--color-brand-deepseek)',
-                    }}
-                  >
-                    {selectedStage.label}
-                  </span>
-                </div>
-
-                <div>
-                  <h3
-                    className="text-lg font-semibold leading-snug tracking-tight"
-                    style={{ color: 'var(--color-text-primary)' }}
-                  >
-                    <GlossaryText text={selectedStage.title} />
-                  </h3>
-                  <p
-                    className="mt-2 text-sm leading-relaxed"
-                    style={{ color: 'var(--color-text-secondary)' }}
-                  >
-                    <GlossaryText text={selectedStage.summary} />
-                  </p>
-                </div>
-
-                <div className="space-y-2">
-                  <div
-                    className="text-[11px] font-semibold uppercase tracking-wider"
-                    style={{ color: 'var(--color-text-muted)' }}
-                  >
-                    关键机制
-                  </div>
-                  <ul className="space-y-2">
-                    {selectedStage.keyPoints.map((pt, i) => (
-                      <li
-                        key={i}
-                        className="rounded-xl px-3.5 py-3 text-[12.5px] leading-relaxed"
-                        style={{
-                          backgroundColor: 'var(--color-bg-subtle)',
-                          color: 'var(--color-text-primary)',
-                        }}
-                      >
-                        <div className="flex items-center gap-2 font-semibold">
-                          <span
-                            className="font-mono-num text-[11px] font-bold"
-                            style={{ color: 'var(--color-brand-deepseek)' }}
-                          >
-                            0{i + 1}
-                          </span>
-                          <span>
-                            <GlossaryText text={pt.heading} />
-                          </span>
-                        </div>
-                        <p
-                          className="mt-1.5 text-[12.5px] leading-relaxed"
-                          style={{ color: 'var(--color-text-secondary)' }}
-                        >
-                          <GlossaryText text={pt.body} />
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="min-w-0">
-                  <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                    <span
-                      className="shrink-0 whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider"
-                      style={{ color: 'var(--color-text-muted)' }}
-                    >
-                      核心源码
-                    </span>
-                    <span
-                      className="font-mono-num min-w-0 break-words text-[11px]"
-                      style={{ color: 'var(--color-text-muted)' }}
-                    >
-                      {selectedStage.file}
-                    </span>
-                  </div>
-                  <pre
-                    className="font-mono-num max-w-full overflow-x-auto whitespace-pre-wrap break-words rounded-xl px-3.5 py-2.5 text-[12px] leading-relaxed"
-                    style={{
-                      backgroundColor: 'var(--color-bg-subtle)',
-                      color: 'var(--color-text-primary)',
-                    }}
-                  >
-                    <code className="block whitespace-pre-wrap break-words">{selectedStage.codeSnippet}</code>
-                  </pre>
-                </div>
-              </div>
-
-              <div className="mt-4 flex shrink-0 items-center justify-between pt-3">
-                <div className="flex items-center gap-1.5">
-                  {STAGES.map((s) => {
-                    const active = s.id === selectedStage.id;
-                    return (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => handleSelectNode(s.order, s.id)}
-                        title={s.label}
-                        className="h-1.5 rounded-full transition-all"
-                        style={{
-                          width: active ? '20px' : '6px',
-                          backgroundColor: active
-                            ? 'var(--color-brand-deepseek)'
-                            : 'var(--color-bg-subtle)',
-                        }}
-                      />
-                    );
-                  })}
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={selectedStage.order <= 1}
-                    onClick={() => handleStepNav(-1)}
-                    aria-label="上一步"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35"
-                    style={{
-                      backgroundColor: 'var(--color-bg-subtle)',
-                      color: 'var(--color-text-primary)',
-                    }}
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={selectedStage.order >= STAGES.length}
-                    onClick={() => handleStepNav(1)}
-                    aria-label="下一步"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35"
-                    style={{
-                      backgroundColor: 'var(--color-bg-subtle)',
-                      color: 'var(--color-text-primary)',
-                    }}
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          ) : (
-            <motion.div
-              key="overview"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-              className="flex min-w-0 flex-1 min-h-0 flex-col"
-            >
-              <div className="min-w-0 flex-1 min-h-0 space-y-2 overflow-y-auto pr-1">
-                <span
-                  className="font-mono-num inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                  style={{
-                    backgroundColor: 'var(--color-brand-deepseek-soft)',
-                    color: 'var(--color-brand-deepseek)',
-                  }}
+          <motion.div
+            key={aspect.id}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2 }}
+            className="flex min-w-0 flex-1 min-h-0 flex-col"
+          >
+            <div className="min-w-0 flex-1 min-h-0 space-y-3 overflow-y-auto pb-1 pr-1">
+              <div>
+                <h3
+                  className="text-lg font-semibold leading-snug tracking-tight"
+                  style={{ color: 'var(--color-text-primary)' }}
                 >
-                  架构总览
-                </span>
+                  <GlossaryText text={aspect.title} />
+                </h3>
+                <p
+                  className="mt-1.5 text-[13px] leading-relaxed"
+                  style={{ color: 'var(--color-text-secondary)' }}
+                >
+                  <GlossaryText text={aspect.overview} />
+                </p>
+              </div>
 
-                <div>
-                  <h3
-                    className="text-lg font-semibold leading-snug tracking-tight"
-                    style={{ color: 'var(--color-text-primary)' }}
+              {/* 3 Compact Meta Cells */}
+              <div className="grid grid-cols-3 gap-2">
+                {aspect.metaCells.map((cell) => (
+                  <div
+                    key={cell.label}
+                    className="rounded-xl px-3 py-2"
+                    style={{ backgroundColor: 'var(--color-bg-subtle)' }}
                   >
-                    <GlossaryText text={ARCHITECTURE_OVERVIEW.headline} />
-                  </h3>
-                  <p
-                    className="mt-1.5 text-sm leading-relaxed"
-                    style={{ color: 'var(--color-text-secondary)' }}
-                  >
-                    <GlossaryText text={ARCHITECTURE_OVERVIEW.summary} />
-                  </p>
-                </div>
-
-                <div className="space-y-2">
-                  {ARCHITECTURE_OVERVIEW.pillars.map((pillar) => (
+                    <div className="text-[10px] font-semibold" style={{ color: 'var(--color-text-muted)' }}>
+                      {cell.label}
+                    </div>
                     <div
-                      key={pillar.index}
-                      className="rounded-xl px-3.5 py-2"
-                      style={{ backgroundColor: 'var(--color-bg-subtle)' }}
+                      className="mt-0.5 text-[11.5px] font-semibold leading-snug"
+                      style={{ color: 'var(--color-text-primary)' }}
                     >
-                      <div className="flex items-center gap-2">
+                      {cell.value}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Key Mechanisms */}
+              <div className="space-y-2">
+                <div
+                  className="text-[11px] font-semibold uppercase tracking-wider"
+                  style={{ color: 'var(--color-text-muted)' }}
+                >
+                  关键机制
+                </div>
+                <ul className="space-y-2">
+                  {aspect.keyPoints.map((pt, i) => (
+                    <li
+                      key={i}
+                      className="rounded-xl px-3.5 py-2.5 text-[12.5px] leading-relaxed"
+                      style={{
+                        backgroundColor: 'var(--color-bg-subtle)',
+                        color: 'var(--color-text-primary)',
+                      }}
+                    >
+                      <div className="flex items-center gap-2 font-semibold">
                         <span
                           className="font-mono-num text-[11px] font-bold"
                           style={{ color: 'var(--color-brand-deepseek)' }}
                         >
-                          {pillar.index}
+                          0{i + 1}
                         </span>
-                        <span
-                          className="text-[13px] font-semibold"
-                          style={{ color: 'var(--color-text-primary)' }}
-                        >
-                          <GlossaryText text={pillar.title} />
+                        <span>
+                          <GlossaryText text={pt.heading} />
                         </span>
                       </div>
                       <p
-                        className="mt-1 text-xs leading-relaxed"
+                        className="mt-1 text-[12px] leading-relaxed"
                         style={{ color: 'var(--color-text-secondary)' }}
                       >
-                        <GlossaryText text={pillar.detail} />
+                        <GlossaryText text={pt.body} />
                       </p>
-                    </div>
+                    </li>
                   ))}
-                </div>
-
-                <div>
-                  <div
-                    className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider"
-                    style={{ color: 'var(--color-text-muted)' }}
-                  >
-                    核心源码入口
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {ARCHITECTURE_OVERVIEW.sourceFiles.map((file) => (
-                      <span
-                        key={file}
-                        className="font-mono-num rounded-md px-2 py-0.5 text-[11px]"
-                        style={{
-                          backgroundColor: 'var(--color-bg-subtle)',
-                          color: 'var(--color-text-secondary)',
-                        }}
-                      >
-                        {file}
-                      </span>
-                    ))}
-                  </div>
-                </div>
+                </ul>
               </div>
 
-              <div className="mt-3 flex shrink-0 items-center justify-between pt-3">
-                <span className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
-                  点击左侧任意节点查看源码细节
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleSelectNode(1, STAGES[0].id)}
-                  className="inline-flex h-8 items-center gap-1 rounded-full px-3.5 text-xs font-semibold transition-colors"
+              {/* Source & Code Snippet */}
+              <div className="min-w-0">
+                <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                  <span
+                    className="shrink-0 whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider"
+                    style={{ color: 'var(--color-text-muted)' }}
+                  >
+                    核心源码
+                  </span>
+                  <span
+                    className="font-mono-num min-w-0 break-words text-[11px]"
+                    style={{ color: 'var(--color-text-muted)' }}
+                  >
+                    {aspect.file}
+                  </span>
+                </div>
+                <pre
+                  className="font-mono-num max-w-full overflow-x-auto whitespace-pre-wrap break-words rounded-xl px-3.5 py-2.5 text-[11.5px] leading-relaxed"
                   style={{
                     backgroundColor: 'var(--color-bg-subtle)',
                     color: 'var(--color-text-primary)',
                   }}
                 >
-                  <span>从第 1 步开始</span>
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
+                  <code className="block whitespace-pre-wrap break-words">{aspect.codeSnippet}</code>
+                </pre>
               </div>
-            </motion.div>
-          )}
+            </div>
+          </motion.div>
         </div>
       </div>
     </div>
