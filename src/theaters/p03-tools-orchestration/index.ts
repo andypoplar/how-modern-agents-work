@@ -16,7 +16,7 @@ export const p03ToolsOrchestrationModule: TheaterModule = {
       tone: 'compare',
       badge: '03 · 工具与编排',
       title: '工具系统与扩展编排',
-      narration: '默认展示完整架构全貌，点击「播放」逐步展开工具池、执行流水线与 PTC 编排链路。',
+      narration: '按“注册与发现、调用范式、执行流水线、跨环境与 MCP 治理”四大核心切面拆解，不再把不同维度硬串成单向流程。',
     },
   ],
   interviewBrief: P03_INTERVIEW_BRIEF,
