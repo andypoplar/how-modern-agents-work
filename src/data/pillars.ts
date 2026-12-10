@@ -156,11 +156,11 @@ export const PILLARS: PillarMeta[] = [
     mechanismName: '双层档案索引柜 + 技能卡槽插拔',
     narrativeMode: 'escalation',
     supportedVariants: ['all', 'claude-code', 'deepseek-harness'],
-    status: 'planned',
+    status: 'live',
     highlights: [
-      'CC：MEMORY.md 轻量索引 + 封闭分类法 + 新鲜度告警',
-      'DSH：SQLite FTS5 跨会话检索与血缘追踪',
-      'Skills 渐进式披露：目录常驻，命中时动态插槽加载',
+      'CC：四类封闭 Markdown 记忆、MEMORY.md 双截断索引、Sonnet 异步召回与新鲜度告警',
+      'DSH：内核克制外置 MCP 长期记忆 + 不可变原始日志 SQLite FTS5 跨会话检索与安全护栏',
+      '技能渐进式披露：1% 预算增量注入与 Inline/Fork 隔离 vs digest 保缓存目录与代际预设',
     ],
   },
   {

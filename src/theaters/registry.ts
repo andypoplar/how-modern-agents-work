@@ -3,6 +3,7 @@ import { createBlueprintStage } from '@/components/theater/BlueprintPreviewStage
 import { p01ExecutionStateModule } from '@/theaters/p01-execution-state';
 import { p02ContextCostModule } from '@/theaters/p02-context-cost';
 import { p03ToolsOrchestrationModule } from '@/theaters/p03-tools-orchestration';
+import { p05MemorySkillsModule } from '@/theaters/p05-memory-skills';
 import type { PillarMeta, TheaterAct, TheaterModule } from '@/types/theater';
 
 function buildDefaultActs(meta: PillarMeta): TheaterAct[] {
@@ -116,6 +117,7 @@ const CUSTOM_THEATERS: Partial<Record<string, TheaterModule>> = {
   'execution-state': p01ExecutionStateModule,
   'context-cost': p02ContextCostModule,
   'tools-orchestration': p03ToolsOrchestrationModule,
+  'memory-skills': p05MemorySkillsModule,
 };
 
 export function getTheaterBySlug(slug: string): TheaterModule | undefined {

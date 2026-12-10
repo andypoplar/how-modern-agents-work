@@ -603,6 +603,123 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     sourceRef: 'packages/workflow/workflow-ptc/README.zh.md',
     related: ['ptc', 'scoped-repl'],
   },
+  {
+    id: 'memory-md',
+    term: 'MEMORY.md（记忆入口索引）',
+    aliases: ['MEMORY.md'],
+    category: 'claude-code',
+    oneLiner: 'Claude Code 记忆系统的目录索引文件，每次开机自动加载，只放一行链接与简介，绝不直接塞正文。',
+    mechanism:
+      '就像数据库的索引表：每次启动与 CLAUDE.md 一同加载进上下文，让模型开局就知道自己记过哪些主题。为防止索引失控，truncateEntrypointContent() 设了“200 行 + 25KB”双层截断（既防条目过多，也防单行塞入几十 KB 的异常情况），截断时还会附带教模型怎么整理的修复指引。',
+    inProject:
+      '真正的详细内容存在独立主题 Markdown 文件里，只有被语义召回选中或模型主动查阅时才按需读取。',
+    sourceRef: 'src/memdir/memdir.ts:35-84',
+    related: ['closed-taxonomy', 'forked-memory-extract'],
+  },
+  {
+    id: 'closed-taxonomy',
+    term: '封闭四类记忆（Closed Taxonomy）',
+    aliases: ['封闭分类法', '四类记忆', 'Closed Taxonomy'],
+    category: 'claude-code',
+    oneLiner: '把长期记忆严格限定为 user / feedback / project / reference 四类，且坚决不记能从代码或 Git 直接查到的信息。',
+    mechanism:
+      '自由标签越积越乱、召回含糊；封闭分类法强迫每条记忆归入明确类别：user 记身份偏好，feedback 记行为纠正与肯定（必须写清 Why 和适用场景），project 记动态决策（强制把“周四”这类相对日期转成绝对日期），reference 记外部系统定位。代码结构、文件路径和 Git 历史一律排除，避免代码一重构记忆就过时误导。',
+    inProject:
+      '这套分类规则直接写进系统提示词与后台提取指令，并可在团队模式下按类型分配私有或团队共享作用域。',
+    sourceRef: 'src/memdir/memoryTypes.ts · src/memdir/memdir.ts',
+    related: ['memory-md', 'forked-memory-extract'],
+  },
+  {
+    id: 'forked-memory-extract',
+    term: 'runForkedAgent（后台共享缓存提取）',
+    aliases: ['runForkedAgent'],
+    category: 'claude-code',
+    oneLiner: '回合结束后在后台派生一个共享父级前缀缓存的轻量代理，静默帮主对话整理并写入新记忆。',
+    mechanism:
+      '挂在 Stop Hook 上执行：先检查主对话刚刚是不是已经自己写过记忆（互斥去重），再派生共享父级 Prompt Cache 的子代理，通常 2 轮完成（第 1 轮并行读已有记忆，第 2 轮并行写新文件），并用最小权限白名单把写操作死锁在记忆目录内。如果上一次还没跑完又来新回合，用 pendingContext 暂存等结束后再补跑，避免并发写冲突。',
+    inProject:
+      '与技能系统的 fork 隔离模式共用底层子代理机制，共享前缀缓存能省掉绝大部分提取输入成本。',
+    sourceRef: 'src/services/extractMemories/extractMemories.ts:120-508',
+    related: ['closed-taxonomy', 'kv-cache'],
+  },
+  {
+    id: 'skill-progressive',
+    term: 'Skill 渐进式披露（懒加载目录）',
+    aliases: ['渐进式披露', 'SkillTool', 'available_skills'],
+    category: 'general',
+    oneLiner: '开局只把技能名称和简短说明发给模型，等任务真的需要时再按需读取完整操作手册，避免开局撑爆窗口。',
+    mechanism:
+      '动辄几十份上千字的指南全塞进系统提示词，既浪费 Token 又拖慢首轮响应。渐进式披露把“发现”和“执行”拆开：目录常驻且受体积预算约束，正文仅在用户手动敲 /name 或模型调用技能工具时才加载进来。',
+    inProject:
+      'Claude Code 用 frontmatter 懒加载 + 窗口 1% 预算分配 + <system-reminder> 增量注入；DeepSeek Harness 用 <available_skills> 配合 digest 指纹比对，技能没变绝不重发以护住 KV Cache。',
+    sourceRef: 'Claude Code: src/skills/loadSkillsDir.ts · DeepSeek: packages/skill/tool-skill/src/index.ts',
+    related: ['disable-model-invocation', 'context-modifier', 'kv-cache'],
+  },
+  {
+    id: 'context-modifier',
+    term: 'contextModifier（执行上下文修改器）',
+    aliases: ['contextModifier'],
+    category: 'claude-code',
+    oneLiner: '让内联技能和工具在返回结果的同时，顺带调整后续回合的授权工具、模型或思考深度。',
+    mechanism:
+      '普通提示词模板只能往对话里插一段文字；Claude Code 的 ToolResult 允许携带一个 contextModifier 回调函数，在技能以 inline 模式触发后，把技能声明的 allowedTools、model 覆盖或 effort 级别应用到主对话后续回合中。',
+    inProject:
+      '这让一个 Markdown 技能不仅能教模型“怎么做”，还能临时切换模型档位或免去指定工具的重复确认。',
+    sourceRef: 'src/Tool.ts:56-60 · packages/builtin-tools/src/tools/SkillTool/SkillTool.ts',
+    related: ['skill-progressive'],
+  },
+  {
+    id: 'sqlite-fts5',
+    term: 'SQLite FTS5（全文检索引擎）',
+    aliases: ['SQLite FTS5', 'FTS5'],
+    category: 'general',
+    oneLiner: 'SQLite 内置的轻量级倒排索引全文检索扩展，无需外部数据库或向量服务就能毫秒级搜索海量文本。',
+    mechanism:
+      '把文本分词后建立倒排索引，支持关键词匹配、短语查询、前缀匹配和相关性片段摘录（snippet），直接随本地单个 SQLite 文件运行，部署零依赖、结果完全确定。',
+    inProject:
+      'DeepSeek Harness 的 session-query-sqlite 基于它为所有永不删改的原始 Session Log 建立全文索引，哪怕老会话被 /compact 压缩过，原始对话和报错仍可一字不落检索。',
+    sourceRef: 'packages/session-query/session-query-sqlite/',
+    related: ['session-query', 'append-only'],
+  },
+  {
+    id: 'session-query',
+    term: 'session-query（跨会话原始日志检索）',
+    aliases: ['session-query'],
+    category: 'deepseek-harness',
+    oneLiner: 'DeepSeek Harness 用来检索历史会话原始日志的能力族，按三角 Seam 解耦并向模型提供 5 个只读工具。',
+    mechanism:
+      '直接检索不可变的原始 Session Log，完全不受历史压缩影响。向模型提供搜会话、搜事件、查父子血缘树、查 Surface 压缩链和读完整事件 5 个工具，并用 cwd 严格隔离防跨项目偷看、隐藏分页游标与 limit 防爆窗、大结果直接复用 spill-policy 截断。',
+    inProject:
+      '它补齐了内核不内置长期记忆库后的“精确回忆历史事实”能力，而主观偏好与知识图谱则留给外部 MCP 记忆服务按需挂载。',
+    sourceRef: 'packages/session-query/ · packages/experimental/tool-session-query/',
+    related: ['sqlite-fts5', 'seam-decoupling', 'spill-policy'],
+  },
+  {
+    id: 'disable-model-invocation',
+    term: 'disable-model-invocation（仅人触发保护）',
+    aliases: ['disable-model-invocation'],
+    category: 'general',
+    oneLiner: '技能元数据里的安全开关：设为 true 后，高危技能不会出现在模型目录中，只能由用户手动输入 /name 触发。',
+    mechanism:
+      '像“发布上线”“清库重置”这类不可逆操作绝不能让模型看氛围自己自动触发。打开该开关后，系统直接把技能从模型可见目录里剔除，只有用户明确敲出 /技能名 时才由宿主把正文注入当前步。',
+    inProject:
+      'Claude Code 与 DeepSeek Harness 的技能系统均原生支持这一安全开关。',
+    sourceRef: 'Claude Code: src/skills/loadSkillsDir.ts · DeepSeek: packages/skill/tool-skill/src/index.ts:196',
+    related: ['skill-progressive'],
+  },
+  {
+    id: 'preset-generation',
+    term: 'agentPreset 代际保留（Generation）',
+    aliases: ['代际保留', 'agentPreset'],
+    category: 'deepseek-harness',
+    oneLiner: '把人设、工具集和技能集打包为角色预设，后台修改配置生成新一代时，正在运行的老会话继续稳守旧一代不漂移。',
+    mechanism:
+      'DeepSeek Harness 在 Session 事件投影中记录会话实际绑定的预设代际（Generation）。当管理员或用户在后台更新预设配置时，新会话或空白会话会挂入新版本，而正在跑的老会话继续沿用原有代际的工具和提示词，既避免中途行为割裂，也保住既有前缀缓存。',
+    inProject:
+      '由 packages/preset/agent-preset-registry 统一管理，派生子 Agent 时也可以直接按名选用指定预设。',
+    sourceRef: 'packages/preset/agent-preset-registry/src/index.ts:32 · session.ts',
+    related: ['skill-progressive', 'event-sourcing'],
+  },
 ];
 
 export const GLOSSARY_BY_ID: Record<string, GlossaryTerm> = Object.fromEntries(
