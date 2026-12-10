@@ -178,7 +178,7 @@ export function GlossaryDrawer() {
 
                 {activeTerm.sourceRef && (
                   <code
-                    className="font-mono-num mt-3 block overflow-x-auto px-3 py-2 text-[11px]"
+                    className="font-mono-num mt-3 block whitespace-pre-wrap break-words px-3 py-2 text-[11px] leading-relaxed"
                     style={{
                       backgroundColor: 'var(--color-bg-nested)',
                       borderRadius: 'var(--radius-strip)',

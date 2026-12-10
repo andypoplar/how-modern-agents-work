@@ -720,6 +720,136 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     sourceRef: 'packages/preset/agent-preset-registry/src/index.ts:32 · session.ts',
     related: ['skill-progressive', 'event-sourcing'],
   },
+  {
+    id: 'git-worktree',
+    term: 'Git Worktree（工作树物理隔离）',
+    aliases: ['Git Worktree', 'Worktree'],
+    category: 'claude-code',
+    oneLiner: '基于同一个 Git 仓库检出多个独立工作目录，让并行改代码的多个子代理各改各的副本，彻底杜绝写文件冲突。',
+    mechanism:
+      '相比整仓重新克隆，Git Worktree 共享底层 .git 对象库、仅创建独立的工作目录与分支。Claude Code 校验 slug 防路径穿越后在 .claude/worktrees/<slug>/ 建副本，对 node_modules 等大目录使用符号链接省空间；任务结束后通过 git diff 检查，无改动自动删除，有改动再交回合并。',
+    inProject:
+      '在 AgentTool 中传入 isolation: "worktree" 即可开启，是重度并行修改同一仓库时最彻底的物理隔离手段。',
+    sourceRef: 'src/utils/worktree.ts',
+    related: ['coordinator-mode', 'cas-task-board'],
+  },
+  {
+    id: 'fork-subagent',
+    term: 'Fork 子代理（热缓存共享派发）',
+    aliases: ['Fork 子代理', 'CacheSafeParams', 'buildForkedMessages'],
+    category: 'general',
+    oneLiner: '让子代理精确继承父级的系统提示词、工具定义与历史前缀，只在末尾追加各自指令，从而直接命中父级留下的热 KV Cache。',
+    mechanism:
+      '普通空白子代理每次都是冷启动，且需要父级在提示词里重复复述几万字背景；Fork 子代理把前缀做到逐字节一致，缓存读取成本可降一个数量级。',
+    inProject:
+      'Claude Code 靠复用已渲染系统提示词、统一占位 tool_result 与克隆 contentReplacementState 维持缓存一致；DeepSeek Harness 靠严格截断在父级上一个已完成轮次并禁止更换 agentPreset 实现逐字节前缀命中。',
+    sourceRef: 'Claude Code: forkSubagent.ts:107-169 · DeepSeek: packages/subagent/subagent-fork-in-process/',
+    related: ['kv-cache', 'anti-deadlock-pool'],
+  },
+  {
+    id: 'coordinator-mode',
+    term: 'Coordinator 模式（纯编排模式）',
+    aliases: ['Coordinator 模式', 'Coordinator'],
+    category: 'claude-code',
+    oneLiner: '将主 Agent 限制为只分析、派活、综合与汇报的纯编排者，硬性剥离读写文件与命令执行工具。',
+    mechanism:
+      '如果协调器既能决策又能直接改文件，它往往会“自己顺手干了”而退化为串行单 Agent。剥离读写工具只留 Agent、SendMessage 和 TaskStop 后，迫使它并行调度 Worker，并强制要求消化研究结果后下发带精确行号的具体指令，严禁转发“based on your findings”。',
+    inProject:
+      '配合 Continue vs Spawn 决策矩阵：上下文高度重叠选 SendMessage 续聊，方向错误或验证他人代码则 Spawn 新 Worker 防认知锚定。',
+    sourceRef: 'src/coordinator/coordinatorMode.ts',
+    related: ['git-worktree', 'cross-session-authority'],
+  },
+  {
+    id: 'cross-session-authority',
+    term: '跨会话权威防线与不可豁免安全闸',
+    aliases: ['跨会话权限洗白', 'safetyCheck', 'cross_session_messages_rule'],
+    category: 'claude-code',
+    oneLiner: '明确“另一个 Agent 会话发来的消息不等于真人用户授权”，堵死平级会话借刀越权与跨机提示注入传染。',
+    mechanism:
+      '跨会话消息到达后虽形似用户输入，但本质是另一个可能已被攻陷的模型发出的不可信输入：绝不能用来解开 Auto Mode 的 SOFT BLOCK，转发被拒动作更会直接判定为跨会话权限洗白拦截。出站发往另一台机器的 bridge: 消息则设有排在 bypassPermissions 之前的 safetyCheck（classifierApprovable: false），哪怕全自动免审模式也必须真人确认。',
+    inProject:
+      '由 SendMessageTool.ts:585 的出站守卫与 <cross_session_messages_rule> 入站规则共同构成 Agent Teams 的纵深安全边界。',
+    sourceRef: 'packages/builtin-tools/src/tools/SendMessageTool/SendMessageTool.ts:585',
+    related: ['coordinator-mode', 'fail-closed'],
+  },
+  {
+    id: 'anti-deadlock-pool',
+    term: '共享容量池“满额即拒防死锁”',
+    aliases: ['ACTIVATION_LIMIT_REACHED', 'maxActiveSubagents'],
+    category: 'deepseek-harness',
+    oneLiner: '整棵代理树共享固定并发槽位，槽位用尽时直接返回拒绝错误而非排队等待，从根源避免父子嵌套环形死锁。',
+    mechanism:
+      '若 8 个槽位已满且允许排队，已占 1 槽的子代理 A 在等待派生孙子 B 完成才退出释放槽位，而 B 又在队列里等空槽位才能启动，就会形成死锁。立刻返回 ACTIVATION_LIMIT_REACHED 迫使模型复用现有子代理或先等待部分任务结算。',
+    inProject:
+      'DeepSeek Harness 默认配置 maxDepth = 1、maxActiveSubagents = 8，由 packages/subagent/subagent 统一准入管控。',
+    sourceRef: 'packages/subagent/subagent/src/activation.ts:34 · index.ts:192',
+    related: ['cold-resume', 'fork-subagent'],
+  },
+  {
+    id: 'cold-resume',
+    term: '单点冷恢复（Cold Resume）',
+    aliases: ['单点冷恢复', '冷恢复'],
+    category: 'deepseek-harness',
+    oneLiner: '本地子代理干完退出内存释放资源后，后续收到消息时可直接依托事件日志原地复活该节点，无需唤醒整条父链。',
+    mechanism:
+      '因为每个本地子代理底层都是只追加的持久化 Session Log，退出内存进入冷状态后不占内存也不占容量槽；当树内任意成员再发 send_message 给它时，运行时只在树根下恢复这一个目标子代理继续对话，甚至允许在冷态先切换模型再唤醒。',
+    inProject:
+      '配合 8 槽共享容量池使用，让长期多角色协作既省资源又能随时找回原上下文续聊。',
+    sourceRef: 'packages/subagent/subagent/README.zh.md:87-91',
+    related: ['anti-deadlock-pool', 'event-sourcing'],
+  },
+  {
+    id: 'cas-task-board',
+    term: '双锁 CAS 共享任务板',
+    aliases: ['expectedRevision', 'TEAM_TASK_STALE_REVISION', 'journal.transact'],
+    category: 'deepseek-harness',
+    oneLiner: '用“Promise 串行事务链 + 版本号乐观锁”双重防护，确保多队友同一毫秒抢领同一任务绝不互相覆盖。',
+    mechanism:
+      '第一层 journal.transact 将并发写入排成单行道顺序落盘；第二层要求认领时携带读取时的 expectedRevision 版本号，先抢到者版本号递增，后到者比对不匹配立刻收到 TEAM_TASK_STALE_REVISION 重读任务板改领其他任务。',
+    inProject:
+      '由 packages/team/agent-team 实现，同时搭配 blockedBy 前置依赖硬锁、自动环检测和 writeScopes 路径重叠预警。',
+    sourceRef: 'packages/team/agent-team/src/journal.ts:45-55 · task-board.ts:129-134',
+    related: ['git-worktree', 'event-sourcing'],
+  },
+  {
+    id: 'goal-autonomy',
+    term: 'Goal 自治循环与防失控护栏',
+    aliases: ['goal-round-driver', 'ScheduleWakeup', 'maxGoalRounds'],
+    category: 'general',
+    oneLiner: '让 Agent 在一轮结束后无需人工催促自动推进多轮长目标，同时严防死循环、草率认输和重启后半夜空烧额度。',
+    mechanism:
+      '核心难点不在“让它循环起来”，而在“什么时候该停、什么时候绝不能擅自重启”。必须同时解决客观验收、人工插队优先级、重启安全默认关闭与防无效短轮询。',
+    inProject:
+      'Claude Code 的 /goal 靠 Stop Hook 独立无工具裁判以 JSON Schema 判达成或 impossible，/loop 靠 ScheduleWakeup 设 1200s+ 兜底；DeepSeek Harness 的 goal-round-driver 等主子全空闲再续推，且会话恢复/fork 后默认关闭自动续行。',
+    sourceRef: 'Claude Code: docs/17-autonomy-goal-loop.md · DeepSeek: packages/goal/goal-round-driver/src/index.ts',
+    related: ['cold-resume', 'event-sourcing'],
+  },
+  {
+    id: 'dynamic-workflows',
+    term: 'Dynamic Workflows（确定性脚本工作流）',
+    aliases: ['Dynamic Workflows', 'StructuredOutput', 'resumeFromRunId'],
+    category: 'claude-code',
+    oneLiner: '把“当协调器的模型”换成一段确定性 JS 脚本，一次性扇出几十上百个叶子子代理，带强校验交接与断点续跑。',
+    mechanism:
+      '脚本禁用 Date.now 与 Math.random 保证可重放；默认用无屏障 pipeline() 让每条任务独立穿过各阶段压缩总耗时，只有跨项去重才用 parallel() 屏障。给 agent() 传 schema 时自动注入 StructuredOutput 工具强校验输出，每次调用按内容哈希记入 journal.jsonl，中断后凭 resumeFromRunId 跳过已完成前缀。',
+    inProject:
+      '支持并发上限 min(16, cores - 2)、单批 4096、总代理 1000 与 budget 硬预算，内置 /deep-research 即基于此实现多路搜索与 3 票对抗复核。',
+    sourceRef: 'docs/19-dynamic-workflows.md · Workflow 工具 · journal.jsonl',
+    related: ['workflow-ptc', 'coordinator-mode'],
+  },
+  {
+    id: 'background-fleet',
+    term: '/bg 脱终端与 On-demand Daemon 舰队',
+    aliases: ['claude agents', 'On-demand Daemon', 'idle-exit'],
+    category: 'claude-code',
+    oneLiner: '把长程会话从终端剥离转入后台常驻，由按需启停的本地守护进程统一监管存活、重生与孤儿回收。',
+    mechanism:
+      '执行 /bg 后会话与终端解绑，关闭窗口依然继续运行；通过 claude agents 总表巡视所有后台会话，并用 attach 独占接管（与 --resume 互斥）。底层按需 Daemon 在无活跃会话时自动 idle-exit 不占内存，新起实例绝不顶替运行中的主守护进程。',
+    inProject:
+      '完工后可自动在功能分支提交代码并开 draft PR，但严禁直推 main/master、force-push 或自动 merge。',
+    sourceRef: 'docs/21-background-fleet.md · claude agents / attach / logs',
+    related: ['goal-autonomy', 'git-worktree'],
+  },
 ];
 
 export const GLOSSARY_BY_ID: Record<string, GlossaryTerm> = Object.fromEntries(
