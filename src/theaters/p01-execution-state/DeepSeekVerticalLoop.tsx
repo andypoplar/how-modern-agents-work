@@ -342,14 +342,14 @@ export function DeepSeekVerticalLoop() {
       </div>
 
       {/* RIGHT: Default Architecture Overview OR Selected Node Details */}
-      <div className="flex min-h-0 flex-col lg:col-span-5 lg:h-full">
+      <div className="flex min-w-0 min-h-0 flex-col lg:col-span-5 lg:h-full">
         {activeStage === null ? (
           <motion.div
             key="overview"
             initial={{ opacity: 0.4, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: EASE_SOFT }}
-            className="surface-outer flex min-h-0 flex-1 flex-col p-6"
+            className="flex min-w-0 min-h-0 flex-1 flex-col p-6"
           >
             <div className="flex shrink-0 items-center gap-2">
               <span
@@ -368,7 +368,7 @@ export function DeepSeekVerticalLoop() {
                     key={tag}
                     className="font-mono-num rounded-full px-2.5 py-0.5 text-[11px] font-medium"
                     style={{
-                      backgroundColor: 'var(--color-bg-nested)',
+                      backgroundColor: 'var(--color-bg-subtle)',
                       color: 'var(--color-text-secondary)',
                     }}
                   >
@@ -382,7 +382,11 @@ export function DeepSeekVerticalLoop() {
 
               <div className="mt-5 space-y-2.5">
                 {OVERVIEW.pillars.map((item, i) => (
-                  <div key={item.name} className="surface-inner p-3.5">
+                  <div
+                    key={item.name}
+                    className="rounded-xl p-3.5"
+                    style={{ backgroundColor: 'var(--color-bg-subtle)' }}
+                  >
                     <div className="flex items-center gap-2 text-xs font-bold">
                       <span className="font-mono-num" style={{ color: brand }}>
                         0{i + 1}
@@ -411,7 +415,7 @@ export function DeepSeekVerticalLoop() {
             initial={{ opacity: 0.4, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: EASE_SOFT }}
-            className="surface-outer flex min-h-0 flex-1 flex-col p-6"
+            className="flex min-w-0 min-h-0 flex-1 flex-col p-6"
           >
             <div className="flex shrink-0 items-center gap-2">
               <span
@@ -432,8 +436,11 @@ export function DeepSeekVerticalLoop() {
                 {activeStage.keyPoints.map((pt, i) => (
                   <div
                     key={i}
-                    className="surface-inner flex items-start gap-2.5 p-3.5 text-xs leading-relaxed"
-                    style={{ color: 'var(--color-text-primary)' }}
+                    className="flex items-start gap-2.5 rounded-xl p-3.5 text-xs leading-relaxed"
+                    style={{
+                      backgroundColor: 'var(--color-bg-subtle)',
+                      color: 'var(--color-text-primary)',
+                    }}
                   >
                     <span className="font-mono-num shrink-0 font-bold" style={{ color: brand }}>
                       0{i + 1}
@@ -445,22 +452,25 @@ export function DeepSeekVerticalLoop() {
                 ))}
               </div>
 
-              <div className="mt-5">
-                <div className="mb-1.5 flex items-center justify-between gap-2">
+              <div className="mt-5 min-w-0">
+                <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                   <span
-                    className="text-[11px] font-semibold uppercase tracking-wider"
+                    className="shrink-0 whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider"
                     style={{ color: 'var(--color-text-muted)' }}
                   >
                     核心源码
                   </span>
-                  <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
+                  <span
+                    className="font-mono-num min-w-0 break-all text-[11px]"
+                    style={{ color: 'var(--color-text-muted)' }}
+                  >
                     {activeStage.file}
                   </span>
                 </div>
                 <code
-                  className="font-mono-num block overflow-x-auto px-3.5 py-2.5 text-xs"
+                  className="font-mono-num block max-w-full overflow-x-auto whitespace-pre-wrap break-words px-3.5 py-2.5 text-xs"
                   style={{
-                    backgroundColor: 'var(--color-bg-nested)',
+                    backgroundColor: 'var(--color-bg-subtle)',
                     borderRadius: 'var(--radius-strip)',
                     color: 'var(--color-text-primary)',
                   }}
@@ -489,7 +499,7 @@ export function DeepSeekVerticalLoop() {
                     aria-label="上一步"
                     className="flex h-8 w-8 items-center justify-center rounded-full transition-opacity hover:opacity-80 disabled:opacity-35"
                     style={{
-                      backgroundColor: 'var(--color-bg-nested)',
+                      backgroundColor: 'var(--color-bg-subtle)',
                       color: 'var(--color-text-primary)',
                     }}
                   >
@@ -502,7 +512,7 @@ export function DeepSeekVerticalLoop() {
                     aria-label="下一步"
                     className="flex h-8 w-8 items-center justify-center rounded-full transition-opacity hover:opacity-80 disabled:opacity-35"
                     style={{
-                      backgroundColor: 'var(--color-bg-nested)',
+                      backgroundColor: 'var(--color-bg-subtle)',
                       color: 'var(--color-text-primary)',
                     }}
                   >

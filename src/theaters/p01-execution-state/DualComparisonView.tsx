@@ -80,9 +80,22 @@ const DIFF_AXES: DiffAxis[] = [
 
 const ALWAYS_VISIBLE = () => true;
 
+const DEFAULT_OVERVIEW = {
+  ccSummary:
+    '双层 async function* 生成器 + 显式 while (true) 状态机：外层 QueryEngine 管理会话与 JSONL 持久化，内层 query() 按需 yield 流式事件并在流式生成期间并发派发只读工具。',
+  dshSummary:
+    'Cordis 插件框架三层架构（AgentRegistry / AgentLoop / ReactLoopAgent）+ Append-only 事件日志：所有状态从 Session Log 投影派生，压缩、重试与结束前检查全通过三域事件中间件扩展。',
+  summary:
+    '点击上方任意对比维度，或直接点击左右图中的节点，即可同步高亮两套架构在对应环节的实现差异。',
+};
+
 export function DualComparisonView() {
-  const [activeAxisId, setActiveAxisId] = useState<string>(DIFF_AXES[0].id);
-  const axis = DIFF_AXES.find((a) => a.id === activeAxisId) ?? DIFF_AXES[0];
+  const [activeAxisId, setActiveAxisId] = useState<string | null>(null);
+  const axis = activeAxisId ? DIFF_AXES.find((a) => a.id === activeAxisId) ?? null : null;
+
+  const handleToggleAxis = (id: string) => {
+    setActiveAxisId((prev) => (prev === id ? null : id));
+  };
 
   const handleSelectByNode = (side: 'cc' | 'dsh', id: string) => {
     const matched = DIFF_AXES.find((item) =>
@@ -93,7 +106,7 @@ export function DualComparisonView() {
 
   return (
     <div className="w-full space-y-5">
-      {/* Dimension Pill Switcher (Borderless Pure Solid) */}
+      {/* Dimension Pill Switcher (Borderless Pure Solid, none selected by default) */}
       <div className="flex flex-wrap items-center gap-2">
         {DIFF_AXES.map((item) => {
           const selected = item.id === activeAxisId;
@@ -101,7 +114,7 @@ export function DualComparisonView() {
             <button
               key={item.id}
               type="button"
-              onClick={() => setActiveAxisId(item.id)}
+              onClick={() => handleToggleAxis(item.id)}
               className="rounded-full px-4 py-1.5 text-xs font-semibold transition-colors"
               style={{
                 backgroundColor: selected ? 'var(--color-tab-active-bg)' : 'var(--color-bg-surface)',
@@ -136,7 +149,7 @@ export function DualComparisonView() {
           <div className="relative flex items-center justify-center lg:h-[520px]">
             <ClaudeCodeDiagramSvg
               isVisible={ALWAYS_VISIBLE}
-              isCurrent={(_order, id) => axis.ccHighlightIds.includes(id)}
+              isCurrent={(_order, id) => (axis ? axis.ccHighlightIds.includes(id) : false)}
               onSelectNode={(_order, id) => handleSelectByNode('cc', id)}
               className="h-auto w-full max-w-[540px] select-none lg:h-full lg:w-auto lg:max-w-full"
             />
@@ -148,13 +161,13 @@ export function DualComparisonView() {
           </div>
 
           <motion.p
-            key={`cc-${axis.id}`}
+            key={`cc-${axis?.id ?? 'default'}`}
             initial={{ opacity: 0.4, y: 3 }}
             animate={{ opacity: 1, y: 0 }}
             className="surface-inner mt-4 p-4 text-xs leading-relaxed lg:min-h-[104px]"
             style={{ color: 'var(--color-text-secondary)' }}
           >
-            <GlossaryText text={axis.ccTakeaway} />
+            <GlossaryText text={axis ? axis.ccTakeaway : DEFAULT_OVERVIEW.ccSummary} />
           </motion.p>
         </div>
 
@@ -178,7 +191,7 @@ export function DualComparisonView() {
           <div className="relative flex items-center justify-center lg:h-[520px]">
             <DeepSeekDiagramSvg
               isVisible={ALWAYS_VISIBLE}
-              isCurrent={(_order, id) => axis.dshHighlightIds.includes(id)}
+              isCurrent={(_order, id) => (axis ? axis.dshHighlightIds.includes(id) : false)}
               onSelectNode={(_order, id) => handleSelectByNode('dsh', id)}
               className="h-auto w-full max-w-[560px] select-none lg:h-full lg:w-auto lg:max-w-full"
             />
@@ -190,27 +203,33 @@ export function DualComparisonView() {
           </div>
 
           <motion.p
-            key={`dsh-${axis.id}`}
+            key={`dsh-${axis?.id ?? 'default'}`}
             initial={{ opacity: 0.4, y: 3 }}
             animate={{ opacity: 1, y: 0 }}
             className="surface-inner mt-4 p-4 text-xs leading-relaxed lg:min-h-[104px]"
             style={{ color: 'var(--color-text-secondary)' }}
           >
-            <GlossaryText text={axis.dshTakeaway} />
+            <GlossaryText text={axis ? axis.dshTakeaway : DEFAULT_OVERVIEW.dshSummary} />
           </motion.p>
         </div>
       </div>
 
       {/* Concise Decision Takeaway */}
       <motion.div
-        key={`choose-${axis.id}`}
+        key={`choose-${axis?.id ?? 'default'}`}
         initial={{ opacity: 0.5 }}
         animate={{ opacity: 1 }}
         className="surface-outer px-6 py-4 text-xs leading-relaxed md:text-sm"
         style={{ color: 'var(--color-text-secondary)' }}
       >
-        <strong style={{ color: 'var(--color-text-primary)' }}>选型判断：</strong>
-        <GlossaryText text={axis.whenToChoose} />
+        {axis ? (
+          <>
+            <strong style={{ color: 'var(--color-text-primary)' }}>选型判断：</strong>
+            <GlossaryText text={axis.whenToChoose} />
+          </>
+        ) : (
+          <span>{DEFAULT_OVERVIEW.summary}</span>
+        )}
       </motion.div>
     </div>
   );

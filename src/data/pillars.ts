@@ -105,11 +105,11 @@ export const PILLARS: PillarMeta[] = [
     mechanismName: '水位警报 + KV 热力条 + 五道压缩闸',
     narrativeMode: 'escalation',
     supportedVariants: ['all', 'claude-code', 'deepseek-harness'],
-    status: 'planned',
+    status: 'live',
     highlights: [
-      '静态前缀锁 vs 动态时间戳引发的 KV Cache 雪崩',
-      'DSH 超大工具输出自动溢写 (Spill) 与指针引用',
-      'Claude Code 五级压缩流水线与防死循环 Guard',
+      'CC：5 级渐进式压缩流水线 + 4 层 Prompt Cache 防线与断裂哈希归因',
+      'DSH：Node 0 系统前缀锁死、spill-policy 入库前落盘与零模型费优先裁剪',
+      'DSH：compaction-basic 原样回放前缀复用热 KV Cache + 跨模型切窗代写',
     ],
   },
   {

@@ -55,10 +55,9 @@ export function GlossaryText({ text, firstOccurrenceOnly = true }: GlossaryTextP
               openTerm(seg.termId!);
             }}
             title={entry ? `点击查看「${entry.term}」解释` : '点击查看名词解释'}
-            className="inline cursor-pointer bg-transparent p-0 text-left text-inherit underline decoration-wavy decoration-[1.25px] underline-offset-[4px] transition-opacity hover:opacity-75"
+            className="inline cursor-pointer bg-transparent p-0 text-left text-inherit no-underline decoration-wavy decoration-[1.25px] underline-offset-[4px] hover:underline focus-visible:underline"
             style={{
               textDecorationColor: accent,
-              color: 'var(--color-text-primary)',
             }}
           >
             {seg.text}

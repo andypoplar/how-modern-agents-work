@@ -35,9 +35,17 @@ export interface TheaterAct {
   durationMs?: number;
 }
 
+export interface QAPoint {
+  title: string;
+  detail: string;
+}
+
 export interface TradeoffQA {
   question: string;
-  answer: string;
+  summary?: string;
+  claudeCode?: QAPoint[];
+  deepseekHarness?: QAPoint[];
+  answer?: string;
 }
 
 export interface ComparisonRow {

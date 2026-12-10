@@ -257,11 +257,221 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     category: 'deepseek-harness',
     oneLiner: '把发给模型和中间件的消息对象递归冻结为只读，同时用 WeakSet 跳过已冻结的老消息以兼顾性能与 GC。',
     mechanism:
-      'Object.freeze 只能浅冻结第一层，deepFreeze 会递归锁死嵌套对象防止下游插件意外修改共享引用。长会话消息越来越多时，每轮全量递归很耗时；用 WeakSet<Message> 记录已冻结过的对象引用即可 O(1) 跳过老消息，且弱引用在消息被压缩替换后不会阻碍垃圾回收。',
+      'Object.freeze 只能浅冻结第一层，deepFreeze 会递归锁死嵌套对象防止后续插件意外修改共享引用。长会话消息越来越多时，每轮全量递归很耗时；用 WeakSet<Message> 记录已冻结过的对象引用即可 O(1) 跳过老消息，且弱引用在消息被压缩替换后不会阻碍垃圾回收。',
     inProject:
       'DeepSeek 在 buildRequest() 调完 session.deriveMessages() 后执行增量 deepFreeze，确保发往模型适配器和插件的请求包绝对不可篡改。',
     sourceRef: 'packages/core/agent-loop/src/agent.ts:133, 710-716',
     related: ['surface', 'event-sourcing'],
+  },
+  {
+    id: 'kv-cache',
+    term: 'KV Cache / Prompt Cache（前缀缓存）',
+    aliases: ['Prompt Cache', 'KV Cache', '前缀缓存'],
+    category: 'general',
+    oneLiner: '大模型服务端按“精确字节前缀匹配”复用的注意力键值缓存，命中时输入成本与首字延迟可下降一个数量级。',
+    mechanism:
+      '推理引擎按照严格顺序（tools → system → messages）逐字节比对请求前缀。只要前缀任意位置发生 1 个字节改动、删除或顺序漂移，该位置之后的全部缓存条目都会失效并重新执行 Prefill 计算。',
+    inProject:
+      'Claude Code 依靠静态/动态边界切割与会话锁存守护 4 层缓存链；DeepSeek Harness 依靠第 0 条系统提示锁死、末尾增量补丁与原样回放前缀来维持长会话高缓存命中率。',
+    sourceRef: 'Claude Code: src/services/api/claude.ts · DeepSeek: packages/core/system-prompt/src/index.ts',
+    interviewTip:
+      '上下文工程的核心矛盾就是“既要控制窗口长度，又不能随意改动前缀打碎 KV Cache”。',
+    related: ['dynamic-boundary', 'microcompact', 'compaction-basic'],
+  },
+  {
+    id: 'dynamic-boundary',
+    term: 'SYSTEM_PROMPT_DYNAMIC_BOUNDARY',
+    aliases: ['SYSTEM_PROMPT_DYNAMIC_BOUNDARY', 'splitSysPromptPrefix'],
+    category: 'claude-code',
+    oneLiner: 'Claude Code 在系统提示词中划定“全局静态前缀”与“会话动态尾部”的物理分隔标记。',
+    mechanism:
+      '系统提示词组装完毕后，splitSysPromptPrefix() 会在 SYSTEM_PROMPT_DYNAMIC_BOUNDARY 处切分：边界之前的固定规则块打上全局可共享缓存断点，边界之后的目录/环境等动态块单独排在后面。配合 systemPromptSection（有缓存）与 DANGEROUS_uncachedSystemPromptSection（显式豁免缓存）防止动态内容污染静态前缀。',
+    inProject:
+      '静态前缀可在跨会话甚至同组织范围内共享 Prompt Cache；当前日期与 CLAUDE.md 则通过 prependUserContext 放到 messages[0] 而不是 system 中，进一步避免破坏系统前缀。',
+    sourceRef: 'src/constants/prompts.ts:114 · src/utils/api.ts:317-370',
+    related: ['kv-cache', 'microcompact'],
+  },
+  {
+    id: 'microcompact',
+    term: 'Microcompact（细粒度工具结果压缩）',
+    aliases: ['Microcompact', 'cache_edits'],
+    category: 'claude-code',
+    oneLiner: 'Claude Code 第 3 级压缩机制：不调模型摘要，直接清理陈旧工具输出，并区分冷热缓存采用两种执行路径。',
+    mechanism:
+      '在冷缓存场景（超过时间间隔、服务端缓存大概率已过期）采用时间触发本地清理，直接将旧工具结果替换为占位符；在热缓存场景绝不修改本地消息体，而是向 API 发送 cache_edits 指令块并在 addCacheBreakpoints() 中钉住位置，由服务端在保留前缀的前提下执行定向清除。',
+    inProject:
+      '同时在 API 层还支持 context_management.edits（clear_tool_uses_20250919），并设置至少释放 140K Token 的 clear_at_least 门槛，避免为了清掉少量内容而得不偿失地打碎缓存。',
+    sourceRef: 'src/services/compact/microCompact.ts:257-426 · src/services/compact/apiMicrocompact.ts:37-140',
+    related: ['kv-cache', 'context-collapse', 'autocompact'],
+  },
+  {
+    id: 'context-collapse',
+    term: 'Context Collapse（投影折叠）',
+    aliases: ['Context Collapse'],
+    category: 'claude-code',
+    oneLiner: 'Claude Code 第 4 级压缩机制：在不改写原始消息数组的前提下，通过读时投影将早期对话段折叠为轻量摘要视图。',
+    mechanism:
+      '作为按需开启的投影层运行在 Autocompact 之前：当上下文水位逼近高阈值（约 90%）时提交折叠段，约 95% 触发阻塞保护；且在启用时会抑制常规 Autocompact（约 93% 阈值），避免两套压缩机制在同一轮发生竞态。',
+    inProject:
+      '当遇到 413 prompt_too_long 且仍有已暂存的折叠段未提交时，query() 会优先在无工具恢复分支中执行 collapse 排水，而不是直接动用成本更高的全量摘要。',
+    sourceRef: 'src/services/contextCollapse/index.ts:45-73 · src/query.ts:627-648',
+    related: ['microcompact', 'autocompact', 'reactive-compact'],
+  },
+  {
+    id: 'autocompact',
+    term: 'Autocompact（自动全量压缩）',
+    aliases: ['Autocompact', 'AUTOCOMPACT_BUFFER_TOKENS'],
+    category: 'claude-code',
+    oneLiner: 'Claude Code 第 5 级主动压缩：在窗口预留 13,000 Token 缓冲区触发全量摘要，并带连续失败 3 次熔断保护。',
+    mechanism:
+      '首先尝试 Session Memory Compact（复用后台维护的 summary.md，免去一次摘要模型调用）；不可用时回退到 Fork 子 Agent 生成 9 段结构化摘要，剥离 <analysis> 草稿只留 <summary>。若摘要请求本身遇到超长错误，通过 truncateHeadForPTLRetry 最多截断头部重试 3 次；连续失败达到 MAX_CONSECUTIVE_AUTOCOMPACT_FAILURES（3 次）则熔断跳过，防止死循环烧费。',
+    inProject:
+      '压缩完成后由 compactConversation 与 runPostCompactCleanup 恢复最近读取的前 5 个文件（单文件上限 5,000 Token）与已激活技能（上限 25,000 Token），确保模型不会忘记当前工作现场。',
+    sourceRef: 'src/services/compact/autoCompact.ts:62, 99, 291 · src/services/compact/compact.ts:126-134, 411',
+    related: ['session-memory-compact', 'reactive-compact', 'task-budget'],
+  },
+  {
+    id: 'session-memory-compact',
+    term: 'Session Memory Compact',
+    aliases: ['Session Memory Compact'],
+    category: 'claude-code',
+    oneLiner: 'Autocompact 的快速通道：直接复用会话后台持续维护的 summary.md，跳过额外的大模型摘要调用。',
+    mechanism:
+      '通过 calculateMessagesToKeepIndex 与 adjustIndexToPreserveAPIInvariants 计算保留区边界（确保不把同一轮的 tool_use 和 tool_result 切开），将早于该边界的历史直接替换为现成的会话摘要文档，既降低压缩延迟又省掉摘要生成费用。',
+    inProject:
+      '在 shouldUseSessionMemoryCompaction() 条件满足时优先接管 Autocompact；若摘要文件尚未就绪或校验不通过，自动回落至常规摘要模型路径。',
+    sourceRef: 'src/services/compact/sessionMemoryCompact.ts:234, 326, 405, 516',
+    related: ['autocompact', 'context-collapse'],
+  },
+  {
+    id: 'reactive-compact',
+    term: 'Reactive Compact（反应式应急压缩）',
+    aliases: ['Reactive Compact', 'reactiveCompactOnPromptTooLong'],
+    category: 'claude-code',
+    oneLiner: '当模型 API 已经返回 413 prompt_too_long 错误时的最后兜底压缩机制。',
+    mechanism:
+      '在 query() 流式阶段对 413 错误执行错误扣留（Withholding），进入无工具恢复分支后，若 Context Collapse 排水仍无法解决，则调用 reactiveCompactOnPromptTooLong 触发应急压缩，随后通过 Continue Site 回到循环顶部重新发起推理请求。',
+    inProject:
+      '用于兜底估算偏差或单轮超大工具输出绕过前置预算线导致的硬超限场景，避免直接把 413 抛给终端用户导致会话中断。',
+    sourceRef: 'src/services/compact/reactiveCompact.ts:14 · src/query.ts:1396-1480',
+    related: ['autocompact', 'withholding', 'continue-sites'],
+  },
+  {
+    id: 'task-budget',
+    term: 'Task Budget（跨压缩任务预算结转）',
+    aliases: ['Task Budget'],
+    category: 'claude-code',
+    oneLiner: '在多次压缩周期之间持续累计与传递剩余 Token 额度的任务预算机制。',
+    mechanism:
+      '单次压缩会重置当前消息窗口长度，但任务总预算不能随之清零。Claude Code 将跨压缩已消耗额度记录在查询状态中，并在每次重建上下文后把剩余预算继续向模型与外层循环同步。',
+    inProject:
+      '配合 QueryEngine 外层的 maxBudgetUsd 金额门禁与 query() 的 Token 预算继续点，形成覆盖长程多轮任务的双层成本护栏。',
+    sourceRef: 'src/query.ts · src/QueryEngine.ts',
+    related: ['autocompact', 'continue-sites'],
+  },
+  {
+    id: 'spill-policy',
+    term: 'spill-policy（工具输出入库前落盘溢写）',
+    aliases: ['spill-policy'],
+    category: 'deepseek-harness',
+    oneLiner: 'DeepSeek Harness 挂在 tools/post-execute 上的入口防线：超长工具输出在写入会话日志前就先落盘，只保留头尾预览。',
+    mechanism:
+      '先从 maxInlineTokens 中扣除提示说明本身占用的 Token，再通过二分查找 fitText 按头 50% + 尾 50% 截取内容（并保护 UTF-16 代理对不截断乱码），完整原文存入 spillStore 磁盘文件并附上路径提示供模型用 read(offset, limit) 或 grep 按需回查。read 工具本身豁免溢写，PTC 路径直接接收完整原始值。',
+    inProject:
+      '在超长日志进入 Session Log 之前就完成止血，既避免了单条工具结果瞬间撑爆上下文窗口，也完全不破坏既有历史前缀的 KV Cache。',
+    sourceRef: 'packages/spill/spill-policy/src/index.ts:49-139 · retention.ts:27-94',
+    related: ['tool-result-pruner', 'kv-cache', 'append-only'],
+  },
+  {
+    id: 'tool-result-pruner',
+    term: 'tool-result-pruner（零模型费工具结果裁剪）',
+    aliases: ['tool-result-pruner', 'compaction-tool-result-pruner'],
+    category: 'deepseek-harness',
+    oneLiner: 'DeepSeek Harness 在触发大模型摘要之前的零费用减压插件，按固定字符阈值对历史工具输出留头留尾。',
+    mechanism:
+      '仅在达到上下文压力水位或遇到 CONTEXT_WINDOW_EXCEEDED 时介入：遍历当前活跃的 session.surface.nodes，将超过 8,192 个 Unicode 码点的 tool/result 裁剪为 4,096 码点头部 + 省略标记 + 1,024 码点尾部，通过追加 compaction/prune 事件与 Surface replace(seq, seq) 生效，同时用 assertToolResultRewrite 校验非内容字段未被篡改。',
+    inProject:
+      '先用纯确定性本地算法释放大量冗余工具输出；若裁剪后已把水位拉回安全区间，则直接免除昂贵的摘要模型调用。',
+    sourceRef: 'packages/compaction/compaction-tool-result-pruner/src/config.ts:10-13 · index.ts:136-181',
+    related: ['spill-policy', 'compaction-basic', 'surface'],
+  },
+  {
+    id: 'compaction-basic',
+    term: 'compaction-basic（前缀缓存复用摘要引擎）',
+    aliases: ['compaction-basic', 'BasicCompactionEngine'],
+    category: 'deepseek-harness',
+    oneLiner: 'DeepSeek Harness 的默认摘要压缩插件：原样回放会话前缀复用热 KV Cache，并在持久化层做并发加锁与工具配对保护。',
+    mechanism:
+      '触发水位为 floor(min(W × 0.8, W - O - 65536))；默认保留最近 (W - O) × 16% 原文且强制保护 Node 0，并用 toolPairingBalancedBefore/After 确保切分边界不拆散 tool-call 与 tool/result。发起摘要前先写入 compaction/start 持久锁，随后把当前会话的系统提示、工具定义与历史前缀原样回放并在末尾追加摘要指令，让摘要请求本身直接命中服务端热 KV Cache。',
+    inProject:
+      '压缩结果通过 Surface replace 写回 Session Log，下一次请求时系统还会把历史末尾零散的 system/message 增量补丁重新折叠回新的基础系统提示中。',
+    sourceRef: 'packages/compaction/compaction-basic/src/config.ts:20-75 · region.ts:118-360 · summarizer.ts:30-103',
+    related: ['kv-cache', 'compaction-answered-route', 'surface'],
+  },
+  {
+    id: 'compaction-answered-route',
+    term: 'compactionAnsweredRoute（跨模型切换代写路由）',
+    aliases: ['compactionAnsweredRoute'],
+    category: 'deepseek-harness',
+    oneLiner: '记录会话上一次成功应答所用的模型路由投影，用于“从大窗口模型切换到小窗口模型”时委托旧模型先做摘要。',
+    mechanism:
+      '当会话原本在 1M 窗口模型上积累了大量历史，随后用户切换到 64K 窗口小模型时，新模型本身已经装不下待压缩的历史上下文。compaction-basic 读取 compactionAnsweredRoute 投影，先用原本容纳得下这段历史的旧模型完成摘要，再无缝交由新模型继续对话。',
+    inProject:
+      '解决了多模型热切换场景下“新模型装不下旧历史导致连压缩本身都报错超限”的死锁问题。',
+    sourceRef: 'packages/compaction/compaction-basic/src/answered-route.ts:18-27 · index.ts',
+    related: ['compaction-basic', 'event-sourcing'],
+  },
+  {
+    id: 'repeat-tool-reminder',
+    term: 'repeat-tool-reminder（重复工具调用提醒）',
+    aliases: ['repeat-tool-reminder'],
+    category: 'deepseek-harness',
+    oneLiner: 'DeepSeek Harness 挂在 tools/post-execute 上的循环卫生守卫，检测连续重复调用并注入温和纠偏提示。',
+    mechanism:
+      '对工具名与按 key 深度排序后的参数做精确匹配，在连续重复达到第 3、5、8 次时通过 additionalContexts 注入软提醒而非硬中断。遇到 wait_agent、job_output、ask_user_question 时重置计数；忽略 todo_write、team_task_update、update_goal 等进度记录工具，防止它们夹在中间掩盖真实的死循环。',
+    inProject:
+      '与 tools/execute 上的 timeout-policy（协作式 AbortSignal 超时返回 TOOL_TIMEOUT）协同，阻止模型在无效工具调用上空耗 Token 预算。',
+    sourceRef: 'packages/guard/repeat-tool-reminder/src/index.ts:35-65, 177-235',
+    related: ['spill-policy', 'waterfall'],
+  },
+  {
+    id: 'dangerous-uncached-section',
+    term: 'DANGEROUS_uncachedSystemPromptSection',
+    aliases: ['DANGEROUS_uncachedSystemPromptSection', 'systemPromptSection'],
+    category: 'claude-code',
+    oneLiner: 'Claude Code 在系统提示词组装层设置的显式缓存破坏警示 API，要求开发者必须写明破坏缓存的理由。',
+    mechanism:
+      '常规系统提示词分段通过 systemPromptSection() 注册，整个会话仅计算一次并缓存至 /clear 或 /compact；少数必须在轮次间动态重算的分段（如 MCP Server 连接变动），强制改用带 DANGEROUS_ 前缀的变体并传入 _reason 参数，从代码评审层面拦截意外击穿 Prompt Cache 的改动。',
+    inProject:
+      '与 SYSTEM_PROMPT_DYNAMIC_BOUNDARY 前后配合，共同守住静态系统前缀的高缓存命中率。',
+    sourceRef: 'src/constants/systemPromptSections.ts',
+    related: ['dynamic-boundary', 'kv-cache'],
+  },
+  {
+    id: 'token-meter',
+    term: 'ctx.tokenMeter（回放感知 Token 计量服务）',
+    aliases: ['ctx.tokenMeter', 'tokenMeter'],
+    category: 'deepseek-harness',
+    oneLiner: 'DeepSeek Harness 统一的零模型费上下文计量服务，通过回放持久会话日志投影输出确定性水位。',
+    mechanism:
+      '暴露 measure(session, requestHeader?) 与 estimateMessage(message)：基于持久日志投影统一算出 totalTokens、surfaceTokens 与逐节点 nodes[].tokens，自动叠加模型适配器的视觉图片定价；且仅在请求 envelope 完全一致（headerEquals）时才复用提供方回报的 usage，避免跨路由复用失效数字。',
+    inProject:
+      '让压缩规划（compaction-basic）、占用显示 UI 与遥测监控共享完全一致的确定性计量结果，无需各自重复估算。',
+    sourceRef: 'packages/llm/token-meter/src/index.ts · README.zh.md',
+    related: ['compaction-basic', 'event-sourcing', 'surface'],
+  },
+  {
+    id: 'system-prompt-in-history',
+    term: "systemPromptUpdate: 'in-history'",
+    aliases: ["systemPromptUpdate: 'in-history'", 'systemPromptUpdate: "in-history"'],
+    category: 'deepseek-harness',
+    oneLiner: 'DeepSeek Harness 模型适配器上的能力声明，决定中途系统提示词补丁是留在历史末尾保缓存，还是合并回顶部。',
+    mechanism:
+      '当适配器声明支持历史中穿插 role: "system"（in-history，如 DeepSeek / OpenAI 协议）时，core/system-prompt 追加的尾部 replacement / retirement 补丁原样留在对话末尾，100% 保留前缀 KV Cache 与原生系统权限；若目标模型只支持单一顶部 system 字段（未声明该能力），适配器在序列化时自动转换或合并到顶部，宁可牺牲部分缓存也确保最新规则必生效。',
+    inProject:
+      '让“Node 0 锁死 + 末尾增量补丁”这套跨模型前缀缓存策略，在不同大模型协议间都能安全降级不失效。',
+    sourceRef: 'packages/core/system-prompt/src/admission.ts · packages/llm/llm/README.zh.md',
+    related: ['kv-cache', 'compaction-basic'],
   },
 ];
 
