@@ -2,68 +2,68 @@ import type { InterviewBrief } from '@/types/theater';
 
 export const P01_INTERVIEW_BRIEF: InterviewBrief = {
   elevatorPitch:
-    '现代 Agent 执行引擎的核心难题不在 30 行 while 循环，而在并发输入、流式工具延迟、断电/崩溃一致性与可扩展边界。Claude Code 选了「双层拉式异步生成器 + 流式工具抢跑 + 内部错误扣留」，把单机 CLI 的响应速度和模型容错做到极致；DeepSeek Harness 选了「三角色解耦 + 三态机/事件溯源 Inbox + Append-only 流水账与 Surface 双视图 + 三域事件插件化」，把多端平台级 Runtime 的确定性、可重放性与热插拔做到极致。',
+    '现代 Agent 执行引擎的难点不在基础 while 循环，而在并发输入、工具执行延迟、崩溃一致性和可扩展性。Claude Code 采用“外层 QueryEngine 管理会话 + 内层 query() 推理循环”的双层异步生成器结构，在流式生成期间并发执行只读工具，并在内部扣留可恢复错误进行重试；DeepSeek Harness 拆分为 AgentRegistry、AgentLoop 与 727 行 ReactLoopAgent 三层，所有状态从追加式事件日志派生，重试、压缩和结束前检查通过三域事件中间件扩展，更适合多端平台架构。',
   tradeoffs: [
     {
-      question: '1. 为什么 Claude Code 用 async function*（拉式流），而 DeepSeek Harness 用推式事件 + 状态机？',
+      question: '1. 为什么 Claude Code 用 async function* 按需返回结果，而 DeepSeek Harness 用事件广播？',
       answer:
-        'Claude Code 只有一个核心消费者（QueryEngine），async function* 天然自带背压（下游没消费完上游不乱推）且 7 个 continue site 可以直接用线性 state = {...}; continue 写清楚；而 DeepSeek Harness 是多端平台（Web/Desktop/SDK/ACP + 400+ 插件），必须由内部 kick() 驱动并通过三域事件广播给多路订阅者，再用隔离 try/catch 的零分配派发器防旁路插件拖垮主循环。',
+        'Claude Code 只有一个核心调用方（外层 QueryEngine）。用 async function* 实现内层循环时，内层每产出一条事件就暂停，等外层处理完再请求下一条，天然避免事件堆积，且各恢复路径可直接用 continue 线性表达。DeepSeek Harness 需要同时服务 Web、桌面端、SDK 和大量插件，必须由内部驱动并通过事件广播给多路订阅者，再对每个监听器单独做异常隔离，防止旁路插件报错影响主循环。',
     },
     {
       question: '2. 为什么 DeepSeek Harness 内部需要 maintenance 态，却故意对外把 agent.status 折叠成 idle？',
       answer:
-        '在两轮对话空档跑 /compact（耗时 5 秒）时，如果没锁住，用户第 2 秒发新消息会抢跑进未压缩历史导致撞车；所以内部必须有 maintenance 排他锁，把新消息放进 Inbox 并贴上 wakeRequested=true 便签。但如果把 maintenance 算作 running，所有监听 running → idle 判断“一轮对话结束”的插件（如 Goal 续跑、子代理结算）都会误触发！所以对外折叠为 idle，维护进度走专属 compaction/* 事件。',
+        '在两轮对话空档执行 /compact（耗时约 5 秒）时，如果没有排他锁，用户中途发来的新消息会直接基于未压缩历史开启下一轮并引发冲突；因此内部必须通过 maintenance 态独占会话，把新消息先写入 Inbox 并置位 wakeRequested = true。若把 maintenance 暴露为 running，所有监听 running → idle 判断对话结束的插件（如目标驱动、子代理结算）都会误触发，所以对外折叠为 idle，维护进度改走专属 compaction/* 事件。',
     },
     {
-      question: '3. 工具跑到一半取消，和模型吐字到一半取消，为什么处理方式截然不同？',
+      question: '3. 工具执行中途取消，与模型流式生成中途取消，为什么处理方式截然不同？',
       answer:
-        '模型吐字到一半点停止时，assistant/message 还没落盘，DSH 用 live.interruptedBlocks() 直接丢弃未派发的 tool_call、只保留非空文本存成 interrupted: true，避免下轮缺 tool_result 报 400；而工具已经开跑时，带着 c1/c2/c3 的 assistant/message 已经写死进 Append-only 日志改不了了，此时必须靠 ToolCallRecovery 记账员给缺失配对的孤儿 tool_call 补写兜底 tool/result 把账平掉。',
+        '模型流式生成中途取消时，assistant/message 尚未落盘，DeepSeek Harness 通过 live.interruptedBlocks() 直接丢弃未派发的 tool-call，仅保留非空文本或思考块标记 interrupted: true，避免下轮缺 tool_result 报 400；而工具已开始执行时，包含 tool-call 的 assistant/message 已写入 Append-only 日志不可修改，此时由 step/start 阶段注册的 ToolCallRecovery 在 catch 中为缺失配对的 tool-call 自动补写失败 tool/result 保持协议完整。',
     },
     {
-      question: '4. Append-only 流水账一字不删，怎么同时满足「模型看压缩摘要」和「人类看完整原文」？',
+      question: '4. Append-only 日志不删改旧记录，如何同时支持“模型看压缩摘要”和“人类看完整原文”？',
       answer:
-        '靠 Surface 表层序号数组（surface.nodes）。平时追加消息往 nodes 末尾推 seq；触发 /compact 压缩 2..5 时，旧行一字不动，只在末尾追加一条 seq 7 并带 surfaceOp: { op: "replace", startSeq: 2, endSeq: 5 }。大模型通过 deriveMessages() 读 nodes 看到 [0, 7, 6]；人类界面只认 isAppendSurfaceEvent()，照样完整渲染 [2, 3, 4, 5, 6] 原文。',
+        '依赖 Surface 表层序号数组（surface.nodes）。正常追加消息时往数组末尾记录 seq；触发 /compact 压缩 2..5 时，旧记录不做修改，只在末尾追加一条 seq 7 并声明 surfaceOp: { op: "replace", startSeq: 2, endSeq: 5 }。模型通过 deriveMessages() 读取 nodes 得到 [0, 7, 6]；用户界面只读取 isAppendSurfaceEvent()，仍完整展示 [2, 3, 4, 5, 6] 原文。',
     },
     {
-      question: '5. Claude Code 的「错误扣留（Withholding）」解决了什么实际工程痛点？',
+      question: '5. Claude Code 为什么要在内部拦截（Withholding）可恢复错误，而不是直接抛给上层？',
       answer:
-        '当出现 max_output_tokens 或 prompt_too_long 这类可恢复错误时，如果立刻 yield error 给上层，SDK 消费者（桌面端/Bridge）收到 error 后可能直接终止会话监听，导致后端后续升级 64K 或自动续写白干。扣留策略把错误先压在内部跑完恢复尝试，恢复成功前端零感知，全部失败才真正向上暴露。',
+        '当出现 max_output_tokens 或 prompt_too_long 这类可恢复错误时，如果立即向上层 yield 错误，SDK 消费者或桌面端收到 error 后可能直接终止当前会话监听，导致后续提升输出上限到 64K 或续写重试无法生效。内部拦截会在所有恢复尝试完成后再决定是否暴露错误，恢复成功时客户端不受中断。',
     },
   ],
   comparison: [
     {
       dimension: '控制流范式',
-      claudeCode: '拉式双层 async function*，天然背压 + 线性 continue',
-      deepseekHarness: '推式三态机 (idle/maintenance/running) + 事件溯源双队列 Inbox',
+      claudeCode: '双层 async function* + yield 按需流转 + while (true) 显式状态机',
+      deepseekHarness: '三层微内核（AgentRegistry / AgentLoop / ReactLoopAgent）+ 三态机 + 事件溯源队列',
     },
     {
       dimension: '工具执行时机',
-      claudeCode: 'StreamingToolExecutor：边流式吐字边提前抢跑只读工具',
-      deepseekHarness: '强顺序先落盘 assistant/message 拿 seq，再批量并发执行工具',
+      claudeCode: 'StreamingToolExecutor：与模型流式生成重叠，提前并发执行只读工具',
+      deepseekHarness: '强顺序先落盘 assistant/message 获取 seq，再交 ctx.tools.execute() 并发执行',
     },
     {
       dimension: '状态与持久化真源',
-      claudeCode: '内存 mutableMessages + JSONL transcript，读时折叠',
-      deepseekHarness: 'Append-only .jsonl.zstd 唯一真源 + Surface 双视图 + 投影缓存',
+      claudeCode: '内存 mutableMessages 主驱 + JSONL transcript 持久化，请求前梯度压缩',
+      deepseekHarness: 'Append-only .jsonl.zstd 唯一真源 + Surface 投影视图 + 投影缓存',
     },
     {
       dimension: '错误与中断恢复',
-      claudeCode: '错误扣留 (Withholding) + 7 个内置 Continue Sites + Bash 级联取消',
-      deepseekHarness: 'interruptedBlocks 剔除 + ToolCallRecovery 平账 + Waterfall 插件重试',
+      claudeCode: '错误扣留 (Withholding) + 6+1 内置继续点 + Bash 级联取消',
+      deepseekHarness: 'interruptedBlocks 剔除 + ToolCallRecovery 结果补齐 + agent/request-error 中间件重试',
     },
     {
       dimension: '主循环可扩展性',
-      claudeCode: 'query.ts (1,729 行) 固定双层循环 + 编译期 feature() 树摇',
-      deepseekHarness: 'agent.ts (727 行) 极简核心，三域事件外挂，甚至循环本身可整块替换',
+      claudeCode: 'query.ts (2,057 行) 内置循环 + 编译期 feature() 树摇裁剪',
+      deepseekHarness: 'ReactLoopAgent (727 行) 精简核心，三域事件中间件扩展，AgentLoop 服务可整块替换',
     },
     {
       dimension: '格式演进与检索',
       claudeCode: '单终端会话聚焦，按需演进 transcript 字段',
-      deepseekHarness: 'v0→v4 相邻接力迁移 + Worker 校验不删旧档 + SQLite FTS5 秒搜',
+      deepseekHarness: 'v0→v4 相邻接力迁移 + Worker 校验不删旧档 + SQLite FTS5 跨会话检索',
     },
     {
       dimension: '最适用场景',
-      claudeCode: '单一形态垂直编程工具，追求极致首字延迟与工具重叠加速',
+      claudeCode: '单一形态垂直编程工具，追求低延迟与流式工具重叠加速',
       deepseekHarness: '多端平台级 Runtime（Web/Desktop/SDK/ACP），追求插件解耦与严格可重放',
     },
   ],

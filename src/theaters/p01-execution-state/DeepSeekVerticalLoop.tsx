@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from 'lucide-react';
+import { DeepSeekDiagramSvg } from './DeepSeekDiagramSvg';
+import { DiagramLegend } from './DiagramLegend';
+import { GlossaryText } from '@/components/glossary/GlossaryText';
 
 interface GrowthStage {
   id: string;
@@ -15,101 +18,139 @@ interface GrowthStage {
 
 const STAGES: GrowthStage[] = [
   {
-    id: 'input',
+    id: 'registry',
     order: 1,
-    label: '01 · 入口与三角色门面',
-    title: '消息经门面入场：followup / steer / inject 三语义',
-    file: 'packages/core/agent/src/index.ts',
-    summary: '全仓库 400+ 包只依赖 AgentRegistry 抽象门面，零依赖循环实现；连主循环本身都可以按插件整块替换。',
+    label: '01 · AgentRegistry（注册与调度层）',
+    title: '对外唯一注册与访问入口，外部 400+ 模块零依赖具体循环实现',
+    file: 'packages/core/agent/src/index.ts:194-410',
+    summary:
+      'packages/core/agent 不包含任何推理循环代码，只负责维护活跃 Agent 注册表、暴露 create / resume / get 入口、定义 agent/* 事件契约与因果链上下文，实现接口包与循环实现包的解耦。',
     keyPoints: [
-      'followup（排进 next-turn）、steer（中途抢方向盘插队 next-step）、inject（静默塞纸条不唤醒）',
-      'AgentHandle 对象能力隔离：dispose() 不挂在 Agent 接口上，防止第三方插件越权销毁会话',
+      '对象能力隔离（AgentHandle）：ctx.agents.create / resume 返回 { agent, dispose }，而 ctx.agents.get(id) 仅返回 Agent 实例，防止非创建方插件越权销毁会话',
+      '因果链追踪：基于 AsyncLocalStorage 提供 withInitiator()，深层调用链中的工具、审批与子代理无需层层传参即可定位发起方 Agent',
+      '三类消息输入语义：followup（入 next-turn 并唤醒）、steer（入 next-step 并唤醒）、inject（写入 next-step 但不唤醒空闲状态）',
     ],
-    codeSnippet: 'const { agent, dispose } = await ctx.agents.create(sessionId)',
+    codeSnippet: 'const { agent, dispose } = await ctx.agents.create(sessionId, options)',
+  },
+  {
+    id: 'agent-loop',
+    order: 2,
+    label: '02 · AgentLoop（生命周期服务）',
+    title: '实现 AgentFactory 接口的 Cordis 插件服务，专职管理实例创建、初始化与逆序销毁',
+    file: 'packages/core/agent-loop/src/index.ts:284-654',
+    summary:
+      'AgentLoop 是基于 Cordis 插件微内核的全局单例 Service：启动时经 static inject 获取依赖，通过 ctx.effect 注册投影与 AgentFactory 实现，将持久化句柄、初始化互斥、幂等逆序销毁与热重载边界从单会话执行引擎中彻底剥离。',
+    keyPoints: [
+      '显式依赖注入与反向注册：通过 static inject 声明依赖，在 Service.init 中注册 modelSelection 与 inbox 投影并经 ctx.effect(() => ctx.agents.setFactory(this)) 注入 AgentRegistry，替换 dsh-agent-loop 插件即可更换主循环实现',
+      '初始化阶段 maintenance 互斥（initializeAgent）：整个启动事务包在 runMaintenance() 内，按序刷盘、通过 restoreInterrupted() 恢复崩溃遗留输入、执行 setup() 并等待 agent/created 监听器完成后再释放排队消息',
+      '幂等逆序销毁与 HMR 防冲突：多路并发 dispose() 合并到同一个 Promise（FactoryOwnership），按「中止并等待 whenIdle() → 卸载会话作用域插件 → 关闭持久化写句柄 → 移出注册表」逆序执行且各步独立 try/catch 汇总为 AggregateError；固定 sessionId 热重载时等待旧实例彻底释放后再恢复',
+    ],
+    codeSnippet: 'ctx.effect(() => ctx.agents.setFactory(this)); // initializeAgent() & idempotent dispose()',
   },
   {
     id: 'inbox-phase',
-    order: 2,
-    label: '02 · Inbox 双队列与三态机',
-    title: 'maintenance 排他锁 + wakeRequested 便签防撞车',
-    file: 'packages/core/agent-loop/src/agent.ts:52-60',
-    summary: '驱动器维护 idle / maintenance / running 三态机与事件溯源双队列 Inbox，彻底堵死压缩期与取消期发消息撞车。',
+    order: 3,
+    label: '03 · Inbox 双队列与三态机',
+    title: 'Phase 判别联合体配合 wakeRequested 锁存，事件溯源管理双队列',
+    file: 'packages/core/agent-loop/src/agent.ts:52-60, 168-284',
+    summary:
+      '每个会话拥有独立的 ReactLoopAgent 实例（727 行核心）：以 Phase 判别联合体（idle | maintenance | running）绑定 AbortController，内部由三级嵌套 while 循环（kick → turn → step）推进对话，唤醒后经 kick() → turn() 写入 turn/start。',
     keyPoints: [
-      '/compact 等维护任务独占 maintenance 态，但对外 agent.status 故意折叠为 idle，防止误触发监听插件',
-      '维护或 abort 收尾期间来了新消息：先入 Inbox 并贴便签 wakeRequested=true，解锁瞬间自动拉起',
-      '连 Inbox 队列本身也记为 agent/inbox/spliced 流水账，断电重启 100% 还原排队消息',
+      'maintenance 排他锁与状态折叠：初始化与 /compact 经 runMaintenance() 切换至内部 maintenance 态，对外 agent.status 折叠为 idle，防止误触发监听 running → idle 的订阅者；whenIdle() 通过 do/while 追尾 activityDone Promise 直到彻底空闲',
+      '取消竞态保护（wakingAfterAbort）：在 inbox.splice() 之前捕获 abort 状态，当前活动已 abort 时到达的新唤醒输入强制改路由至 next-turn 并置位 wakeRequested = true，旧活动在 finally 退回 idle 瞬间重新拉起',
+      '事件溯源 Inbox 投影：入队、替换、删除与认领均向 Session Log 追加 agent/inbox/spliced 事件，由 inboxProjection 纯函数折叠出 next-turn 与 next-step 队列，崩溃重启可完整还原',
     ],
-    codeSnippet: "type Phase = 'idle' | 'maintenance' | 'running' // + wakeRequested",
+    codeSnippet: "type Phase = { kind: 'idle' } | { kind: 'maintenance'; abort; wakeRequested } | { kind: 'running'; abort; turn; step; wakeRequested }",
   },
   {
     id: 'prestep',
-    order: 3,
-    label: '03 · preStep 快照与洋葱门',
-    title: '调模型前锁死配置快照，过 agent/pre-step 中间件',
-    file: 'packages/core/agent-loop/src/agent.ts:286-312',
-    summary: '在花钱调模型和写正式对话历史前，先把本步的模型、工具名单和系统提示词锁死，再交给外部插件审查。',
+    order: 4,
+    label: '04 · preStep 快照与拦截',
+    title: '每步调用模型前锁定模型与工具快照，经 agent/pre-step 中间件放行或拒绝',
+    file: 'packages/core/agent-loop/src/agent.ts:286-346',
+    summary:
+      '在写入正式对话事件与发起模型请求前，先认领本步输入、锁定模型选择与工具集合快照、装配系统提示词，并执行 agent/pre-step Waterfall 中间件链。',
     keyPoints: [
-      'ToolStep.capture() 抄一份固定工具名单，防止插件中途热插拔造成发给模型与实际执行的名单漂移',
-      'agent/pre-step（Waterfall 洋葱门）：支持事前压缩、改写或直接 reject 拦截（不退回队头防死循环）',
-      'RuntimeContextProjection 仅在工作目录等环境真变化时附带纸条，没变就不重复发省 Token',
+      '分队列认领（inbox.claim）：每个 Turn 首步清空 next-step 并仅取 1 条 next-turn（暂存 claim.pending 防止未开步异常导致丢失）；同 Turn 后续步仅消费 next-step，不提前消耗下一轮任务',
+      '配置与工具防漂移：锁定当前 ModelSelection 并通过 ToolStep.capture() 固定本步可用工具集合，避免运行期插件变更导致发给模型与实际执行的工具列表不一致',
+      'agent/pre-step（Waterfall）与短路闭合：中间件可执行事前压缩、改写或返回 reject 直接跳过模型调用（因 turn/start 已落盘，返回后经 finally 写入 turn/end 闭合本轮，且被 reject 的输入不退回队头防死循环）；默认处理仅在环境变更时追加 RuntimeContext',
     ],
-    codeSnippet: 'ToolStep.capture() → systemPrompt.assemble() → waterfall("agent/pre-step")',
+    codeSnippet: 'inbox.claim() → ToolStep.capture() → systemPrompt.assemble() → waterfall("agent/pre-step")',
   },
   {
-    id: 'surface',
-    order: 4,
-    label: '04 · 落盘与 Surface 读视图',
-    title: '铁律 Model-visible ⟺ logged，一账读两面',
-    file: 'packages/core/session-store/src/surface.ts',
-    summary: '写盘只追加不删改，发给模型的 messages 必须由 session.deriveMessages() 现场从持久化账本读出并套只读锁。',
+    id: 'surface-request',
+    order: 5,
+    label: '05 · 日志写入与 Surface 派生',
+    title: '严格遵循「模型可见 ⟺ 已落盘」，从 Append-only 日志派生并冻结请求',
+    file: 'packages/core/agent-loop/src/agent.ts:431-461, 595-726',
+    summary:
+      '写入 step/start 并注册 ToolCallRecovery 监听后，先准备模型适配器再落盘输入事件，最后通过 session.deriveMessages() 从 Session Log 的 Surface 投影视图生成只读请求。',
     keyPoints: [
-      'Append-only 流水账旧行一字不动，/compact 只在末尾追加带 replace(start..end) 的摘要事件',
-      '模型读 surface.nodes 看到压缩瘦身版，人类界面只认 isAppendSurfaceEvent() 完整保留历史原文',
-      '用 WeakSet 增量 deepFreeze 冻结消息防下游插件篡改，且不阻碍压缩后的垃圾回收',
+      '先准备适配器再落盘（prepareRequest）：在写入 system/message 与 user/message 前先调用 llm.prepareCall()，若在此阶段取消则不会写入脏事件；普通 user/message 仅在 firstAttempt 写入一次，重试不重复落盘（仅重试期动态环境变化时补写 runtime-context）',
+      'Append-only 日志与 Surface 投影视图：底层 .jsonl.zstd 历史记录永不删改，压缩仅追加带 replace(start..end) 标记的事件；模型通过 surface.nodes 读取压缩后视图，前端展示层仍完整保留原始历史',
+      '增量冻结与工具变更通告：工具列表增删时自动写入 developer/message 通知模型；通过 WeakSet 记录已冻结消息，仅对新增消息执行 deepFreeze，防止中间件篡改且不阻碍垃圾回收',
     ],
-    codeSnippet: 'const messages = session.deriveMessages() // 按 surface.nodes 投影',
+    codeSnippet: 'prepareRequest() → append(system/user) → session.deriveMessages() → deepFreeze',
   },
   {
     id: 'stream-commit',
-    order: 5,
-    label: '05 · 流式吐字与先落盘拿 seq',
-    title: 'AssistantStreamAttempt 一鱼三吃，强顺序先写盘再结束',
-    file: 'packages/core/agent-loop/src/assistant-stream.ts',
-    summary: '流式接收期间同步推前端打字机、组装块、攒时间戳；结束后强顺序先写盘拿永久 seq，再通知前端 committed。',
+    order: 6,
+    label: '06 · 流式调用与 seq 提交',
+    title: '实时流推送与原始流累积并行处理，先提交持久化 seq 再结束；异常交中间件重试',
+    file: 'packages/core/agent-loop/src/agent.ts:462-569, assistant-stream.ts:19-141',
+    summary:
+      'AssistantStreamAttempt 负责单次 llm.stream() 尝试：同步推送瞬态流帧、组装消息块并累积带时间戳原始流，结束时按强顺序先写入 Session Log 获取 seq 再发送 committed；错误则交由 agent/request-error 中间件决定是否原地重试。',
     keyPoints: [
-      '杜绝“屏幕上答完了，一刷新凭空消失”的幽灵消息',
-      '吐字中途点停止：interruptedBlocks() 丢弃未派发的 tool_call，保留非空文字标 interrupted: true 防下轮 400',
-      '接口报 429/超长：写不进上下文的 assistant/attempt，抛给 agent/request-error 插件原地重试（不重复写 user/message）',
+      '强顺序提交（live.settle）：先同步写入 assistant/message 获取永久 seq，再发送 end(committed, seq) 通知客户端，消除前端展示与持久化状态不一致',
+      '流式中断协议保护：流式生成中途取消时，interruptedBlocks() 丢弃所有未派发的 tool-call，仅保留非空 text/reasoning 并标记 interrupted: true；若筛选后为空则仅记录 assistant/attempt',
+      '插件化原地重试（↺ 插件重试）：遇到 429 限流或上下文超限时写入 assistant/attempt，派发 agent/request-error（Waterfall）；任意中间件返回 retry 即回到 05 重建请求，不重复写入 user/message',
     ],
-    codeSnippet: 'const seq = session.append("assistant/message", msg) → emit(committed)',
+    codeSnippet: 'live.settle("assistant/message", () => session.append(...).seq) // error → waterfall("agent/request-error")',
+  },
+  {
+    id: 'turn-stopping',
+    order: 7,
+    label: '07 · turn-stopping 检查（无工具分支）',
+    title: '无工具调用或触及 max-tokens 时触发结束前钩子，由队列数据决定是否续跑',
+    file: 'packages/core/agent-loop/src/agent.ts:355-384',
+    summary:
+      '当本步无 tool-call（completed）、触及输出上限（max-tokens，粘性保持）或工具返回 concluded 时进入结束前检查，由 agent/turn-stopping 钩子确认是否结束当前 Turn。',
+    keyPoints: [
+      '两段式检查条件：当 turnEnds 已确立且 inbox.nextStep 为空时，串行派发 agent/turn-stopping（Serial）通知钩子插件；若流式期间已有 steer / inject 写入 next-step，则跳过该钩子直接进入下一 Step',
+      'Data decides 设计：需要续跑的插件不通过返回值互相覆盖，而是直接调用 agent.steer() 向 next-step 写入新指令；主循环只需重新检查 inbox.nextStep 是否仍为空',
+      '续跑或退出：若 next-step 非空，设 target = "next-step" 沿「↺ 钩子续跑」回到 04 执行下一 Step；仍为空则 break 退出 Turn / Step 循环',
+    ],
+    codeSnippet: 'await dispatch.serial("agent/turn-stopping"); if (turnEnds && inbox.nextStep.length === 0) break',
   },
   {
     id: 'tools-recovery',
-    order: 6,
-    label: '06 · 工具管道与孤儿平账',
-    title: 'ctx.tools.execute() 批量并发，ToolCallRecovery 自动平账',
-    file: 'packages/core/agent-loop/src/agent.ts:568-586',
-    summary: '拿稳日志边界后再派发工具管道按屏障并发执行；若半路崩溃或取消，自动为缺失配对的孤儿 tool_call 补账。',
+    order: 8,
+    label: '08 · 工具执行与异常补齐（有工具分支）',
+    title: '确认消息落盘后再并发执行工具，异常时自动补写缺失 tool/result',
+    file: 'packages/core/agent-loop/src/agent.ts:361-376, 568-586',
+    summary:
+      '在 assistant/message 已落盘拿到确定 seq 后，将 tool-call 列表与 04 步锁定的 toolStep 交给 ctx.tools.execute() 按并发屏障执行，并在异常或取消时通过 ToolCallRecovery 补齐缺失结果。',
     keyPoints: [
-      '牺牲极小预执行窗口，换取 100% 确定的日志顺序与无 API Key 确定性回放能力',
-      '因 assistant/message 已落盘改不了，ToolCallRecovery 在 catch 里自动补写失败 tool/result 保持协议闭合',
-      '工具附带的 additionalContexts 塞入 next-step 队列，即使部分工具报错也能抢救已跑完的上下文',
+      '确定性日志边界：先落盘再执行工具虽不做流式提前调度，但换来了严格确定的日志顺序与无 API Key 快照确定性回放能力',
+      '附加结果保留：工具返回的 additionalContexts 写入 next-step 队列；即使批次部分失败抛出 ToolBatchExecutionError，也会提取已完成的 error.partial.additionalContexts 写入 next-step',
+      'ToolCallRecovery 异常补齐与流向：因包含 tool-call 的 assistant/message 已写入不可变日志，执行中断或报错时 catch 块自动为未闭合的 tool-call 补写失败 tool/result 保持协议完整；finally 必写 step/end，普通工具沿「↺ 下一 Step」回 04，若工具返回 concluded 则进入 07 检查',
     ],
-    codeSnippet: 'ctx.tools.execute(calls, toolStep) // catch → ToolCallRecovery.fill()',
+    codeSnippet: 'ctx.tools.execute({ calls, toolStep }) → catch: ToolCallRecovery.results() → finally: append("step/end")',
   },
   {
-    id: 'stopping-end',
-    order: 7,
-    label: '07 · 守门判定、回流与投影存档',
-    title: 'Data decides 决定续跑或写 turn/end 刷新投影缓存',
-    file: 'packages/session/session-projection-cache',
-    summary: '准备收工前先问一遍 agent/turn-stopping 守门插件；确认无新数据才写 turn/end、刷存档点并退回 idle。',
+    id: 'turn-end',
+    order: 9,
+    label: '09 · 写入 turn/end 与退出判定',
+    title: '闭合当前 Turn，检查积压队列决定进入下一轮或退回 idle',
+    file: 'packages/core/agent-loop/src/agent.ts:271-284, 385-421',
+    summary:
+      '无论正常结束、被拒绝、异常还是取消，turn() 均处理悬空输入并写入 turn/end；随后外层 kick() 根据 inbox.hasPending 决定沿「↺ 下一轮 Turn」继续运行或退回 idle。',
     keyPoints: [
-      'Data decides：反对收工的插件不靠返回 false 吵架，直接调 agent.steer() 往 next-step 塞数据即可自动续跑',
-      'session-projection-cache 按「日志领先，缓存跟随」落存档点，叠加两道 Object.is 闸门秒开 200+ 历史列表',
-      '底层持久化采用 Zstd 帧 + v0→v4 相邻无损接力迁移 + 独立 Worker 校验，永不删改旧代文件',
+      '悬空输入回退与必写 turn/end：若在 step/start 前抛出异常或带 keepInbox 取消，先调 inbox.returnClaims() 将未开步的输入按原序退回 next-turn 队头；finally 必然向 Session Log 写入 turn/end',
+      '外层 kick() 调度与状态收敛：若 inbox.hasPending 为真，创建新的 AbortController、清零 step 并沿「↺ 下一轮 Turn」开启下一轮；否则退回 idle（若锁存了 wakeRequested 则立即重新调用 wakeDriver）',
+      '解耦的持久化与缓存层：ReactLoopAgent 本身不直接耦合缓存实现；独立持久化与投影层（session-projection-cache、Zstd 存储、v0→v4 格式迁移）异步监听会话事件维护只读投影',
     ],
-    codeSnippet: 'await dispatch.serial("agent/turn-stopping"); if (!nextStep.length) break',
+    codeSnippet: 'finally { session.append("turn/end", { turn, reason }) } // kick(): while (await turn()) {}',
   },
 ];
 
@@ -118,74 +159,83 @@ const EASE_SOFT = [0.22, 1, 0.36, 1] as const;
 
 const OVERVIEW = {
   badge: '架构总览',
-  file: 'agent-loop/src/agent.ts + session/',
-  title: '事件溯源 + 三域事件微内核架构',
+  file: 'agent/ + agent-loop/src/',
+  paradigmTags: ['Cordis 插件框架', '三态机 + 三级循环', 'Append-only 事件日志'],
+  title: 'Cordis 插件三层架构 + 事件溯源状态机',
   summary:
-    'DeepSeek Harness 将主循环压缩到 727 行核心代码：一切状态从 Append-only 流水账派生，重试、压缩、守门全部外挂在三域事件插件上，主循环本身也可整块热替换。',
+    'DeepSeek Harness 基于 Cordis 插件框架将执行体系拆分为 AgentRegistry、AgentLoop 与 727 行 ReactLoopAgent 三层模块：ReactLoopAgent 内部以三态机（idle / maintenance / running）和三级嵌套循环（kick → turn → step）推进对话，所有状态从单调 seq 的 Append-only 事件日志投影派生，扩展能力全部通过三域事件中间件挂载。',
   pillars: [
     {
-      name: '三角色解耦 + 三态机',
-      desc: '门面 / 工厂 / 驱动器彻底拆开；maintenance 排他锁配合 wakeRequested 便签堵死并发与取消竞态。',
+      name: '三层模块拆分与三态机并发控制',
+      desc: '拆分为 AgentRegistry（注册与访问入口）、AgentLoop（生命周期服务，通过 setFactory() 注册且可整块替换）与 727 行 ReactLoopAgent（单会话执行引擎）。引擎内部以 idle / maintenance / running 三态机配合双队列 Inbox（followup / steer / inject）与 wakeRequested 锁存，解决维护压缩或取消收尾期间的并发冲突与丢消息问题。',
     },
     {
-      name: '一账读两面（Surface）',
-      desc: '底层 .jsonl.zstd 永不删改；模型按 surface.nodes 看压缩瘦身版，人类界面完整保留原始对话。',
+      name: 'Append-only 事件日志与 Surface 双视图',
+      desc: '对应左图右侧的 Session Log 持久化层：所有会话变更统一经 session.append() 追加到 .jsonl.zstd 并分配单调 seq，历史记录永不删改，连 Inbox 队列也通过日志投影还原；压缩时仅追加带 surfaceOp: replace 的摘要事件，模型通过 session.deriveMessages() 读取压缩视图，前端展示层仍完整保留历史原文。',
     },
     {
-      name: '三域事件 + 统一投影管家',
-      desc: 'Session / Agent / Capability 三域划清持久与瞬态边界；两道 Object.is 闸门与存档点支撑秒开历史列表。',
+      name: '三域事件机制：把压缩、重试与审批移出主循环',
+      desc: 'ReactLoopAgent 自身不硬编码压缩、重试和权限逻辑，而是将事件划分为 Session（落盘事实）、Agent（循环钩子与实时流）、Capability（工具/模型能力）三域。主循环只在关键节点抛出事件：调模型前抛 agent/pre-step（压缩与拦截插件介入）、报错时抛 agent/request-error（重试插件介入）、结束前抛 agent/turn-stopping（插件可往队列写入新指令触发续跑），从而将主循环精简到 727 行。',
     },
   ],
-  flowSummary: '入口门面 → Inbox 三态机 → ReactLoopAgent（preStep → 落盘 Surface → 流式拿 seq → 工具平账 → 守门回流）→ turn/end',
 };
 
 export function DeepSeekVerticalLoop() {
-  const [step, setStep] = useState<number>(MAX_STEP);
+  // null = full architecture overview (never stale even if stage count changes)
+  const [playStep, setPlayStep] = useState<number | null>(null);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const isFullOverview = step === MAX_STEP && !isPlaying;
+  const isFullOverview = playStep === null && !isPlaying;
 
   useEffect(() => {
     if (!isPlaying) return;
-    if (step >= MAX_STEP) {
+    const current = playStep ?? MAX_STEP;
+    if (current >= MAX_STEP) {
       setIsPlaying(false);
       return;
     }
     const timer = window.setTimeout(() => {
-      setStep((prev) => {
-        const next = Math.min(MAX_STEP, prev + 1);
-        setSelectedId(STAGES[next - 1].id);
-        return next;
-      });
+      const next = Math.min(MAX_STEP, current + 1);
+      setPlayStep(next);
+      setSelectedId(STAGES[next - 1].id);
     }, 1850);
     return () => window.clearTimeout(timer);
-  }, [isPlaying, step]);
+  }, [isPlaying, playStep]);
 
   const handlePlayToggle = useCallback(() => {
     if (isPlaying) {
       setIsPlaying(false);
       return;
     }
-    if (step >= MAX_STEP) {
-      setStep(1);
+    if (playStep === null || playStep >= MAX_STEP) {
+      setPlayStep(1);
       setSelectedId(STAGES[0].id);
       setIsPlaying(true);
     } else {
       setIsPlaying(true);
     }
-  }, [isPlaying, step]);
+  }, [isPlaying, playStep]);
 
   const handleReset = useCallback(() => {
     setIsPlaying(false);
-    setStep(MAX_STEP);
+    setPlayStep(null);
     setSelectedId(null);
   }, []);
+
+  const handleSelectNode = useCallback(
+    (order: number, id: string) => {
+      if (playStep !== null && playStep < order) return;
+      setIsPlaying(false);
+      setSelectedId(id);
+    },
+    [playStep],
+  );
 
   const handleStepDelta = useCallback(
     (delta: number) => {
       setIsPlaying(false);
-      if (step === MAX_STEP) {
+      if (playStep === null) {
         if (selectedId === null) {
           setSelectedId(delta > 0 ? STAGES[0].id : STAGES[STAGES.length - 1].id);
           return;
@@ -195,13 +245,11 @@ export function DeepSeekVerticalLoop() {
         setSelectedId(STAGES[nextIdx].id);
         return;
       }
-      setStep((prev) => {
-        const next = Math.max(1, Math.min(MAX_STEP, prev + delta));
-        setSelectedId(STAGES[next - 1].id);
-        return next;
-      });
+      const next = Math.max(1, Math.min(MAX_STEP, playStep + delta));
+      setPlayStep(next);
+      setSelectedId(STAGES[next - 1].id);
     },
-    [selectedId, step],
+    [selectedId, playStep],
   );
 
   useEffect(() => {
@@ -220,31 +268,20 @@ export function DeepSeekVerticalLoop() {
     return () => window.removeEventListener('keydown', onKey);
   }, [handleStepDelta]);
 
-  const isVisible = (order: number) => step >= order;
+  const isVisible = (order: number) => playStep === null || playStep >= order;
   const isCurrent = (order: number, id: string) =>
-    isPlaying ? step === order : selectedId !== null && selectedId === id;
+    isPlaying ? playStep === order : selectedId !== null && selectedId === id;
 
   const activeStage = selectedId ? STAGES.find((s) => s.id === selectedId) ?? null : null;
   const brand = 'var(--color-brand-deepseek)';
   const brandSoft = 'var(--color-brand-deepseek-soft)';
 
-  const nodeTransition = (shown: boolean, extraDelay = 0) => ({
-    duration: shown ? 0.75 : 0.4,
-    delay: shown ? extraDelay : 0,
-    ease: EASE_SOFT,
-  });
-
-  const pathTransition = (shown: boolean, duration = 0.7) => ({
-    duration: shown ? duration : 0.35,
-    ease: EASE_SOFT,
-  });
-
   return (
-    <div className="grid w-full grid-cols-1 gap-5 lg:grid-cols-12">
-      {/* LEFT: Top-to-Bottom DeepSeek Harness Architecture Canvas */}
-      <div className="surface-outer relative flex flex-col p-5 md:p-6 lg:col-span-7">
+    <div className="grid w-full grid-cols-1 gap-5 lg:h-[720px] lg:grid-cols-12">
+      {/* LEFT: Distinctive DeepSeek Architecture — Three-Layer Top + Left Execution Engine + Right Append-only Log */}
+      <div className="surface-outer relative flex min-h-0 flex-col p-5 md:p-6 lg:col-span-7 lg:h-full">
         {/* Top Bar */}
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span
               className="font-mono-num rounded-full px-2.5 py-0.5 text-xs font-semibold"
@@ -254,10 +291,10 @@ export function DeepSeekVerticalLoop() {
             </span>
             <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
               {isPlaying
-                ? `演进中 ${step}/${MAX_STEP}`
+                ? `演进中 ${playStep ?? MAX_STEP}/${MAX_STEP}`
                 : isFullOverview
                   ? '完整架构'
-                  : `定格 ${step}/${MAX_STEP}`}
+                  : `定格 ${playStep ?? MAX_STEP}/${MAX_STEP}`}
             </span>
           </div>
 
@@ -269,7 +306,7 @@ export function DeepSeekVerticalLoop() {
               style={{ backgroundColor: brand }}
             >
               {isPlaying ? <Pause size={12} /> : <Play size={12} />}
-              <span>{isPlaying ? '暂停' : step >= MAX_STEP ? '播放' : '继续'}</span>
+              <span>{isPlaying ? '暂停' : playStep === null || playStep >= MAX_STEP ? '播放' : '继续'}</span>
             </button>
 
             <button
@@ -288,574 +325,33 @@ export function DeepSeekVerticalLoop() {
           </div>
         </div>
 
-        {/* Clean Top-to-Bottom SVG Diagram (Zero Borders on Steps, Smooth Fade-In) */}
-        <div className="flex flex-1 items-center justify-center">
-          <svg
-            viewBox="0 0 600 620"
-            className="h-auto max-h-[68vh] w-full max-w-[580px] select-none"
-            role="img"
-            aria-label="DeepSeek Harness 纵向主循环与事件溯源架构图"
-          >
-            <defs>
-              <marker
-                id="dsh-arrow"
-                viewBox="0 0 10 10"
-                refX="8"
-                refY="5"
-                markerWidth="6"
-                markerHeight="6"
-                orient="auto-start-reverse"
-              >
-                <path d="M 0 1 L 10 5 L 0 9 z" fill={brand} />
-              </marker>
-              <marker
-                id="dsh-arrow-warn"
-                viewBox="0 0 10 10"
-                refX="8"
-                refY="5"
-                markerWidth="6"
-                markerHeight="6"
-                orient="auto-start-reverse"
-              >
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--color-warning)" />
-              </marker>
-            </defs>
-
-            {/* ================= OUTER SCOPE: AgentRegistry / AgentLoop (Step 2+) ================= */}
-            <motion.g
-              initial={false}
-              animate={{ opacity: isVisible(2) ? 1 : 0 }}
-              transition={nodeTransition(isVisible(2), 0.1)}
-              style={{ pointerEvents: 'none' }}
-            >
-              <rect
-                x={20}
-                y={82}
-                width={560}
-                height={446}
-                rx={28}
-                fill="var(--color-bg-nested)"
-                stroke="var(--color-border-strong)"
-                strokeWidth={1.1}
-                strokeDasharray="6 4"
-              />
-              <text
-                x={40}
-                y={106}
-                fontSize="11.5"
-                fontWeight={700}
-                fill="var(--color-text-secondary)"
-                style={{ fontFamily: 'var(--font-mono)' }}
-              >
-                ReactLoopAgent
-              </text>
-            </motion.g>
-
-            {/* ================= INNER LOOP BOX: Turn / Step Loop (Step 3+) ================= */}
-            <motion.g
-              initial={false}
-              animate={{ opacity: isVisible(3) ? 1 : 0 }}
-              transition={nodeTransition(isVisible(3), 0.1)}
-              style={{ pointerEvents: 'none' }}
-            >
-              <rect
-                x={42}
-                y={170}
-                width={344}
-                height={336}
-                rx={16}
-                fill="var(--color-bg-surface)"
-                stroke={brand}
-                strokeOpacity={0.35}
-                strokeWidth={1.25}
-              />
-              <text
-                x={58}
-                y={192}
-                fontSize="11"
-                fontWeight={700}
-                fill={brand}
-                style={{ fontFamily: 'var(--font-mono)' }}
-              >
-                Turn / Step 循环
-              </text>
-            </motion.g>
-
-            {/* ================= RIGHT COMPANION: Append-only Session Log & Surface (Step 4+) ================= */}
-            <motion.g
-              initial={false}
-              animate={{ opacity: isVisible(4) ? 1 : 0, x: isVisible(4) ? 0 : 8 }}
-              transition={nodeTransition(isVisible(4), 0.18)}
-              onClick={() => isVisible(4) && setSelectedId('surface')}
-              style={{ cursor: isVisible(4) ? 'pointer' : 'default', pointerEvents: isVisible(4) ? 'auto' : 'none' }}
-            >
-              <rect
-                x={412}
-                y={170}
-                width={148}
-                height={336}
-                rx={16}
-                fill={isCurrent(4, 'surface') ? brandSoft : 'var(--color-bg-surface)'}
-                stroke="none"
-                style={{ transition: 'fill 400ms ease' }}
-              />
-              <text
-                x={486}
-                y={202}
-                textAnchor="middle"
-                fontSize="12"
-                fontWeight={700}
-                fill={brand}
-                style={{ fontFamily: 'var(--font-mono)' }}
-              >
-                Session Log
-              </text>
-
-              {/* Stacked immutable ledger blocks */}
-              {[
-                { y: 222, label: 'Append-only' },
-                { y: 274, label: 'Surface 视图' },
-                { y: 326, label: 'seq 落盘确认' },
-                { y: 378, label: '工具事件平账' },
-                { y: 430, label: '投影缓存快照' },
-              ].map((row, idx) => (
-                <g key={row.label}>
-                  <rect
-                    x={428}
-                    y={row.y}
-                    width={116}
-                    height={36}
-                    rx={12}
-                    fill="var(--color-bg-nested)"
-                    stroke="none"
-                  />
-                  <text
-                    x={486}
-                    y={row.y + 22}
-                    textAnchor="middle"
-                    fontSize="11"
-                    fontWeight={600}
-                    fill={
-                      (idx === 1 && isCurrent(4, 'surface')) ||
-                      (idx === 2 && isCurrent(5, 'stream-commit')) ||
-                      (idx === 3 && isCurrent(6, 'tools-recovery')) ||
-                      (idx === 4 && isCurrent(7, 'stopping-end'))
-                        ? brand
-                        : 'var(--color-text-secondary)'
-                    }
-                    style={{ transition: 'fill 350ms ease' }}
-                  >
-                    {row.label}
-                  </text>
-                </g>
-              ))}
-            </motion.g>
-
-            {/* ================= STEP 1: Entry Facade ================= */}
-            <motion.g
-              initial={false}
-              animate={{ opacity: 1, y: 0 }}
-              onClick={() => setSelectedId('input')}
-              style={{ cursor: 'pointer' }}
-            >
-              <rect
-                x={108}
-                y={14}
-                width={212}
-                height={40}
-                rx={20}
-                fill={isCurrent(1, 'input') ? brandSoft : 'var(--color-bg-nested)'}
-                stroke="none"
-                style={{ transition: 'fill 400ms ease' }}
-              />
-              <text
-                x={214}
-                y={39}
-                textAnchor="middle"
-                fontSize="13"
-                fontWeight={700}
-                fill={isCurrent(1, 'input') ? brand : 'var(--color-text-primary)'}
-                style={{ transition: 'fill 400ms ease' }}
-              >
-                入口门面 AgentRegistry
-              </text>
-            </motion.g>
-
-            {/* Arrow 1 → 2 */}
-            <motion.path
-              d="M 214 54 L 214 112"
-              fill="none"
-              stroke={brand}
-              strokeWidth={1.8}
-              markerEnd="url(#dsh-arrow)"
-              initial={false}
-              animate={{
-                pathLength: isVisible(2) ? 1 : 0,
-                opacity: isVisible(2) ? 1 : 0,
-              }}
-              transition={pathTransition(isVisible(2))}
-            />
-
-            {/* ================= STEP 2: Inbox + 3-Phase ================= */}
-            <motion.g
-              initial={false}
-              animate={{ opacity: isVisible(2) ? 1 : 0, y: isVisible(2) ? 0 : -6 }}
-              transition={nodeTransition(isVisible(2), 0.2)}
-              onClick={() => isVisible(2) && setSelectedId('inbox-phase')}
-              style={{ cursor: isVisible(2) ? 'pointer' : 'default', pointerEvents: isVisible(2) ? 'auto' : 'none' }}
-            >
-              <rect
-                x={98}
-                y={116}
-                width={232}
-                height={40}
-                rx={16}
-                fill={isCurrent(2, 'inbox-phase') ? brandSoft : 'var(--color-bg-surface)'}
-                stroke="none"
-                style={{ transition: 'fill 400ms ease' }}
-              />
-              <text
-                x={214}
-                y={141}
-                textAnchor="middle"
-                fontSize="12.5"
-                fontWeight={700}
-                fill={isCurrent(2, 'inbox-phase') ? brand : 'var(--color-text-primary)'}
-                style={{ transition: 'fill 400ms ease' }}
-              >
-                Inbox 双队列与三态机
-              </text>
-            </motion.g>
-
-            {/* Arrow 2 → 3 */}
-            <motion.path
-              d="M 214 156 L 214 202"
-              fill="none"
-              stroke={brand}
-              strokeWidth={1.8}
-              markerEnd="url(#dsh-arrow)"
-              initial={false}
-              animate={{
-                pathLength: isVisible(3) ? 1 : 0,
-                opacity: isVisible(3) ? 1 : 0,
-              }}
-              transition={pathTransition(isVisible(3))}
-            />
-
-            {/* ================= STEP 3: preStep ================= */}
-            <motion.g
-              initial={false}
-              animate={{ opacity: isVisible(3) ? 1 : 0, y: isVisible(3) ? 0 : -6 }}
-              transition={nodeTransition(isVisible(3), 0.22)}
-              onClick={() => isVisible(3) && setSelectedId('prestep')}
-              style={{ cursor: isVisible(3) ? 'pointer' : 'default', pointerEvents: isVisible(3) ? 'auto' : 'none' }}
-            >
-              <rect
-                x={98}
-                y={206}
-                width={232}
-                height={42}
-                rx={16}
-                fill={isCurrent(3, 'prestep') ? brandSoft : 'var(--color-bg-nested)'}
-                stroke="none"
-                style={{ transition: 'fill 400ms ease' }}
-              />
-              <text
-                x={214}
-                y={232}
-                textAnchor="middle"
-                fontSize="12.5"
-                fontWeight={700}
-                fill={isCurrent(3, 'prestep') ? brand : 'var(--color-text-primary)'}
-                style={{ transition: 'fill 400ms ease' }}
-              >
-                preStep 快照与洋葱门
-              </text>
-            </motion.g>
-
-            {/* Arrow 3 → 4 */}
-            <motion.path
-              d="M 214 248 L 214 272"
-              fill="none"
-              stroke={brand}
-              strokeWidth={1.8}
-              markerEnd="url(#dsh-arrow)"
-              initial={false}
-              animate={{
-                pathLength: isVisible(4) ? 1 : 0,
-                opacity: isVisible(4) ? 1 : 0,
-              }}
-              transition={pathTransition(isVisible(4))}
-            />
-
-            {/* ================= STEP 4: 落盘与 Surface 读视图 ================= */}
-            <motion.g
-              initial={false}
-              animate={{ opacity: isVisible(4) ? 1 : 0, y: isVisible(4) ? 0 : -6 }}
-              transition={nodeTransition(isVisible(4), 0.22)}
-              onClick={() => isVisible(4) && setSelectedId('surface')}
-              style={{ cursor: isVisible(4) ? 'pointer' : 'default', pointerEvents: isVisible(4) ? 'auto' : 'none' }}
-            >
-              <rect
-                x={98}
-                y={276}
-                width={232}
-                height={42}
-                rx={16}
-                fill={isCurrent(4, 'surface') ? brandSoft : 'var(--color-bg-nested)'}
-                stroke="none"
-                style={{ transition: 'fill 400ms ease' }}
-              />
-              <text
-                x={214}
-                y={302}
-                textAnchor="middle"
-                fontSize="12.5"
-                fontWeight={700}
-                fill={isCurrent(4, 'surface') ? brand : 'var(--color-text-primary)'}
-                style={{ transition: 'fill 400ms ease' }}
-              >
-                落盘日志与 Surface 读视图
-              </text>
-            </motion.g>
-
-            {/* Horizontal Sync Line 4 ↔ Session Log */}
-            <motion.path
-              d="M 330 297 L 410 297"
-              fill="none"
-              stroke={brand}
-              strokeWidth={1.5}
-              strokeDasharray="4 3"
-              initial={false}
-              animate={{
-                pathLength: isVisible(4) ? 1 : 0,
-                opacity: isVisible(4) ? 0.75 : 0,
-              }}
-              transition={pathTransition(isVisible(4))}
-            />
-
-            {/* Arrow 4 → 5 */}
-            <motion.path
-              d="M 214 318 L 214 342"
-              fill="none"
-              stroke={brand}
-              strokeWidth={1.8}
-              markerEnd="url(#dsh-arrow)"
-              initial={false}
-              animate={{
-                pathLength: isVisible(5) ? 1 : 0,
-                opacity: isVisible(5) ? 1 : 0,
-              }}
-              transition={pathTransition(isVisible(5))}
-            />
-
-            {/* ================= STEP 5: 流式吐字 & 先落盘拿 seq ================= */}
-            <motion.g
-              initial={false}
-              animate={{ opacity: isVisible(5) ? 1 : 0, y: isVisible(5) ? 0 : -6 }}
-              transition={nodeTransition(isVisible(5), 0.22)}
-              onClick={() => isVisible(5) && setSelectedId('stream-commit')}
-              style={{ cursor: isVisible(5) ? 'pointer' : 'default', pointerEvents: isVisible(5) ? 'auto' : 'none' }}
-            >
-              <rect
-                x={98}
-                y={346}
-                width={232}
-                height={42}
-                rx={16}
-                fill={isCurrent(5, 'stream-commit') ? brandSoft : 'var(--color-bg-nested)'}
-                stroke="none"
-                style={{ transition: 'fill 400ms ease' }}
-              />
-              <text
-                x={214}
-                y={372}
-                textAnchor="middle"
-                fontSize="12.5"
-                fontWeight={700}
-                fill={isCurrent(5, 'stream-commit') ? brand : 'var(--color-text-primary)'}
-                style={{ transition: 'fill 400ms ease' }}
-              >
-                流式吐字与先落盘拿 seq
-              </text>
-            </motion.g>
-
-            {/* Horizontal Sync Line 5 → Session Log */}
-            <motion.path
-              d="M 330 367 L 410 367"
-              fill="none"
-              stroke={brand}
-              strokeWidth={1.5}
-              strokeDasharray="4 3"
-              initial={false}
-              animate={{
-                pathLength: isVisible(5) ? 1 : 0,
-                opacity: isVisible(5) ? 0.75 : 0,
-              }}
-              transition={pathTransition(isVisible(5))}
-            />
-
-            {/* Left Plugin Retry Edge (5 → 4) */}
-            <motion.path
-              d="M 98 367 L 64 367 L 64 297 L 94 297"
-              fill="none"
-              stroke="var(--color-warning)"
-              strokeWidth={1.7}
-              strokeDasharray="4 3"
-              markerEnd="url(#dsh-arrow-warn)"
-              initial={false}
-              animate={{
-                pathLength: isVisible(5) ? 1 : 0,
-                opacity: isVisible(5) ? 0.9 : 0,
-              }}
-              transition={{
-                duration: isVisible(5) ? 0.85 : 0.35,
-                delay: isVisible(5) ? 0.3 : 0,
-                ease: EASE_SOFT,
-              }}
-            />
-
-            {/* Arrow 5 → 6 */}
-            <motion.path
-              d="M 214 388 L 214 412"
-              fill="none"
-              stroke={brand}
-              strokeWidth={1.8}
-              markerEnd="url(#dsh-arrow)"
-              initial={false}
-              animate={{
-                pathLength: isVisible(6) ? 1 : 0,
-                opacity: isVisible(6) ? 1 : 0,
-              }}
-              transition={pathTransition(isVisible(6))}
-            />
-
-            {/* ================= STEP 6: 工具管道与孤儿平账 ================= */}
-            <motion.g
-              initial={false}
-              animate={{ opacity: isVisible(6) ? 1 : 0, y: isVisible(6) ? 0 : -6 }}
-              transition={nodeTransition(isVisible(6), 0.22)}
-              onClick={() => isVisible(6) && setSelectedId('tools-recovery')}
-              style={{ cursor: isVisible(6) ? 'pointer' : 'default', pointerEvents: isVisible(6) ? 'auto' : 'none' }}
-            >
-              <rect
-                x={98}
-                y={416}
-                width={232}
-                height={42}
-                rx={16}
-                fill={isCurrent(6, 'tools-recovery') ? brandSoft : 'var(--color-bg-nested)'}
-                stroke="none"
-                style={{ transition: 'fill 400ms ease' }}
-              />
-              <text
-                x={214}
-                y={442}
-                textAnchor="middle"
-                fontSize="12.5"
-                fontWeight={700}
-                fill={isCurrent(6, 'tools-recovery') ? brand : 'var(--color-text-primary)'}
-                style={{ transition: 'fill 400ms ease' }}
-              >
-                工具管道与孤儿平账
-              </text>
-            </motion.g>
-
-            {/* Horizontal Sync Line 6 → Session Log */}
-            <motion.path
-              d="M 330 437 L 410 437"
-              fill="none"
-              stroke={brand}
-              strokeWidth={1.5}
-              strokeDasharray="4 3"
-              initial={false}
-              animate={{
-                pathLength: isVisible(6) ? 1 : 0,
-                opacity: isVisible(6) ? 0.75 : 0,
-              }}
-              transition={pathTransition(isVisible(6))}
-            />
-
-            {/* Main Loop Back-Edge (6 → 3 via Right Inner Channel) */}
-            <motion.path
-              d="M 330 437 L 368 437 L 368 227 L 334 227"
-              fill="none"
-              stroke={brand}
-              strokeWidth={2}
-              strokeDasharray="6 4"
-              markerEnd="url(#dsh-arrow)"
-              initial={false}
-              animate={{
-                pathLength: isVisible(6) ? 1 : 0,
-                opacity: isVisible(6) ? 1 : 0,
-              }}
-              transition={{
-                duration: isVisible(6) ? 1.0 : 0.35,
-                delay: isVisible(6) ? 0.35 : 0,
-                ease: EASE_SOFT,
-              }}
-            />
-
-            {/* Arrow 6 → 7 (Exiting Loop to turn/end) */}
-            <motion.path
-              d="M 214 458 L 214 554"
-              fill="none"
-              stroke={brand}
-              strokeWidth={1.8}
-              markerEnd="url(#dsh-arrow)"
-              initial={false}
-              animate={{
-                pathLength: isVisible(7) ? 1 : 0,
-                opacity: isVisible(7) ? 1 : 0,
-              }}
-              transition={pathTransition(isVisible(7))}
-            />
-
-            {/* ================= STEP 7: 守门判定与 turn/end ================= */}
-            <motion.g
-              initial={false}
-              animate={{ opacity: isVisible(7) ? 1 : 0, y: isVisible(7) ? 0 : -6 }}
-              transition={nodeTransition(isVisible(7), 0.22)}
-              onClick={() => isVisible(7) && setSelectedId('stopping-end')}
-              style={{ cursor: isVisible(7) ? 'pointer' : 'default', pointerEvents: isVisible(7) ? 'auto' : 'none' }}
-            >
-              <rect
-                x={98}
-                y={558}
-                width={232}
-                height={42}
-                rx={21}
-                fill={isCurrent(7, 'stopping-end') ? 'var(--color-success-soft)' : 'var(--color-bg-nested)'}
-                stroke="none"
-                style={{ transition: 'fill 400ms ease' }}
-              />
-              <text
-                x={214}
-                y={584}
-                textAnchor="middle"
-                fontSize="13"
-                fontWeight={700}
-                fill={isCurrent(7, 'stopping-end') ? 'var(--color-success)' : 'var(--color-text-primary)'}
-                style={{ transition: 'fill 400ms ease' }}
-              >
-                守门判定与 turn/end 归档
-              </text>
-            </motion.g>
-          </svg>
+        {/* Source-Aligned DeepSeek SVG: AgentRegistry + AgentLoop + ReactLoopAgent + Append-only Session Log */}
+        <div className="flex min-h-0 flex-1 items-center justify-center">
+          <DeepSeekDiagramSvg
+            isVisible={isVisible}
+            isCurrent={isCurrent}
+            onSelectNode={handleSelectNode}
+          />
         </div>
+
+        <DiagramLegend
+          accentColor={brand}
+          dashedLabel="正常循环"
+          className="mt-3 self-end md:absolute md:bottom-5 md:right-6 md:mt-0"
+        />
       </div>
 
       {/* RIGHT: Default Architecture Overview OR Selected Node Details */}
-      <div className="flex flex-col justify-between gap-4 lg:col-span-5">
+      <div className="flex min-h-0 flex-col lg:col-span-5 lg:h-full">
         {activeStage === null ? (
           <motion.div
-            key="dsh-overview"
+            key="overview"
             initial={{ opacity: 0.4, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: EASE_SOFT }}
-            className="surface-outer flex flex-1 flex-col p-6"
+            className="surface-outer flex min-h-0 flex-1 flex-col p-6"
           >
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <span
                 className="font-mono-num rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
                 style={{ backgroundColor: brandSoft, color: brand }}
@@ -864,67 +360,49 @@ export function DeepSeekVerticalLoop() {
               </span>
             </div>
 
-            <h2 className="mt-3 text-lg font-bold tracking-tight">{OVERVIEW.title}</h2>
-            <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-              {OVERVIEW.summary}
-            </p>
-
-            <div className="mt-5 space-y-2.5">
-              {OVERVIEW.pillars.map((item, i) => (
-                <div key={item.name} className="surface-inner p-3.5">
-                  <div className="flex items-center gap-2 text-xs font-bold">
-                    <span className="font-mono-num" style={{ color: brand }}>
-                      0{i + 1}
-                    </span>
-                    <span>{item.name}</span>
-                  </div>
-                  <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-                    {item.desc}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-5">
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span
-                  className="text-[11px] font-semibold uppercase tracking-wider"
-                  style={{ color: 'var(--color-text-muted)' }}
-                >
-                  主干流向
-                </span>
-                <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                  {OVERVIEW.file}
-                </span>
+            <div className="mt-3 min-h-0 flex-1 overflow-y-auto pr-1">
+              <h2 className="text-lg font-bold tracking-tight">{OVERVIEW.title}</h2>
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                {OVERVIEW.paradigmTags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="font-mono-num rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+                    style={{
+                      backgroundColor: 'var(--color-bg-nested)',
+                      color: 'var(--color-text-secondary)',
+                    }}
+                  >
+                    {tag}
+                  </span>
+                ))}
               </div>
-              <div
-                className="font-mono-num px-3.5 py-2.5 text-xs leading-relaxed"
-                style={{
-                  backgroundColor: 'var(--color-bg-nested)',
-                  borderRadius: 'var(--radius-strip)',
-                  color: 'var(--color-text-secondary)',
-                }}
-              >
-                {OVERVIEW.flowSummary}
+              <p className="mt-3 text-sm leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
+                <GlossaryText text={OVERVIEW.summary} />
+              </p>
+
+              <div className="mt-5 space-y-2.5">
+                {OVERVIEW.pillars.map((item, i) => (
+                  <div key={item.name} className="surface-inner p-3.5">
+                    <div className="flex items-center gap-2 text-xs font-bold">
+                      <span className="font-mono-num" style={{ color: brand }}>
+                        0{i + 1}
+                      </span>
+                      <span>{item.name}</span>
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
+                      <GlossaryText text={item.desc} />
+                    </p>
+                  </div>
+                ))}
               </div>
             </div>
 
             <div
-              className="mt-auto flex items-center justify-between pt-5 text-xs"
+              className="mt-4 flex shrink-0 items-center justify-between pt-2 text-xs"
               style={{ color: 'var(--color-text-muted)' }}
             >
-              <span>点击左侧任意节点查看细节，或点击「播放」看完整过程</span>
-              <button
-                type="button"
-                onClick={() => handleStepDelta(1)}
-                className="shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-80"
-                style={{
-                  backgroundColor: 'var(--color-bg-nested)',
-                  color: 'var(--color-text-primary)',
-                }}
-              >
-                逐层查看 →
-              </button>
+              <span>点击左侧任意节点查看细节，或点击「播放」</span>
+              <span className="font-mono-num text-[11px]">{OVERVIEW.file}</span>
             </div>
           </motion.div>
         ) : (
@@ -933,9 +411,9 @@ export function DeepSeekVerticalLoop() {
             initial={{ opacity: 0.4, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: EASE_SOFT }}
-            className="surface-outer flex flex-1 flex-col p-6"
+            className="surface-outer flex min-h-0 flex-1 flex-col p-6"
           >
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <span
                 className="font-mono-num rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
                 style={{ backgroundColor: brandSoft, color: brand }}
@@ -944,51 +422,55 @@ export function DeepSeekVerticalLoop() {
               </span>
             </div>
 
-            <h2 className="mt-3 text-lg font-bold tracking-tight">{activeStage.title}</h2>
-            <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-              {activeStage.summary}
-            </p>
+            <div className="mt-3 min-h-0 flex-1 overflow-y-auto pr-1">
+              <h2 className="text-lg font-bold tracking-tight">{activeStage.title}</h2>
+              <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
+                <GlossaryText text={activeStage.summary} />
+              </p>
 
-            <div className="mt-5 space-y-2.5">
-              {activeStage.keyPoints.map((pt, i) => (
-                <div
-                  key={i}
-                  className="surface-inner flex items-start gap-2.5 p-3.5 text-xs leading-relaxed"
-                  style={{ color: 'var(--color-text-primary)' }}
-                >
-                  <span className="font-mono-num shrink-0 font-bold" style={{ color: brand }}>
-                    0{i + 1}
-                  </span>
-                  <span>{pt}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-5">
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span
-                  className="text-[11px] font-semibold uppercase tracking-wider"
-                  style={{ color: 'var(--color-text-muted)' }}
-                >
-                  核心源码
-                </span>
-                <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                  {activeStage.file}
-                </span>
+              <div className="mt-5 space-y-2.5">
+                {activeStage.keyPoints.map((pt, i) => (
+                  <div
+                    key={i}
+                    className="surface-inner flex items-start gap-2.5 p-3.5 text-xs leading-relaxed"
+                    style={{ color: 'var(--color-text-primary)' }}
+                  >
+                    <span className="font-mono-num shrink-0 font-bold" style={{ color: brand }}>
+                      0{i + 1}
+                    </span>
+                    <span>
+                      <GlossaryText text={pt} />
+                    </span>
+                  </div>
+                ))}
               </div>
-              <code
-                className="font-mono-num block overflow-x-auto px-3.5 py-2.5 text-xs"
-                style={{
-                  backgroundColor: 'var(--color-bg-nested)',
-                  borderRadius: 'var(--radius-strip)',
-                  color: 'var(--color-text-primary)',
-                }}
-              >
-                {activeStage.codeSnippet}
-              </code>
+
+              <div className="mt-5">
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <span
+                    className="text-[11px] font-semibold uppercase tracking-wider"
+                    style={{ color: 'var(--color-text-muted)' }}
+                  >
+                    核心源码
+                  </span>
+                  <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
+                    {activeStage.file}
+                  </span>
+                </div>
+                <code
+                  className="font-mono-num block overflow-x-auto px-3.5 py-2.5 text-xs"
+                  style={{
+                    backgroundColor: 'var(--color-bg-nested)',
+                    borderRadius: 'var(--radius-strip)',
+                    color: 'var(--color-text-primary)',
+                  }}
+                >
+                  {activeStage.codeSnippet}
+                </code>
+              </div>
             </div>
 
-            <div className="mt-auto pt-5">
+            <div className="mt-4 shrink-0 pt-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
                   点击左侧任意节点或按 ← → 浏览
@@ -1003,7 +485,7 @@ export function DeepSeekVerticalLoop() {
                   <button
                     type="button"
                     onClick={() => handleStepDelta(-1)}
-                    disabled={step === MAX_STEP ? activeStage.order <= 1 : step <= 1}
+                    disabled={playStep === null ? activeStage.order <= 1 : playStep <= 1}
                     aria-label="上一步"
                     className="flex h-8 w-8 items-center justify-center rounded-full transition-opacity hover:opacity-80 disabled:opacity-35"
                     style={{
@@ -1016,7 +498,7 @@ export function DeepSeekVerticalLoop() {
                   <button
                     type="button"
                     onClick={() => handleStepDelta(1)}
-                    disabled={step === MAX_STEP ? activeStage.order >= MAX_STEP : step >= MAX_STEP}
+                    disabled={playStep === null ? activeStage.order >= MAX_STEP : playStep >= MAX_STEP}
                     aria-label="下一步"
                     className="flex h-8 w-8 items-center justify-center rounded-full transition-opacity hover:opacity-80 disabled:opacity-35"
                     style={{

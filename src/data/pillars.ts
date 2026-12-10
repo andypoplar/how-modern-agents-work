@@ -84,15 +84,15 @@ export const PILLARS: PillarMeta[] = [
     slug: 'execution-state',
     title: '执行引擎与状态持久化',
     subtitle: 'Execution Engine & State Persistence',
-    question: '主循环如何流转？工具怎么抢跑或平账？一字不改的日志如何同时服务模型与人类？',
+    question: '主循环如何流转？工具如何并发或异常补齐？只追加不改的事件日志如何同时服务模型与前端？',
     mechanismName: '双引擎过程解剖台',
     narrativeMode: 'walkthrough',
     supportedVariants: ['all', 'claude-code', 'deepseek-harness'],
     status: 'live',
     highlights: [
-      'CC：QueryEngine + query() 双层拉式生成器、StreamingToolExecutor 流式抢跑、错误扣留',
+      'CC：QueryEngine + query() 双层异步生成器、StreamingToolExecutor 流式并发、错误扣留',
       'DSH：三态机 (idle/maintenance/running) + 事件溯源 Inbox 双队列 + wakeRequested 锁存',
-      'DSH：Append-only 流水账 + Surface 一账读两面 + 投影管家 Object.is 节流',
+      'DSH：Append-only 日志 + Surface 双视图 + 投影缓存 Object.is 节流',
     ],
   },
   {

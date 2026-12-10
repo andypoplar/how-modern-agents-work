@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
+import { ClaudeCodeDiagramSvg } from './ClaudeCodeDiagramSvg';
+import { DeepSeekDiagramSvg } from './DeepSeekDiagramSvg';
+import { DiagramLegend } from './DiagramLegend';
+import { GlossaryText } from '@/components/glossary/GlossaryText';
 
 interface DiffAxis {
   id: string;
   label: string;
-  ccHighlight: number;
-  dshHighlight: number;
+  ccHighlightIds: string[];
+  dshHighlightIds: string[];
   ccTakeaway: string;
   dshTakeaway: string;
   whenToChoose: string;
@@ -15,71 +19,77 @@ const DIFF_AXES: DiffAxis[] = [
   {
     id: 'control',
     label: '控制流范式',
-    ccHighlight: 1,
-    dshHighlight: 1,
-    ccTakeaway: '拉式双层 async function*：外层 QueryEngine 消费内层 query()，天然带背压、7 个继续点直接线性 continue。',
-    dshTakeaway: '推式三态机 + 事件溯源双队列 Inbox：idle / maintenance / running 配合 wakeRequested 便签彻底堵死并发撞车。',
-    whenToChoose: '单形态 CLI 追求线性清晰选拉式生成器；多端平台并发输入与维护任务选三态机 + 队列。',
+    ccHighlightIds: ['preprocess', 'recovery-stop', 'tool-finalize'],
+    dshHighlightIds: ['registry', 'agent-loop', 'inbox-phase', 'turn-end'],
+    ccTakeaway:
+      '双层 async function* 生成器 + while (true) 显式状态机：外层 QueryEngine 通过 for await 按需消费内层 query() yield 出的事件流，消费期间实时校验 USD 预算与 maxTurns；7 处继续点（6 + 1）通过整体替换 State + continue 线性表达。',
+    dshTakeaway:
+      'Cordis 微内核三层（AgentRegistry / AgentLoop / ReactLoopAgent）+ 三态机（idle / maintenance / running）与事件溯源双队列 Inbox，通过 wakeRequested 锁存消除维护期和取消收尾期的并发竞态。',
+    whenToChoose:
+      '单一形态 CLI 追求线性可读与低抽象开销选双层异步生成器；多端平台面对并发输入、维护任务与多路插件订阅选三态机 + 事件溯源队列。',
   },
   {
     id: 'tools',
     label: '工具执行时机',
-    ccHighlight: 3,
-    dshHighlight: 4,
-    ccTakeaway: 'StreamingToolExecutor 流式抢跑：模型还在吐字，已闭合的只读工具就提前并行开跑，隐藏 1~2s 延迟。',
-    dshTakeaway: '强顺序先落盘 assistant/message 拿到 seq，再交给 ctx.tools.execute() 批量并发，保 100% 确定日志边界。',
-    whenToChoose: '极致响应速度选流式抢跑；需要严格审计重放与无密钥快照测试选落盘后再执行。',
+    ccHighlightIds: ['stream', 'streaming-tools', 'tool-finalize'],
+    dshHighlightIds: ['stream-commit', 'tools-recovery'],
+    ccTakeaway:
+      'StreamingToolExecutor 与模型流式生成时间重叠：每解析完单个只读 tool_use 块即并发派发执行，写文件与 Bash 独占排队，流式结束后再汇入工具收尾阶段收割剩余结果。',
+    dshTakeaway:
+      '严格先落盘再执行：先调用 live.settle() 将完整 assistant/message 写入 Session Log 获取永久 seq，再交给 ctx.tools.execute() 配合固定工具快照按屏障并发执行，换取 100% 确定日志边界与无密钥快照回放能力。',
+    whenToChoose:
+      '优先缩短端到端响应延迟选流式重叠执行；需要严格审计重放与无 API Key 快照确定性测试选先落盘再执行。',
   },
   {
     id: 'state',
     label: '落盘与压缩真源',
-    ccHighlight: 2,
-    dshHighlight: 3,
-    ccTakeaway: '内存 mutableMessages + 磁盘 JSONL transcript，请求前过 4~5 级防御性压缩流水线与读时折叠。',
-    dshTakeaway: 'Append-only 流水账旧行一字不删，靠 Surface 表层序号数组实现「模型看摘要、人类看完整原文」。',
-    whenToChoose: '单机轻终端选内存主驱；需要多端同步、历史不丢原文与秒开 200+ 会话选事件溯源 + 投影缓存。',
+    ccHighlightIds: ['compact'],
+    dshHighlightIds: ['surface-request'],
+    ccTakeaway:
+      '内存 mutableMessages 主驱 + JSONL transcript 持久化；每轮调模型前依次经过 5 级压缩流水线（Tool Result 预算裁剪 → Snip → Microcompact → Context Collapse → Autocompact），并辅以 blocking_limit 与预测性压缩。',
+    dshTakeaway:
+      'Append-only .jsonl.zstd 唯一真源，旧记录永不删改；每次请求由 session.deriveMessages() 按 Surface 投影视图现场派生并用 WeakSet 增量冻结，实现模型读取压缩视图、前端展示完整保留原始历史。',
+    whenToChoose:
+      '单机终端会话选内存主驱配合请求前梯度压缩；需要多端一致、历史原文零丢失与跨会话投影缓存选事件溯源 + Surface 投影视图。',
   },
   {
     id: 'recovery',
-    label: '异常与中断抢救',
-    ccHighlight: 4,
-    dshHighlight: 4,
-    ccTakeaway: '错误扣留（Withholding）静默升级 64K / 续写 3 次，前端零感知；Bash 失败用 siblingAbortController 级联取消。',
-    dshTakeaway: '吐字中断用 interruptedBlocks 删残缺工具调用；工具中断靠 ToolCallRecovery 自动补齐孤儿 tool/result 平账。',
-    whenToChoose: '两者都守住了“绝不给模型留下孤儿 tool_call 报 400”这条铁律，只是收口时机不同。',
+    label: '异常与中断恢复',
+    ccHighlightIds: ['stream', 'recovery-stop'],
+    dshHighlightIds: ['stream-commit', 'tools-recovery'],
+    ccTakeaway:
+      '流式阶段对 413 与 max_output_tokens 执行错误扣留（Withholding），无工具分支内依次尝试 6 个内部继续点（collapse 排水 / reactiveCompact / 升级 64K / 续写 3 次 / Stop Hook / Token Budget）；降级重试发 tombstone 并 discard 旧执行器。',
+    dshTakeaway:
+      '流式中断由 interruptedBlocks() 丢弃未派发 tool-call、仅留非空文本标记 interrupted: true；工具期失败由 ToolCallRecovery 自动补写缺失 tool/result；请求报错落盘 assistant/attempt 后交 agent/request-error 中间件原地重试。',
+    whenToChoose:
+      '两者都严守「绝不向模型提交缺失 tool_result 的孤儿 tool_call」这一协议底线，只是把恢复策略分别放在内置循环分支与独立事件中间件中。',
   },
   {
     id: 'extend',
     label: '主循环可扩展性',
-    ccHighlight: 4,
-    dshHighlight: 5,
-    ccTakeaway: '1,729 行 query.ts 内置 7 个 Continue Sites，配合构建期 feature() 树摇裁剪内部能力。',
-    dshTakeaway: '727 行极简核心，重试/压缩/守门全挂三域事件洋葱门（Data decides），甚至主循环插件可整块热替换。',
-    whenToChoose: '团队自用单一产品可内置换直觉；平台级底座面向多业务定制必须走微内核插件化。',
+    ccHighlightIds: ['recovery-stop', 'tool-finalize'],
+    dshHighlightIds: ['agent-loop', 'prestep', 'turn-stopping'],
+    ccTakeaway:
+      'query.ts（2,057 行）内置完整恢复与附件注入流程，通过编译期 feature() 条件加载实现外部构建的 tree-shaking 裁剪，适合单一产品团队集中演进。',
+    dshTakeaway:
+      'ReactLoopAgent（727 行）保持核心精简，事前拦截与压缩（agent/pre-step）、错误重试（agent/request-error）与结束前续跑（agent/turn-stopping，Data decides）全通过三域事件中间件扩展，主循环服务 AgentLoop 本身可整块替换。',
+    whenToChoose:
+      '单一产品深度打磨可将核心策略内聚在主循环；平台级底座需要面向多业务与第三方插件扩展时应采用微内核 + 中间件事件架构。',
   },
 ];
 
-const CC_LAYERS = [
-  '用户输入',
-  'QueryEngine 会话外壳',
-  '防御性压缩流水线',
-  '流式调模型 ⇄ 抢跑工具',
-  '7 继续点与错误扣留',
-  '预算结算与输出',
-];
-
-const DSH_LAYERS = [
-  '入口门面 AgentRegistry',
-  'Inbox 双队列与三态机',
-  'preStep 快照与洋葱门',
-  '落盘日志与 Surface 视图',
-  '流式先拿 seq → 工具平账',
-  '守门判定与 turn/end',
-];
+const ALWAYS_VISIBLE = () => true;
 
 export function DualComparisonView() {
   const [activeAxisId, setActiveAxisId] = useState<string>(DIFF_AXES[0].id);
   const axis = DIFF_AXES.find((a) => a.id === activeAxisId) ?? DIFF_AXES[0];
+
+  const handleSelectByNode = (side: 'cc' | 'dsh', id: string) => {
+    const matched = DIFF_AXES.find((item) =>
+      side === 'cc' ? item.ccHighlightIds.includes(id) : item.dshHighlightIds.includes(id),
+    );
+    if (matched) setActiveAxisId(matched.id);
+  };
 
   return (
     <div className="w-full space-y-5">
@@ -104,11 +114,11 @@ export function DualComparisonView() {
         })}
       </div>
 
-      {/* Side-by-Side Vertical Spines */}
+      {/* Side-by-Side Architecture Diagrams with Fixed Desktop Height */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {/* Claude Code Spine */}
-        <div className="surface-outer flex flex-col p-6">
-          <div className="mb-4 flex items-center justify-between">
+        {/* Claude Code Diagram Card */}
+        <div className="surface-outer flex flex-col p-5 md:p-6">
+          <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
             <span
               className="font-mono-num rounded-full px-3 py-1 text-xs font-semibold"
               style={{
@@ -116,52 +126,41 @@ export function DualComparisonView() {
                 color: 'var(--color-brand-claude)',
               }}
             >
-              Claude Code · 纵向主干
+              Claude Code
             </span>
             <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-              双层拉式生成器
+              双层 async function* + 状态机
             </span>
           </div>
 
-          <div className="space-y-2">
-            {CC_LAYERS.map((label, idx) => {
-              const lit = idx === axis.ccHighlight;
-              return (
-                <div
-                  key={label}
-                  className="flex items-center justify-between px-4 py-3 text-xs font-semibold transition-colors"
-                  style={{
-                    borderRadius: 'var(--radius-card-inner)',
-                    backgroundColor: lit ? 'var(--color-brand-claude-soft)' : 'var(--color-bg-nested)',
-                    color: lit ? 'var(--color-brand-claude)' : 'var(--color-text-primary)',
-                  }}
-                >
-                  <span>{label}</span>
-                  <span
-                    className="font-mono-num text-[11px]"
-                    style={{ color: lit ? 'var(--color-brand-claude)' : 'var(--color-text-muted)' }}
-                  >
-                    0{idx + 1}
-                  </span>
-                </div>
-              );
-            })}
+          <div className="relative flex items-center justify-center lg:h-[520px]">
+            <ClaudeCodeDiagramSvg
+              isVisible={ALWAYS_VISIBLE}
+              isCurrent={(_order, id) => axis.ccHighlightIds.includes(id)}
+              onSelectNode={(_order, id) => handleSelectByNode('cc', id)}
+              className="h-auto w-full max-w-[540px] select-none lg:h-full lg:w-auto lg:max-w-full"
+            />
+            <DiagramLegend
+              accentColor="var(--color-brand-claude)"
+              dashedLabel="正常循环 / 并行"
+              className="hidden sm:flex sm:absolute sm:bottom-1 sm:right-1"
+            />
           </div>
 
           <motion.p
             key={`cc-${axis.id}`}
             initial={{ opacity: 0.4, y: 3 }}
             animate={{ opacity: 1, y: 0 }}
-            className="surface-inner mt-4 p-4 text-xs leading-relaxed"
+            className="surface-inner mt-4 p-4 text-xs leading-relaxed lg:min-h-[104px]"
             style={{ color: 'var(--color-text-secondary)' }}
           >
-            {axis.ccTakeaway}
+            <GlossaryText text={axis.ccTakeaway} />
           </motion.p>
         </div>
 
-        {/* DeepSeek Harness Spine */}
-        <div className="surface-outer flex flex-col p-6">
-          <div className="mb-4 flex items-center justify-between">
+        {/* DeepSeek Harness Diagram Card */}
+        <div className="surface-outer flex flex-col p-5 md:p-6">
+          <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
             <span
               className="font-mono-num rounded-full px-3 py-1 text-xs font-semibold"
               style={{
@@ -169,46 +168,35 @@ export function DualComparisonView() {
                 color: 'var(--color-brand-deepseek)',
               }}
             >
-              DeepSeek Harness · 纵向主干
+              DeepSeek Harness
             </span>
             <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-              事件溯源 + 三域事件
+              三层微内核 + Event Sourcing
             </span>
           </div>
 
-          <div className="space-y-2">
-            {DSH_LAYERS.map((label, idx) => {
-              const lit = idx === axis.dshHighlight;
-              return (
-                <div
-                  key={label}
-                  className="flex items-center justify-between px-4 py-3 text-xs font-semibold transition-colors"
-                  style={{
-                    borderRadius: 'var(--radius-card-inner)',
-                    backgroundColor: lit ? 'var(--color-brand-deepseek-soft)' : 'var(--color-bg-nested)',
-                    color: lit ? 'var(--color-brand-deepseek)' : 'var(--color-text-primary)',
-                  }}
-                >
-                  <span>{label}</span>
-                  <span
-                    className="font-mono-num text-[11px]"
-                    style={{ color: lit ? 'var(--color-brand-deepseek)' : 'var(--color-text-muted)' }}
-                  >
-                    0{idx + 1}
-                  </span>
-                </div>
-              );
-            })}
+          <div className="relative flex items-center justify-center lg:h-[520px]">
+            <DeepSeekDiagramSvg
+              isVisible={ALWAYS_VISIBLE}
+              isCurrent={(_order, id) => axis.dshHighlightIds.includes(id)}
+              onSelectNode={(_order, id) => handleSelectByNode('dsh', id)}
+              className="h-auto w-full max-w-[560px] select-none lg:h-full lg:w-auto lg:max-w-full"
+            />
+            <DiagramLegend
+              accentColor="var(--color-brand-deepseek)"
+              dashedLabel="正常循环"
+              className="hidden sm:flex sm:absolute sm:bottom-1 sm:right-1"
+            />
           </div>
 
           <motion.p
             key={`dsh-${axis.id}`}
             initial={{ opacity: 0.4, y: 3 }}
             animate={{ opacity: 1, y: 0 }}
-            className="surface-inner mt-4 p-4 text-xs leading-relaxed"
+            className="surface-inner mt-4 p-4 text-xs leading-relaxed lg:min-h-[104px]"
             style={{ color: 'var(--color-text-secondary)' }}
           >
-            {axis.dshTakeaway}
+            <GlossaryText text={axis.dshTakeaway} />
           </motion.p>
         </div>
       </div>
@@ -222,7 +210,7 @@ export function DualComparisonView() {
         style={{ color: 'var(--color-text-secondary)' }}
       >
         <strong style={{ color: 'var(--color-text-primary)' }}>选型判断：</strong>
-        {axis.whenToChoose}
+        <GlossaryText text={axis.whenToChoose} />
       </motion.div>
     </div>
   );

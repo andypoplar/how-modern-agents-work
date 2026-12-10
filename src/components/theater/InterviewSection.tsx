@@ -1,5 +1,6 @@
 import { ChevronDown, MessageSquareQuote, Scale, Sparkles } from 'lucide-react';
 import type { InterviewBrief, PillarMeta } from '@/types/theater';
+import { GlossaryText } from '@/components/glossary/GlossaryText';
 
 interface InterviewSectionProps {
   meta: PillarMeta;
@@ -24,7 +25,7 @@ export function InterviewSection({ meta, brief }: InterviewSectionProps) {
             <span style={{ color: 'var(--color-text-secondary)' }}>30 秒白板口述提纲</span>
           </div>
           <p className="text-sm leading-relaxed" style={{ color: 'var(--color-text-primary)' }}>
-            {brief.elevatorPitch}
+            <GlossaryText text={brief.elevatorPitch} />
           </p>
         </div>
 
@@ -38,29 +39,31 @@ export function InterviewSection({ meta, brief }: InterviewSectionProps) {
             {brief.tradeoffs.map((item, idx) => (
               <details
                 key={idx}
-                className="group"
+                className="group overflow-hidden"
                 style={{
                   backgroundColor: 'var(--color-bg-surface)',
                   borderRadius: 'var(--radius-card-inner)',
                 }}
               >
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-semibold select-none [&::-webkit-details-marker]:hidden">
-                  <span>{item.question}</span>
+                  <span className="min-w-0 break-words">{item.question}</span>
                   <ChevronDown
                     size={16}
                     className="shrink-0 transition-transform duration-200 group-open:rotate-180"
                     style={{ color: 'var(--color-text-muted)' }}
                   />
                 </summary>
-                <div
-                  className="mx-3 mb-3 px-4 py-3.5 text-xs leading-relaxed md:text-sm"
-                  style={{
-                    backgroundColor: 'var(--color-bg-nested)',
-                    borderRadius: 'var(--radius-strip)',
-                    color: 'var(--color-text-secondary)',
-                  }}
-                >
-                  {item.answer}
+                <div className="px-3 pb-3">
+                  <div
+                    className="break-words px-4 py-3.5 text-xs leading-relaxed md:text-sm"
+                    style={{
+                      backgroundColor: 'var(--color-bg-nested)',
+                      borderRadius: 'var(--radius-strip)',
+                      color: 'var(--color-text-secondary)',
+                    }}
+                  >
+                    <GlossaryText text={item.answer} />
+                  </div>
                 </div>
               </details>
             ))}
@@ -95,12 +98,12 @@ export function InterviewSection({ meta, brief }: InterviewSectionProps) {
                       key={idx}
                       style={{ borderTop: '1px solid var(--color-border-subtle)' }}
                     >
-                      <td className="px-4 py-3.5 font-medium">{row.dimension}</td>
-                      <td className="px-4 py-3.5 leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-                        {row.claudeCode}
+                      <td className="px-4 py-3.5 font-medium whitespace-nowrap">{row.dimension}</td>
+                      <td className="break-words px-4 py-3.5 leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
+                        <GlossaryText text={row.claudeCode} />
                       </td>
-                      <td className="px-4 py-3.5 leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-                        {row.deepseekHarness}
+                      <td className="break-words px-4 py-3.5 leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
+                        <GlossaryText text={row.deepseekHarness} />
                       </td>
                     </tr>
                   ))}

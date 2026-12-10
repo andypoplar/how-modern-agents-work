@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from 'lucide-react';
+import { ClaudeCodeDiagramSvg } from './ClaudeCodeDiagramSvg';
+import { DiagramLegend } from './DiagramLegend';
+import { GlossaryText } from '@/components/glossary/GlossaryText';
 
 interface GrowthStage {
   id: string;
@@ -18,94 +21,110 @@ const STAGES: GrowthStage[] = [
     id: 'input',
     order: 1,
     label: '01 · 用户输入',
-    title: '消息进入：「帮我修 auth.ts 的登录 Bug」',
+    title: '提交一条任务进入 QueryEngine',
     file: 'CLI / SDK Entry',
-    summary: '用户发出一条自然语言任务，请求进入外层会话管理外壳 QueryEngine。',
+    summary: '用户输入文本或附件后，调用 QueryEngine.submitMessage() 开启一次完整的交互生命周期。',
     keyPoints: [
-      '支持普通提问、斜杠命令（/compact、/clear）与图片/文件附件',
-      '本地命令直接提前返回，不浪费一次模型 API 调用',
+      '支持普通对话请求、斜杠命令（/clear、/compact 等）与图片/文件附件',
+      '每个会话维护独立 QueryEngine 实例，跨多轮用户输入持久化 mutableMessages 与用量',
     ],
-    codeSnippet: 'queryEngine.submitMessage("帮我修 auth.ts 的登录 Bug")',
+    codeSnippet: 'for await (const msg of engine.submitMessage(prompt)) { ... }',
   },
   {
-    id: 'engine',
+    id: 'preprocess',
     order: 2,
-    label: '02 · QueryEngine 会话外壳',
-    title: '外层接管：会话状态、文件去重缓存与成本守卫',
-    file: 'src/QueryEngine.ts (1,295 行)',
-    summary: 'QueryEngine 负责整个对话生命周期，把“会话管理”和“单次推理循环”清晰隔离开。',
+    label: '02 · 输入预处理',
+    title: '解析命令与附件；本地命令直接短路返回',
+    file: 'src/QueryEngine.ts:408-567',
+    summary: '在进入 query() 之前，QueryEngine 先执行 processUserInput() 解析斜杠命令、落盘消息并处理首次遗留权限。',
     keyPoints: [
-      'mutableMessages：持久化对话历史，同步写入磁盘 transcript',
-      'readFileCache：未改动的文件返回 file_unchanged 存根，省下重复 Token',
-      'orphanedPermission：重放上次崩溃遗留的权限授权，仅首次触发',
+      '本地命令短路（!shouldQuery）：如 /clear 只需修改本地状态，直接 yield 结果并提前返回，不调用模型',
+      '孤儿权限恢复（orphanedPermission）：仅会话首次触发一次，补齐上次崩溃前未落盘的授权记录',
+      '普通对话请求完成持久化后，通过 for await 消费内层 query() 异步生成器',
     ],
-    codeSnippet: 'for await (const msg of query(params)) // 拉式背压消费内层循环',
+    codeSnippet: 'const { shouldQuery } = await processUserInput(...); if (!shouldQuery) return',
   },
   {
     id: 'compact',
     order: 3,
-    label: '03 · 防御性压缩流水线',
-    title: '钻入 query() 主循环：先压瘦上下文再调模型',
-    file: 'src/query.ts (1,729 行)',
-    summary: '每次循环迭代调模型之前，消息列表先过一道防御性压缩漏斗，防止巨型工具输出把窗口撑爆。',
+    label: '03 · 压缩上下文',
+    title: '每轮调模型前按梯度压缩，并做硬上限与预测性检查',
+    file: 'src/query.ts:567-888',
+    summary: '进入 query() 循环顶部后，每次发起模型请求前先过防御性压缩流水线，再做阻塞上限与增长预测检查，避免大体积工具输出撑爆窗口。',
     keyPoints: [
-      '依次执行：Tool Result Budget → History Snip → Microcompact → Context Collapse → Autocompact',
-      '压缩连续失败 3 次触发熔断器，自动降级为 no-op 防止烧光 API 预算',
+      '按代价递增依次检查：Tool Result 预算裁剪 → History Snip → Microcompact → Context Collapse → Autocompact（自动压缩连续失败 3 次触发熔断降级为 no-op）',
+      '压缩后若仍触及模型硬上限，直接 return blocking_limit 阻止发请求；若预估本轮新增 Token 会超窗，还会提前触发一次预测性压缩（Predictive Autocompact）',
     ],
-    codeSnippet: 'msgs = await applyToolResultBudget → microcompact → collapse',
+    codeSnippet: 'applyToolResultBudget → snip → microcompact → collapse → autoCompact → blockingLimit / predictiveCompact',
   },
   {
     id: 'stream',
     order: 4,
-    label: '04 · 流式调模型',
-    title: '边拉取 Token 流，边后台并行预取记忆',
-    file: 'src/query.ts · async function*',
-    summary: 'query() 是异步生成器，边收流边向上层 yield stream_event，天然自带背压控制。',
+    label: '04 · 流式调用模型',
+    title: '接收流式响应，同时拦截可恢复错误并防止脏状态',
+    file: 'src/query.ts:454, 899-1339',
+    summary: '调用 callModel() 边接收流式事件边向上层 yield，同时在流式阶段处理记忆预取、可恢复错误扣留、降级回滚与中断兜底。',
     keyPoints: [
-      '系统提示词静态前缀锁定，Git 状态等动态上下文后置，死守 Prompt Cache',
-      'using pendingMemoryPrefetch：借助 TS 显式资源管理，任意退出路径自动清理',
+      '静态系统提示词固定在前、动态系统上下文后置以保缓存命中；循环入口用 using 启动后台记忆预取，任意退出路径自动清理资源',
+      '遇到 413 超窗或 max_output_tokens 时先在内部扣留（Withholding），不提前暴露给调用方，留到流式结束后走恢复分支',
+      '降级模型重试（fallback）时先发 tombstone 作废残缺消息并 discard() 重建工具执行器；若流式期间被用户中断，进入分支前即先补齐缺失 tool_result',
     ],
-    codeSnippet: 'using prefetch = startRelevantMemoryPrefetch(); callModel()',
+    codeSnippet: 'using prefetch = startRelevantMemoryPrefetch(...); for await (msg of callModel())',
   },
   {
-    id: 'tools',
+    id: 'streaming-tools',
     order: 5,
-    label: '05 · StreamingToolExecutor',
-    title: '模型还没吐完字，只读工具已经并行抢跑',
+    label: '05 · 流式工具执行',
+    title: '与流式调用模型时间重叠：解析完单个 tool_use 块即并发派发',
     file: 'src/services/tools/StreamingToolExecutor.ts',
-    summary: '只要流里闭合了一个完整 tool_use JSON 块就立刻分发执行，利用 5~30s 的 API 流式窗口隐藏工具延迟。',
+    summary: '该阶段嵌在 04 流式调用模型期间并发运行——模型仍在生成后续内容时，每解析完一个完整 tool_use 块就交给 StreamingToolExecutor 调度；若关闭流式执行，则跳过本步并在流式结束后由 07 步的 runTools() 统一执行。',
     keyPoints: [
-      'read_file / grep 标记 isConcurrencySafe=true → 立即并发抢跑',
-      'write_file / Bash 标记非并发安全 → 独占排队；Bash 出错会级联取消兄弟工具',
-      'API 吐字结束时，大部分只读工具结果已就绪，直接收割注入下一轮',
+      '只读工具（read_file、grep 等标记 isConcurrencySafe）立即并发启动，流式期间即可通过 getCompletedResults() 收割结果',
+      '写文件与 Bash 工具串行独占排队；若某条 Bash 命令失败，通过 siblingAbortController 取消同批并行兄弟命令',
+      '文件读取配合 readFileCache 校验 mtime，未改动文件直接返回 file_unchanged 避免重复传入全文',
     ],
-    codeSnippet: 'addTool(block) → isConcurrencySafe ? parallel() : exclusive()',
+    codeSnippet: 'streamingToolExecutor.addTool(toolBlock, assistantMessage)',
   },
   {
-    id: 'loopback',
+    id: 'recovery-stop',
     order: 6,
-    label: '06 · 继续 / 恢复判定与回流',
-    title: '带着工具结果回流进下一轮，异常静默扣留自救',
-    file: 'src/query.ts · 7 Continue Sites',
-    summary: '底部统一判定继续循环还是终止：有工具结果就整体赋值 State 回到顶部开启下一轮；遇可恢复错误则扣留静默自救。',
+    label: '06 · 恢复与停止检查（无工具分支）',
+    title: '无工具调用时依次检查 6 个内部继续点，均未触发才正常结束',
+    file: 'src/query.ts:1349-1648',
+    summary: '模型未调用工具或触发被扣留的 API 错误时进入 !needsFollowUp 分支，涵盖 7 个继续点（Continue Sites）中的 6 个；命中任一项即沿「↺ 内部重试」回到循环顶部。',
     keyPoints: [
-      '7 个精确 Continue Sites：next_turn、collapse_drain、reactive_compact、64K 升级等',
-      '错误扣留（Withholding）：max_output_tokens 不立刻抛给前端，先升 64K 或续写 3 次，成功则用户零感知',
+      '413 上下文超限两阶段恢复：① collapse_drain_retry（提交暂存折叠释放 Token）；不足再走 ② reactive_compact_retry（全量摘要压缩后重试）',
+      '输出触顶恢复：③ max_output_tokens_escalate（提升上限到 64K 重试）；不可用时走 ④ max_output_tokens_recovery（注入续写提示，最多 3 次）',
+      '停止前门禁：⑤ stop_hook_blocking（Stop Hook 阻断退出）；⑥ token_budget_continuation（Token 预算未用完续写）；6 项均未触发时 return completed',
     ],
-    codeSnippet: "state = { ...state, messages: nextMsgs, transition: 'next_turn' }; continue",
+    codeSnippet: 'transition: collapse_drain_retry | reactive_compact_retry | max_output_tokens_* | stop_hook_blocking | token_budget_continuation',
   },
   {
-    id: 'output',
+    id: 'tool-finalize',
     order: 7,
-    label: '07 · 预算结算与最终输出',
-    title: '纯文本修复结果穿出 QueryEngine，本轮闭环结束',
-    file: 'src/QueryEngine.ts · 阶段 7~8',
-    summary: '模型不再调用工具且无 Stop Hook 拦阻时跳出内层循环，外层完成 Token / USD 成本结算并输出终态。',
+    label: '07 · 工具收尾与注入附件（有工具分支）',
+    title: '等剩余工具执行完毕，注入预取记忆/技能并检查轮次上限',
+    file: 'src/query.ts:1669-2055',
+    summary: '模型调用了工具时进入 needsFollowUp 分支：完成全部剩余工具收割，注入各类动态附件并刷新工具列表，构成 7 个继续点中的第 7 个（next_turn）。',
     keyPoints: [
-      'accumulateUsage() 追踪 input / output / cache_read / cache_creation Token',
-      '校验 getTotalCost() < maxBudgetUsd，附带 turns、stop_reason 与 permission_denials 返回',
+      '收尾全部工具：通过 getRemainingResults()（或降级 runTools()）等待排队的写文件与 Bash 工具结束；若中途中断则合成缺失 tool_result',
+      '注入动态附件：消费已就绪的后台记忆预取、技能发现、工具发现与文件变更附件，并调用 refreshTools() 同步新连入的 MCP 工具',
+      '检查 maxTurns 轮次上限：超限返回 max_turns；否则整体替换 State，以第 7 个继续点 ⑦ next_turn 沿「↺ 进入下一轮」回到循环顶部',
     ],
-    codeSnippet: 'yield { type: "result", text, usage, costUsd, turns }',
+    codeSnippet: 'getRemainingResults() → injectAttachments & refreshTools() → state = { ..., transition: { reason: "next_turn" } }',
+  },
+  {
+    id: 'budget-return',
+    order: 8,
+    label: '08 · 终态校验与结果提取',
+    title: '流式消费期间实时校验预算与轮次，退出后完成终态提取',
+    file: 'src/QueryEngine.ts:886-1215',
+    summary: 'QueryEngine 在消费 query() 过程中实时校验费用、轮次与结构化输出上限；循环正常退出后完成落盘刷新、终态校验与结果提取。',
+    keyPoints: [
+      '消费期间实时限额（for await 内）：每收到一条消息即校验 getTotalCost() >= maxBudgetUsd、结构化输出重试上限（最多 5 次）以及 max_turns_reached 信号，任一触线立即 yield 错误并 return 终止生成器',
+      '循环退出后终态提取（for await 外）：执行 flushSessionStorage() 落盘，调用 isResultSuccessful() 校验最后一条有效消息，汇总文本、总轮次、USD 费用与权限拒绝记录返回给调用方',
+    ],
+    codeSnippet: '/* in loop */ if (getTotalCost() >= maxBudgetUsd) return; /* after loop */ isResultSuccessful() → yield result',
   },
 ];
 
@@ -115,74 +134,82 @@ const EASE_SOFT = [0.22, 1, 0.36, 1] as const;
 const OVERVIEW = {
   badge: '架构总览',
   file: 'QueryEngine.ts + query.ts',
-  title: '双层拉式异步生成器架构',
+  paradigmTags: ['双层 async function*', 'yield 事件管道', 'while (true) 显式状态机'],
+  title: '双层异步生成器 + 显式 while 循环状态机',
   summary:
-    'Claude Code 将执行引擎清晰拆为两层：外层 QueryEngine 掌管会话生命周期与成本预算，内层 async function* query() 专注单轮推理循环，靠拉式流天然实现背压与线性控制。',
+    'Claude Code 没有使用 Graph 编排框架或事件总线，而是用原生 TypeScript 两层 async function* 嵌套实现：外层 QueryEngine.submitMessage() 通过 for await 消费内层 query() yield 出的事件流；内层用单循环 while (true) 配合整体替换 State 驱动多轮推理。',
   pillars: [
     {
-      name: '双层职责分离',
-      desc: '外层管持久化消息、文件去重缓存与 USD 预算；内层只管压缩、调模型、跑工具与失败恢复。',
+      name: '双层 async function* 与 yield 按需流转',
+      desc: '外层 submitMessage() 负责会话生命周期（本地命令短路、流式消费期实时 USD 预算校验、终态提取），内层 query() 负责单次推理循环。外层 for await 未请求下一条前，内层自动暂停在 yield 处，无需额外消息队列与背压调度；外层一旦 return，内层生成器也会随之终止。',
     },
     {
-      name: '流式工具抢跑',
-      desc: '模型还在吐字，StreamingToolExecutor 就已并行提前开跑只读工具，把等待延迟压进流式窗口。',
+      name: '显式 while (true) 状态机（6 + 1 继续点）',
+      desc: '用不可变参数 params 与可变 state 严格分层；7 处继续点（无工具分支 6 处内部恢复与停止检查 + 有工具分支 next_turn）全部通过 state = { ... } 整体替换并 continue 回到顶部，控制流线性可追踪。',
     },
     {
-      name: '无感自愈闭环',
-      desc: '7 个 Continue Sites 配合错误扣留（Withholding），截断与超窗在内部静默重试，前端零感知。',
+      name: '流式工具并发调度与内存主驱持久化',
+      desc: '流式生成期间由 StreamingToolExecutor 边解析 tool_use 块边并发执行只读工具（写文件与 Bash 独占排队），可恢复错误先在内部扣留不暴露；会话状态由内存 mutableMessages 主驱，同步追加 JSONL 文件持久化。',
     },
   ],
-  flowSummary: '用户输入 → QueryEngine → query() 循环（压缩 → 调模型 ⇄ 抢跑工具 → 回流判定）→ 结算输出',
 };
 
 export function ClaudeCodeVerticalLoop() {
-  const [step, setStep] = useState<number>(MAX_STEP);
+  // null = full architecture overview (never stale even if stage count changes)
+  const [playStep, setPlayStep] = useState<number | null>(null);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
-  // null = default overview mode before clicking any node or pressing Play
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const isFullOverview = step === MAX_STEP && !isPlaying;
+  const isFullOverview = playStep === null && !isPlaying;
 
   useEffect(() => {
     if (!isPlaying) return;
-    if (step >= MAX_STEP) {
+    const current = playStep ?? MAX_STEP;
+    if (current >= MAX_STEP) {
       setIsPlaying(false);
       return;
     }
     const timer = window.setTimeout(() => {
-      setStep((prev) => {
-        const next = Math.min(MAX_STEP, prev + 1);
-        setSelectedId(STAGES[next - 1].id);
-        return next;
-      });
+      const next = Math.min(MAX_STEP, current + 1);
+      setPlayStep(next);
+      setSelectedId(STAGES[next - 1].id);
     }, 1850);
     return () => window.clearTimeout(timer);
-  }, [isPlaying, step]);
+  }, [isPlaying, playStep]);
 
   const handlePlayToggle = useCallback(() => {
     if (isPlaying) {
       setIsPlaying(false);
       return;
     }
-    if (step >= MAX_STEP) {
-      setStep(1);
+    if (playStep === null || playStep >= MAX_STEP) {
+      setPlayStep(1);
       setSelectedId(STAGES[0].id);
       setIsPlaying(true);
     } else {
       setIsPlaying(true);
     }
-  }, [isPlaying, step]);
+  }, [isPlaying, playStep]);
 
   const handleReset = useCallback(() => {
     setIsPlaying(false);
-    setStep(MAX_STEP);
+    setPlayStep(null);
     setSelectedId(null);
   }, []);
+
+  const handleSelectNode = useCallback(
+    (order: number, id: string) => {
+      if (playStep !== null && playStep < order) return;
+      setIsPlaying(false);
+      setSelectedId(id);
+    },
+    [playStep],
+  );
 
   const handleStepDelta = useCallback(
     (delta: number) => {
       setIsPlaying(false);
-      if (step === MAX_STEP) {
+      if (playStep === null) {
         if (selectedId === null) {
           setSelectedId(delta > 0 ? STAGES[0].id : STAGES[STAGES.length - 1].id);
           return;
@@ -192,13 +219,11 @@ export function ClaudeCodeVerticalLoop() {
         setSelectedId(STAGES[nextIdx].id);
         return;
       }
-      setStep((prev) => {
-        const next = Math.max(1, Math.min(MAX_STEP, prev + delta));
-        setSelectedId(STAGES[next - 1].id);
-        return next;
-      });
+      const next = Math.max(1, Math.min(MAX_STEP, playStep + delta));
+      setPlayStep(next);
+      setSelectedId(STAGES[next - 1].id);
     },
-    [selectedId, step],
+    [selectedId, playStep],
   );
 
   useEffect(() => {
@@ -217,31 +242,20 @@ export function ClaudeCodeVerticalLoop() {
     return () => window.removeEventListener('keydown', onKey);
   }, [handleStepDelta]);
 
-  const isVisible = (order: number) => step >= order;
+  const isVisible = (order: number) => playStep === null || playStep >= order;
   const isCurrent = (order: number, id: string) =>
-    isPlaying ? step === order : selectedId !== null && selectedId === id;
+    isPlaying ? playStep === order : selectedId !== null && selectedId === id;
 
   const activeStage = selectedId ? STAGES.find((s) => s.id === selectedId) ?? null : null;
   const brand = 'var(--color-brand-claude)';
   const brandSoft = 'var(--color-brand-claude-soft)';
 
-  const nodeTransition = (shown: boolean, extraDelay = 0) => ({
-    duration: shown ? 0.75 : 0.4,
-    delay: shown ? extraDelay : 0,
-    ease: EASE_SOFT,
-  });
-
-  const pathTransition = (shown: boolean, duration = 0.7) => ({
-    duration: shown ? duration : 0.35,
-    ease: EASE_SOFT,
-  });
-
   return (
-    <div className="grid w-full grid-cols-1 gap-5 lg:grid-cols-12">
-      {/* LEFT: Minimal Top-to-Bottom Architecture Canvas (Outer 24px Pure Solid Surface) */}
-      <div className="surface-outer relative flex flex-col p-5 md:p-6 lg:col-span-7">
+    <div className="grid w-full grid-cols-1 gap-5 lg:h-[720px] lg:grid-cols-12">
+      {/* LEFT: Exact Source-Aligned Vertical Architecture Canvas */}
+      <div className="surface-outer relative flex min-h-0 flex-col p-5 md:p-6 lg:col-span-7 lg:h-full">
         {/* Top Bar */}
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span
               className="font-mono-num rounded-full px-2.5 py-0.5 text-xs font-semibold"
@@ -251,10 +265,10 @@ export function ClaudeCodeVerticalLoop() {
             </span>
             <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
               {isPlaying
-                ? `演进中 ${step}/${MAX_STEP}`
+                ? `演进中 ${playStep ?? MAX_STEP}/${MAX_STEP}`
                 : isFullOverview
                   ? '完整架构'
-                  : `定格 ${step}/${MAX_STEP}`}
+                  : `定格 ${playStep ?? MAX_STEP}/${MAX_STEP}`}
             </span>
           </div>
 
@@ -266,7 +280,7 @@ export function ClaudeCodeVerticalLoop() {
               style={{ backgroundColor: brand }}
             >
               {isPlaying ? <Pause size={12} /> : <Play size={12} />}
-              <span>{isPlaying ? '暂停' : step >= MAX_STEP ? '播放' : '继续'}</span>
+              <span>{isPlaying ? '暂停' : playStep === null || playStep >= MAX_STEP ? '播放' : '继续'}</span>
             </button>
 
             <button
@@ -285,479 +299,33 @@ export function ClaudeCodeVerticalLoop() {
           </div>
         </div>
 
-        {/* Clean Top-to-Bottom Nested SVG Diagram (All nodes stay mounted for smooth fade-in) */}
-        <div className="flex flex-1 items-center justify-center">
-          <svg
-            viewBox="0 0 600 600"
-            className="h-auto max-h-[68vh] w-full max-w-[580px] select-none"
-            role="img"
-            aria-label="Claude Code 纵向双层主循环架构图"
-          >
-            <defs>
-              <marker
-                id="cc-arrow"
-                viewBox="0 0 10 10"
-                refX="8"
-                refY="5"
-                markerWidth="6"
-                markerHeight="6"
-                orient="auto-start-reverse"
-              >
-                <path d="M 0 1 L 10 5 L 0 9 z" fill={brand} />
-              </marker>
-              <marker
-                id="cc-arrow-green"
-                viewBox="0 0 10 10"
-                refX="8"
-                refY="5"
-                markerWidth="6"
-                markerHeight="6"
-                orient="auto-start-reverse"
-              >
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--color-success)" />
-              </marker>
-            </defs>
-
-            {/* ================= OUTER SHELL: QueryEngine (Step 2) ================= */}
-            <motion.g
-              initial={false}
-              animate={{ opacity: isVisible(2) ? 1 : 0 }}
-              transition={nodeTransition(isVisible(2), 0.1)}
-              onClick={() => isVisible(2) && setSelectedId('engine')}
-              style={{ cursor: isVisible(2) ? 'pointer' : 'default', pointerEvents: isVisible(2) ? 'auto' : 'none' }}
-            >
-              <rect
-                x={28}
-                y={88}
-                width={544}
-                height={422}
-                rx={28}
-                fill="var(--color-bg-nested)"
-                stroke={isCurrent(2, 'engine') ? brand : 'var(--color-border-strong)'}
-                strokeWidth={isCurrent(2, 'engine') ? 1.8 : 1.1}
-                strokeDasharray="6 4"
-                style={{ transition: 'stroke 400ms ease, stroke-width 400ms ease' }}
-              />
-              <text
-                x={46}
-                y={112}
-                fontSize="12"
-                fontWeight={700}
-                fill={isCurrent(2, 'engine') ? brand : 'var(--color-text-secondary)'}
-                style={{ fontFamily: 'var(--font-mono)', transition: 'fill 400ms ease' }}
-              >
-                QueryEngine
-              </text>
-            </motion.g>
-
-            {/* ================= INNER LOOP BOX: query() (Step 3) ================= */}
-            <motion.g
-              initial={false}
-              animate={{ opacity: isVisible(3) ? 1 : 0 }}
-              transition={nodeTransition(isVisible(3), 0.1)}
-              style={{ pointerEvents: 'none' }}
-            >
-              <rect
-                x={52}
-                y={178}
-                width={496}
-                height={308}
-                rx={16}
-                fill="var(--color-bg-surface)"
-                stroke={brand}
-                strokeOpacity={0.38}
-                strokeWidth={1.25}
-              />
-              <text
-                x={70}
-                y={201}
-                fontSize="11.5"
-                fontWeight={700}
-                fill={brand}
-                style={{ fontFamily: 'var(--font-mono)' }}
-              >
-                query() 主循环
-              </text>
-            </motion.g>
-
-            {/* ================= STEP 1: User Input ================= */}
-            <motion.g
-              initial={false}
-              animate={{ opacity: 1, y: 0 }}
-              onClick={() => setSelectedId('input')}
-              style={{ cursor: 'pointer' }}
-            >
-              <rect
-                x={165}
-                y={16}
-                width={210}
-                height={40}
-                rx={20}
-                fill={isCurrent(1, 'input') ? brandSoft : 'var(--color-bg-nested)'}
-                stroke="none"
-                style={{ transition: 'fill 400ms ease' }}
-              />
-              <text
-                x={270}
-                y={41}
-                textAnchor="middle"
-                fontSize="13"
-                fontWeight={700}
-                fill={isCurrent(1, 'input') ? brand : 'var(--color-text-primary)'}
-                style={{ transition: 'fill 400ms ease' }}
-              >
-                用户输入
-              </text>
-            </motion.g>
-
-            {/* Arrow 1 → 2 */}
-            <motion.path
-              d="M 270 56 L 270 120"
-              fill="none"
-              stroke={brand}
-              strokeWidth={1.8}
-              markerEnd="url(#cc-arrow)"
-              initial={false}
-              animate={{
-                pathLength: isVisible(2) ? 1 : 0,
-                opacity: isVisible(2) ? 1 : 0,
-              }}
-              transition={pathTransition(isVisible(2))}
-            />
-
-            {/* ================= STEP 2 NODE: 输入预处理 ================= */}
-            <motion.g
-              initial={false}
-              animate={{ opacity: isVisible(2) ? 1 : 0, y: isVisible(2) ? 0 : -6 }}
-              transition={nodeTransition(isVisible(2), 0.2)}
-              onClick={() => isVisible(2) && setSelectedId('engine')}
-              style={{ cursor: isVisible(2) ? 'pointer' : 'default', pointerEvents: isVisible(2) ? 'auto' : 'none' }}
-            >
-              <rect
-                x={165}
-                y={124}
-                width={210}
-                height={38}
-                rx={16}
-                fill={isCurrent(2, 'engine') ? brandSoft : 'var(--color-bg-surface)'}
-                stroke="none"
-                style={{ transition: 'fill 400ms ease' }}
-              />
-              <text
-                x={270}
-                y={148}
-                textAnchor="middle"
-                fontSize="12.5"
-                fontWeight={600}
-                fill={isCurrent(2, 'engine') ? brand : 'var(--color-text-primary)'}
-                style={{ transition: 'fill 400ms ease' }}
-              >
-                输入预处理与会话接入
-              </text>
-            </motion.g>
-
-            {/* Arrow 2 → 3 */}
-            <motion.path
-              d="M 270 162 L 270 214"
-              fill="none"
-              stroke={brand}
-              strokeWidth={1.8}
-              markerEnd="url(#cc-arrow)"
-              initial={false}
-              animate={{
-                pathLength: isVisible(3) ? 1 : 0,
-                opacity: isVisible(3) ? 1 : 0,
-              }}
-              transition={pathTransition(isVisible(3))}
-            />
-
-            {/* ================= STEP 3 NODE: 压缩流水线 ================= */}
-            <motion.g
-              initial={false}
-              animate={{ opacity: isVisible(3) ? 1 : 0, y: isVisible(3) ? 0 : -6 }}
-              transition={nodeTransition(isVisible(3), 0.22)}
-              onClick={() => isVisible(3) && setSelectedId('compact')}
-              style={{ cursor: isVisible(3) ? 'pointer' : 'default', pointerEvents: isVisible(3) ? 'auto' : 'none' }}
-            >
-              <rect
-                x={145}
-                y={218}
-                width={250}
-                height={42}
-                rx={16}
-                fill={isCurrent(3, 'compact') ? brandSoft : 'var(--color-bg-nested)'}
-                stroke="none"
-                style={{ transition: 'fill 400ms ease' }}
-              />
-              <text
-                x={270}
-                y={244}
-                textAnchor="middle"
-                fontSize="13"
-                fontWeight={700}
-                fill={isCurrent(3, 'compact') ? brand : 'var(--color-text-primary)'}
-                style={{ transition: 'fill 400ms ease' }}
-              >
-                防御性压缩流水线
-              </text>
-            </motion.g>
-
-            {/* Arrow 3 → 4 */}
-            <motion.path
-              d="M 270 260 L 270 302"
-              fill="none"
-              stroke={brand}
-              strokeWidth={1.8}
-              markerEnd="url(#cc-arrow)"
-              initial={false}
-              animate={{
-                pathLength: isVisible(4) ? 1 : 0,
-                opacity: isVisible(4) ? 1 : 0,
-              }}
-              transition={pathTransition(isVisible(4))}
-            />
-
-            {/* ================= STEP 4 NODE: 流式调模型 ================= */}
-            <motion.g
-              initial={false}
-              animate={{ opacity: isVisible(4) ? 1 : 0, y: isVisible(4) ? 0 : -6 }}
-              transition={nodeTransition(isVisible(4), 0.22)}
-              onClick={() => isVisible(4) && setSelectedId('stream')}
-              style={{ cursor: isVisible(4) ? 'pointer' : 'default', pointerEvents: isVisible(4) ? 'auto' : 'none' }}
-            >
-              <rect
-                x={82}
-                y={306}
-                width={200}
-                height={46}
-                rx={16}
-                fill={isCurrent(4, 'stream') ? brandSoft : 'var(--color-bg-nested)'}
-                stroke="none"
-                style={{ transition: 'fill 400ms ease' }}
-              />
-              <text
-                x={182}
-                y={334}
-                textAnchor="middle"
-                fontSize="13"
-                fontWeight={700}
-                fill={isCurrent(4, 'stream') ? brand : 'var(--color-text-primary)'}
-                style={{ transition: 'fill 400ms ease' }}
-              >
-                流式调模型 callModel
-              </text>
-            </motion.g>
-
-            {/* ================= STEP 5 BRANCH: StreamingToolExecutor ================= */}
-            <motion.path
-              d="M 282 329 L 320 329"
-              fill="none"
-              stroke="var(--color-success)"
-              strokeWidth={1.8}
-              markerEnd="url(#cc-arrow-green)"
-              initial={false}
-              animate={{
-                pathLength: isVisible(5) ? 1 : 0,
-                opacity: isVisible(5) ? 1 : 0,
-              }}
-              transition={pathTransition(isVisible(5))}
-            />
-            <motion.g
-              initial={false}
-              animate={{ opacity: isVisible(5) ? 1 : 0, x: isVisible(5) ? 0 : -8 }}
-              transition={nodeTransition(isVisible(5), 0.2)}
-              onClick={() => isVisible(5) && setSelectedId('tools')}
-              style={{ cursor: isVisible(5) ? 'pointer' : 'default', pointerEvents: isVisible(5) ? 'auto' : 'none' }}
-            >
-              <rect
-                x={324}
-                y={306}
-                width={196}
-                height={46}
-                rx={16}
-                fill={isCurrent(5, 'tools') ? 'var(--color-success-soft)' : 'var(--color-bg-nested)'}
-                stroke="none"
-                style={{ transition: 'fill 400ms ease' }}
-              />
-              <text
-                x={422}
-                y={334}
-                textAnchor="middle"
-                fontSize="12.5"
-                fontWeight={700}
-                fill={isCurrent(5, 'tools') ? 'var(--color-success)' : 'var(--color-text-primary)'}
-                style={{ transition: 'fill 400ms ease' }}
-              >
-                流式并行抢跑工具
-              </text>
-            </motion.g>
-
-            {/* Arrows 4 & 5 → 6 */}
-            <motion.path
-              d="M 182 352 L 182 390 L 240 390 L 240 412"
-              fill="none"
-              stroke={brand}
-              strokeWidth={1.8}
-              markerEnd="url(#cc-arrow)"
-              initial={false}
-              animate={{
-                pathLength: isVisible(6) ? 1 : 0,
-                opacity: isVisible(6) ? 1 : 0,
-              }}
-              transition={pathTransition(isVisible(6))}
-            />
-            <motion.path
-              d="M 422 352 L 422 390 L 300 390 L 300 412"
-              fill="none"
-              stroke="var(--color-success)"
-              strokeWidth={1.8}
-              markerEnd="url(#cc-arrow-green)"
-              initial={false}
-              animate={{
-                pathLength: isVisible(6) ? 1 : 0,
-                opacity: isVisible(6) ? 1 : 0,
-              }}
-              transition={pathTransition(isVisible(6))}
-            />
-
-            {/* ================= STEP 6 NODE: 继续 / 恢复判定 + 回流环 ================= */}
-            <motion.g
-              initial={false}
-              animate={{ opacity: isVisible(6) ? 1 : 0, y: isVisible(6) ? 0 : -6 }}
-              transition={nodeTransition(isVisible(6), 0.22)}
-              onClick={() => isVisible(6) && setSelectedId('loopback')}
-              style={{ cursor: isVisible(6) ? 'pointer' : 'default', pointerEvents: isVisible(6) ? 'auto' : 'none' }}
-            >
-              <rect
-                x={145}
-                y={416}
-                width={250}
-                height={44}
-                rx={16}
-                fill={isCurrent(6, 'loopback') ? brandSoft : 'var(--color-bg-nested)'}
-                stroke="none"
-                style={{ transition: 'fill 400ms ease' }}
-              />
-              <text
-                x={270}
-                y={443}
-                textAnchor="middle"
-                fontSize="13"
-                fontWeight={700}
-                fill={isCurrent(6, 'loopback') ? brand : 'var(--color-text-primary)'}
-                style={{ transition: 'fill 400ms ease' }}
-              >
-                继续 / 错误扣留判定
-              </text>
-            </motion.g>
-
-            {/* Smooth Upward Loop-Back Path */}
-            <motion.path
-              d="M 395 438 L 534 438 L 534 239 L 399 239"
-              fill="none"
-              stroke={brand}
-              strokeWidth={2}
-              strokeDasharray="6 4"
-              markerEnd="url(#cc-arrow)"
-              initial={false}
-              animate={{
-                pathLength: isVisible(6) ? 1 : 0,
-                opacity: isVisible(6) ? 1 : 0,
-              }}
-              transition={{
-                duration: isVisible(6) ? 1.0 : 0.35,
-                delay: isVisible(6) ? 0.35 : 0,
-                ease: EASE_SOFT,
-              }}
-            />
-            <motion.g
-              initial={false}
-              animate={{ opacity: isVisible(6) ? 1 : 0 }}
-              transition={nodeTransition(isVisible(6), 0.65)}
-              style={{ pointerEvents: 'none' }}
-            >
-              <rect
-                x={484}
-                y={254}
-                width={90}
-                height={22}
-                rx={11}
-                fill={brandSoft}
-                stroke="none"
-              />
-              <text
-                x={529}
-                y={269}
-                textAnchor="middle"
-                fontSize="10.5"
-                fontWeight={700}
-                fill={brand}
-                style={{ fontFamily: 'var(--font-mono)' }}
-              >
-                ↺ Turn N+1
-              </text>
-            </motion.g>
-
-            {/* Arrow 6 → 7 */}
-            <motion.path
-              d="M 270 460 L 270 534"
-              fill="none"
-              stroke={brand}
-              strokeWidth={1.8}
-              markerEnd="url(#cc-arrow)"
-              initial={false}
-              animate={{
-                pathLength: isVisible(7) ? 1 : 0,
-                opacity: isVisible(7) ? 1 : 0,
-              }}
-              transition={pathTransition(isVisible(7))}
-            />
-
-            {/* ================= STEP 7 NODE: 预算结算与最终输出 ================= */}
-            <motion.g
-              initial={false}
-              animate={{ opacity: isVisible(7) ? 1 : 0, y: isVisible(7) ? 0 : -6 }}
-              transition={nodeTransition(isVisible(7), 0.22)}
-              onClick={() => isVisible(7) && setSelectedId('output')}
-              style={{ cursor: isVisible(7) ? 'pointer' : 'default', pointerEvents: isVisible(7) ? 'auto' : 'none' }}
-            >
-              <rect
-                x={155}
-                y={538}
-                width={230}
-                height={42}
-                rx={21}
-                fill={isCurrent(7, 'output') ? 'var(--color-success-soft)' : 'var(--color-bg-nested)'}
-                stroke="none"
-                style={{ transition: 'fill 400ms ease' }}
-              />
-              <text
-                x={270}
-                y={564}
-                textAnchor="middle"
-                fontSize="13"
-                fontWeight={700}
-                fill={isCurrent(7, 'output') ? 'var(--color-success)' : 'var(--color-text-primary)'}
-                style={{ transition: 'fill 400ms ease' }}
-              >
-                预算结算与结果输出
-              </text>
-            </motion.g>
-          </svg>
+        {/* Clean Top-to-Bottom Source-Aligned SVG */}
+        <div className="flex min-h-0 flex-1 items-center justify-center">
+          <ClaudeCodeDiagramSvg
+            isVisible={isVisible}
+            isCurrent={isCurrent}
+            onSelectNode={handleSelectNode}
+          />
         </div>
+
+        <DiagramLegend
+          accentColor={brand}
+          dashedLabel="正常循环 / 并行"
+          className="mt-3 self-end md:absolute md:bottom-5 md:right-6 md:mt-0"
+        />
       </div>
 
       {/* RIGHT: Default Architecture Overview OR Selected Node Details */}
-      <div className="flex flex-col justify-between gap-4 lg:col-span-5">
+      <div className="flex min-h-0 flex-col lg:col-span-5 lg:h-full">
         {activeStage === null ? (
           <motion.div
             key="overview"
             initial={{ opacity: 0.4, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: EASE_SOFT }}
-            className="surface-outer flex flex-1 flex-col p-6"
+            className="surface-outer flex min-h-0 flex-1 flex-col p-6"
           >
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <span
                 className="font-mono-num rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
                 style={{ backgroundColor: brandSoft, color: brand }}
@@ -766,64 +334,49 @@ export function ClaudeCodeVerticalLoop() {
               </span>
             </div>
 
-            <h2 className="mt-3 text-lg font-bold tracking-tight">{OVERVIEW.title}</h2>
-            <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-              {OVERVIEW.summary}
-            </p>
+            <div className="mt-3 min-h-0 flex-1 overflow-y-auto pr-1">
+              <h2 className="text-lg font-bold tracking-tight">{OVERVIEW.title}</h2>
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                {OVERVIEW.paradigmTags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="font-mono-num rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+                    style={{
+                      backgroundColor: 'var(--color-bg-nested)',
+                      color: 'var(--color-text-secondary)',
+                    }}
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+              <p className="mt-3 text-sm leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
+                <GlossaryText text={OVERVIEW.summary} />
+              </p>
 
-            <div className="mt-5 space-y-2.5">
-              {OVERVIEW.pillars.map((item, i) => (
-                <div key={item.name} className="surface-inner p-3.5">
-                  <div className="flex items-center gap-2 text-xs font-bold">
-                    <span className="font-mono-num" style={{ color: brand }}>
-                      0{i + 1}
-                    </span>
-                    <span>{item.name}</span>
+              <div className="mt-5 space-y-2.5">
+                {OVERVIEW.pillars.map((item, i) => (
+                  <div key={item.name} className="surface-inner p-3.5">
+                    <div className="flex items-center gap-2 text-xs font-bold">
+                      <span className="font-mono-num" style={{ color: brand }}>
+                        0{i + 1}
+                      </span>
+                      <span>{item.name}</span>
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
+                      <GlossaryText text={item.desc} />
+                    </p>
                   </div>
-                  <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-                    {item.desc}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-5">
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span
-                  className="text-[11px] font-semibold uppercase tracking-wider"
-                  style={{ color: 'var(--color-text-muted)' }}
-                >
-                  主干流向
-                </span>
-                <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                  {OVERVIEW.file}
-                </span>
-              </div>
-              <div
-                className="font-mono-num px-3.5 py-2.5 text-xs leading-relaxed"
-                style={{
-                  backgroundColor: 'var(--color-bg-nested)',
-                  borderRadius: 'var(--radius-strip)',
-                  color: 'var(--color-text-secondary)',
-                }}
-              >
-                {OVERVIEW.flowSummary}
+                ))}
               </div>
             </div>
 
-            <div className="mt-auto flex items-center justify-between pt-5 text-xs" style={{ color: 'var(--color-text-muted)' }}>
-              <span>点击左侧任意节点查看细节，或点击「播放」看完整过程</span>
-              <button
-                type="button"
-                onClick={() => handleStepDelta(1)}
-                className="shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-80"
-                style={{
-                  backgroundColor: 'var(--color-bg-nested)',
-                  color: 'var(--color-text-primary)',
-                }}
-              >
-                逐层查看 →
-              </button>
+            <div
+              className="mt-4 flex shrink-0 items-center justify-between pt-2 text-xs"
+              style={{ color: 'var(--color-text-muted)' }}
+            >
+              <span>点击左侧任意节点查看细节，或点击「播放」</span>
+              <span className="font-mono-num text-[11px]">{OVERVIEW.file}</span>
             </div>
           </motion.div>
         ) : (
@@ -832,9 +385,9 @@ export function ClaudeCodeVerticalLoop() {
             initial={{ opacity: 0.4, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: EASE_SOFT }}
-            className="surface-outer flex flex-1 flex-col p-6"
+            className="surface-outer flex min-h-0 flex-1 flex-col p-6"
           >
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <span
                 className="font-mono-num rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
                 style={{ backgroundColor: brandSoft, color: brand }}
@@ -843,51 +396,55 @@ export function ClaudeCodeVerticalLoop() {
               </span>
             </div>
 
-            <h2 className="mt-3 text-lg font-bold tracking-tight">{activeStage.title}</h2>
-            <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-              {activeStage.summary}
-            </p>
+            <div className="mt-3 min-h-0 flex-1 overflow-y-auto pr-1">
+              <h2 className="text-lg font-bold tracking-tight">{activeStage.title}</h2>
+              <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
+                <GlossaryText text={activeStage.summary} />
+              </p>
 
-            <div className="mt-5 space-y-2.5">
-              {activeStage.keyPoints.map((pt, i) => (
-                <div
-                  key={i}
-                  className="surface-inner flex items-start gap-2.5 p-3.5 text-xs leading-relaxed"
-                  style={{ color: 'var(--color-text-primary)' }}
-                >
-                  <span className="font-mono-num shrink-0 font-bold" style={{ color: brand }}>
-                    0{i + 1}
-                  </span>
-                  <span>{pt}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-5">
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span
-                  className="text-[11px] font-semibold uppercase tracking-wider"
-                  style={{ color: 'var(--color-text-muted)' }}
-                >
-                  核心源码
-                </span>
-                <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                  {activeStage.file}
-                </span>
+              <div className="mt-5 space-y-2.5">
+                {activeStage.keyPoints.map((pt, i) => (
+                  <div
+                    key={i}
+                    className="surface-inner flex items-start gap-2.5 p-3.5 text-xs leading-relaxed"
+                    style={{ color: 'var(--color-text-primary)' }}
+                  >
+                    <span className="font-mono-num shrink-0 font-bold" style={{ color: brand }}>
+                      0{i + 1}
+                    </span>
+                    <span>
+                      <GlossaryText text={pt} />
+                    </span>
+                  </div>
+                ))}
               </div>
-              <code
-                className="font-mono-num block overflow-x-auto px-3.5 py-2.5 text-xs"
-                style={{
-                  backgroundColor: 'var(--color-bg-nested)',
-                  borderRadius: 'var(--radius-strip)',
-                  color: 'var(--color-text-primary)',
-                }}
-              >
-                {activeStage.codeSnippet}
-              </code>
+
+              <div className="mt-5">
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <span
+                    className="text-[11px] font-semibold uppercase tracking-wider"
+                    style={{ color: 'var(--color-text-muted)' }}
+                  >
+                    核心源码
+                  </span>
+                  <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
+                    {activeStage.file}
+                  </span>
+                </div>
+                <code
+                  className="font-mono-num block overflow-x-auto px-3.5 py-2.5 text-xs"
+                  style={{
+                    backgroundColor: 'var(--color-bg-nested)',
+                    borderRadius: 'var(--radius-strip)',
+                    color: 'var(--color-text-primary)',
+                  }}
+                >
+                  {activeStage.codeSnippet}
+                </code>
+              </div>
             </div>
 
-            <div className="mt-auto pt-5">
+            <div className="mt-4 shrink-0 pt-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
                   点击左侧任意节点或按 ← → 浏览
@@ -902,7 +459,7 @@ export function ClaudeCodeVerticalLoop() {
                   <button
                     type="button"
                     onClick={() => handleStepDelta(-1)}
-                    disabled={step === MAX_STEP ? activeStage.order <= 1 : step <= 1}
+                    disabled={playStep === null ? activeStage.order <= 1 : playStep <= 1}
                     aria-label="上一步"
                     className="flex h-8 w-8 items-center justify-center rounded-full transition-opacity hover:opacity-80 disabled:opacity-35"
                     style={{
@@ -915,7 +472,7 @@ export function ClaudeCodeVerticalLoop() {
                   <button
                     type="button"
                     onClick={() => handleStepDelta(1)}
-                    disabled={step === MAX_STEP ? activeStage.order >= MAX_STEP : step >= MAX_STEP}
+                    disabled={playStep === null ? activeStage.order >= MAX_STEP : playStep >= MAX_STEP}
                     aria-label="下一步"
                     className="flex h-8 w-8 items-center justify-center rounded-full transition-opacity hover:opacity-80 disabled:opacity-35"
                     style={{
