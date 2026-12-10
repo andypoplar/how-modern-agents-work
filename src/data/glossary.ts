@@ -473,6 +473,136 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     sourceRef: 'packages/core/system-prompt/src/admission.ts · packages/llm/llm/README.zh.md',
     related: ['kv-cache', 'compaction-basic'],
   },
+  {
+    id: 'mcp',
+    term: 'MCP（Model Context Protocol）',
+    aliases: ['MCP'],
+    category: 'general',
+    oneLiner: '连接大模型与外部工具、数据源的开放标准协议，基于 JSON-RPC，不绑定具体语言或进程形态。',
+    mechanism:
+      '外部服务只需按统一协议暴露工具列表、参数结构和调用接口，Agent 宿主就能像调用内置工具一样接管它们。本地工具通常走标准输入输出（stdio），远程服务走 HTTP / SSE / WebSocket，并配合 OAuth 完成授权。',
+    inProject:
+      'Claude Code 用 MCPTool 代理接入 7 种传输（8 种服务端配置）与 7 层配置作用域；DeepSeek Harness 用 mcp-client 统一命名为 mcp__<本地名>__<工具名>，并补齐了按需加载、指数退避重连与凭据脱敏。',
+    sourceRef: 'Claude Code: src/services/mcp/ · DeepSeek: packages/mcp/mcp-client/',
+    related: ['defer-loading', 'ptc', 'seam-decoupling'],
+  },
+  {
+    id: 'defer-loading',
+    term: 'defer_loading / ToolSearch（按需延迟加载）',
+    aliases: ['defer_loading', 'ToolSearch'],
+    category: 'claude-code',
+    oneLiner: '让工具定义先留在服务端目录里，等模型真的搜到并用上时再展开进上下文，既省 Token 又稳住前缀缓存。',
+    mechanism:
+      '请求里的 tools 数组照常带着完整目录，但标了 defer_loading: true 的工具一开始不会塞进系统提示词前缀；模型调用 ToolSearch（支持精确点名 select:、关键词和前缀过滤）命中后，服务端在对话末尾追加 tool_reference 块就地展开定义，原有前缀纹丝不动。',
+    inProject:
+      'Claude Code 靠它把 60+ 内置与 MCP 工具压缩成开局仅常驻 3~5 个高频工具，同时保留 strict 语法缓存与前缀缓存命中率。',
+    sourceRef: 'src/Tool.ts · src/services/api/claude.ts · src/utils/searchExtraTools.ts',
+    related: ['mcp', 'kv-cache'],
+  },
+  {
+    id: 'fail-closed',
+    term: 'fail-closed（默认收紧安全原则）',
+    aliases: ['fail-closed'],
+    category: 'general',
+    oneLiner: '在没明确证明“安全”之前，一律按最保守的方式处理——宁可多拦截一次，也不放过一次风险。',
+    mechanism:
+      '面对工具并发和权限判断时，遗漏标注的代价是不对称的：把只读工具当成写工具只是多弹一次确认或慢一点，把写工具误当成只读工具却可能并发写坏文件。因此缺省配置必须默认“不可并发、需要鉴权、不自动放行”。',
+    inProject:
+      'Claude Code 的 TOOL_DEFAULTS 默认 isConcurrencySafe 与 isReadOnly 均为 false；DeepSeek Harness 只有工具显式返回严格 true 才允许并发，未声明或分类异常一律按独占屏障串行执行。',
+    sourceRef: 'Claude Code: src/Tool.ts:768 · DeepSeek: packages/core/tools/src/pipeline.ts:170',
+    related: ['exclusive-barrier', 'tools-guard'],
+  },
+  {
+    id: 'ptc',
+    term: 'PTC（Programmatic Tool Calling）',
+    aliases: ['PTC', 'run_code'],
+    category: 'deepseek-harness',
+    oneLiner: '不让模型一轮一轮反复调工具，而是直接写一段沙箱代码，把批量查询、循环过滤和汇总一次跑完。',
+    mechanism:
+      '切换为 PTC 根注册表后，模型眼里只剩一个 run_code 入口，原本几十个工具自动变成沙箱里的 TypeScript SDK 函数（如 tools.read、tools.mcp__*）。中间几十万字原始数据全留在沙箱内存里用完即丢，只有显式调用 inspect() 打印出的精炼结果才会进对话历史。',
+    inProject:
+      'DeepSeek Harness 在不改一行工具代码的前提下，通过 ctx.tools.setRoot() 就能在 Native 与 PTC 之间一键切换，且沙箱里每次 tools.* 子调用照样回宿主走完审批、硬守卫与并发屏障。',
+    sourceRef: 'packages/core/tool-registry-ptc/src/index.ts · packages/ptc-runtime/ptc-runtime-node/',
+    related: ['scoped-repl', 'workflow-ptc', 'tools-guard'],
+  },
+  {
+    id: 'tool-step',
+    term: 'ToolStep（单步工具快照）',
+    aliases: ['ToolStep'],
+    category: 'deepseek-harness',
+    oneLiner: '每轮发请求前给当前可见工具拍一张对象快照，防止模型思考期间插件热更新导致“旧参数打到新工具上”。',
+    mechanism:
+      '发起模型调用前调用 ToolStep.capture() 锁住本步所有工具的实例引用；模型返回 tool_call 时用严格引用相等（===）校验该工具是不是拍照时那同一个对象。若思考途中被替换或卸载，本步直接安全返回 UNKNOWN_TOOL，等下一步按新定义重试。',
+    inProject:
+      '整个类仅 47 行代码，是热插拔微内核里保证工具调用一致性的关键小机关。',
+    sourceRef: 'packages/core/tools/src/step.ts:15-47',
+    related: ['cordis', 'ptc'],
+  },
+  {
+    id: 'seam-decoupling',
+    term: '三角 Seam 解耦（接口 / 后端 / 工具三分）',
+    aliases: ['三角 Seam', 'Seam'],
+    category: 'deepseek-harness',
+    oneLiner: '把“接口规范、干活后端、给模型用的工具”拆成三类独立插件，换掉底层后端就能让所有工具零改动切到沙箱或远端 SSH。',
+    mechanism:
+      'Definition 只定义服务接口和错误码（如 ctx.fs、ctx.shell）；Provider 负责实现并可整套替换（本机 local、沙箱 sandbox、远端 ssh）；Consumer（如 read、edit、bash）只面向接口编程，严禁直接调用 node:fs 或 child_process。',
+    inProject:
+      '部署配置中把 fs-local 换成 fs-ssh，上层全部文件与终端工具立刻在远端主机协同工作，且可叠加旁路策略插件（如 fs-observation-policy 实现“先读才能改”）。',
+    sourceRef: 'packages/fs/README.zh.md · packages/shell/README.zh.md',
+    related: ['cordis', 'mcp'],
+  },
+  {
+    id: 'tools-guard',
+    term: 'ctx.tools.guard()（一票否决硬守卫）',
+    aliases: ['ctx.tools.guard()', 'ctx.tools.guard'],
+    category: 'deepseek-harness',
+    oneLiner: '排在权限审批之后的同步硬红线：只允许拦住调用，不允许任何插件或免审模式把它翻盘放行。',
+    mechanism:
+      '守卫函数只能返回 undefined（不反对）或拒绝理由字符串（直接拦死），根本没有“允许”这个返回值。哪怕用户开启了自动免审把 tools/pre-execute 全改成了 allow，硬守卫依然一票否决。',
+    inProject:
+      '典型用法：子 Agent 调用 structured_output 交完最终结果后，用 guard 立刻锁死同轮后续排队的 bash 等工具，防止多跑副作用。',
+    sourceRef: 'packages/core/tools/src/index.ts:583-595 · packages/subagent/subagent/src/structured.ts:123',
+    related: ['fail-closed', 'ptc'],
+  },
+  {
+    id: 'exclusive-barrier',
+    term: '独占屏障（Barrier）',
+    aliases: ['独占屏障', 'Barrier'],
+    category: 'general',
+    oneLiner: '批量工具调度中的状态分界线：写文件或改环境等独占操作必须等前面并发读取全部结束、自己单独跑完后，才放行后面的新读取。',
+    mechanism:
+      '调度器无法凭空猜出后面的 read 或 grep 是否依赖前面的 write 或 git checkout。因此把连续并发安全工具聚成组并发，一旦遇到写操作就立起屏障：先等前一组按序提交完毕，再单独执行写操作，最后才开启新一组并发。',
+    inProject:
+      'Claude Code 用 partitionToolCalls 按顺序分批，DeepSeek Harness 在 batch.ts 中结合上限 10 的滑动并发池与队头保序提交实现同一套强一致语义。',
+    sourceRef: 'Claude Code: src/services/tools/toolOrchestration.ts:106 · DeepSeek: packages/core/tools/src/batch.ts:139-218',
+    related: ['fail-closed', 'streaming-tool-executor'],
+  },
+  {
+    id: 'scoped-repl',
+    term: 'Scoped REPL（常驻作用域沙箱）',
+    aliases: ['Scoped REPL'],
+    category: 'deepseek-harness',
+    oneLiner: '让 PTC 沙箱像笔记本一样跨轮次记住变量，同时允许模型在下一轮放心重用 const / let 同名变量不报错。',
+    mechanism:
+      'ptc-runtime-node 默认为每个存活 Agent 维护专属常驻 Node 子进程，保留上一轮算出的顶层大数组与函数；每次新代码被编译为独立严格模式脚本并拷贝上一轮顶层绑定，既免去了重读几十个文件的开销，又规避了普通 Node REPL 重复 const 声明直接报 SyntaxError 的痛点。',
+    inProject:
+      '同时套上 OS 文件沙箱、512 MiB 堆上限、2 分钟默认超时与禁用 eval/WASM；若进程重启丢失内存状态，会通过 ptc-runtime/state-lost 自动提醒模型。',
+    sourceRef: 'packages/ptc-runtime/ptc-runtime-node/README.zh.md',
+    related: ['ptc', 'workflow-ptc'],
+  },
+  {
+    id: 'workflow-ptc',
+    term: 'workflow-ptc（动态代码工作流）',
+    aliases: ['workflow-ptc'],
+    category: 'deepseek-harness',
+    oneLiner: '复用 PTC 沙箱底座，让模型写一段 JS 脚本把几十上百个子 Agent 编排成并发扇出或分阶段流水线。',
+    mechanism:
+      '通过 workflow 工具提供 5 个编排原语：agent() 派发受管子 Agent（支持 Schema 结构化交接，单点失败返回 null 不拖垮整条链）、parallel() 并发扇出（单次上限 4096）、pipeline() 流水线推进、phase()/log() 仅向界面汇报进度不污染父上下文。',
+    inProject:
+      '总派发上限 1,000 个子 Agent，并发数默认按 CPU 核数解析，中止时一键清理沙箱进程和全部在途子 Agent。',
+    sourceRef: 'packages/workflow/workflow-ptc/README.zh.md',
+    related: ['ptc', 'scoped-repl'],
+  },
 ];
 
 export const GLOSSARY_BY_ID: Record<string, GlossaryTerm> = Object.fromEntries(

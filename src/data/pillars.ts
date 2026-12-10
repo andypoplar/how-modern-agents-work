@@ -122,11 +122,11 @@ export const PILLARS: PillarMeta[] = [
     mechanismName: '串行调用 vs PTC 赛跑 + Seam 切换器',
     narrativeMode: 'comparison',
     supportedVariants: ['all', 'claude-code', 'deepseek-harness'],
-    status: 'planned',
+    status: 'live',
     highlights: [
-      '传统多轮 Tool Calling vs DSH PTC 沙箱代码一次编排',
-      '三角能力 Seam (Definition / Provider / Consumer) 一键切 SSH',
-      '统一 MCP 协议挂载与并发工具执行管道',
+      'CC：静态裁剪 + 分区排序 + ToolSearch 延迟展开 + 流式并发 8 步流水线',
+      'DSH：双根注册表一键切换 Native ↔ PTC 沙箱代码编排与 workflow-ptc',
+      'DSH：三阶段 5 关流水线、上限 10 滑动并发池 + 三角 Seam 零改动切 SSH',
     ],
   },
   {
