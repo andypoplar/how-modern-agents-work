@@ -42,13 +42,13 @@ const DIFF_AXES: DiffAxis[] = [
   },
   {
     id: 'state',
-    label: '落盘与压缩真源',
+    label: '落盘与压缩数据源',
     ccHighlightIds: ['compact'],
     dshHighlightIds: ['surface-request'],
     ccTakeaway:
       '内存 mutableMessages 主驱 + JSONL transcript 持久化；每轮调模型前依次经过 5 级压缩流水线（Tool Result 预算裁剪 → Snip → Microcompact → Context Collapse → Autocompact），并辅以 blocking_limit 与预测性压缩。',
     dshTakeaway:
-      'Append-only .jsonl.zstd 唯一真源，旧记录永不删改；每次请求由 session.deriveMessages() 按 Surface 投影视图现场派生并用 WeakSet 增量冻结，实现模型读取压缩视图、前端展示完整保留原始历史。',
+      'Append-only .jsonl.zstd 唯一数据源，旧记录永不删改；每次请求由 session.deriveMessages() 按 Surface 投影视图现场派生并用 WeakSet 增量冻结，实现模型读取压缩视图、前端展示完整保留原始历史。',
     whenToChoose:
       '单机终端会话选内存主驱配合请求前梯度压缩；需要多端一致、历史原文零丢失与跨会话投影缓存选事件溯源 + Surface 投影视图。',
   },

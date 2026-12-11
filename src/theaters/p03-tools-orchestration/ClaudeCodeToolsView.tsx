@@ -195,7 +195,7 @@ export function ClaudeCodeToolsView() {
                   color: 'var(--color-brand-claude)',
                 }}
               >
-                Claude Code · 切面 {aspect.code}
+                Claude Code · 维度 {aspect.code}
               </span>
               <span className="text-xs font-semibold" style={{ color: 'var(--color-text-primary)' }}>
                 {aspect.shortLabel}
@@ -203,7 +203,7 @@ export function ClaudeCodeToolsView() {
             </div>
 
             <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-              {currentIdx + 1} / {CLAUDE_CODE_TOOLS_ASPECTS.length} 个核心切面
+              {currentIdx + 1} / {CLAUDE_CODE_TOOLS_ASPECTS.length} 个核心维度
             </span>
           </div>
 
@@ -219,14 +219,14 @@ export function ClaudeCodeToolsView() {
 
           <div className="mt-3 flex shrink-0 items-center justify-between pt-2">
             <span className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-              按组装发现、并发调度、单次流水线与外部隔离 4 个正交维度拆解工具系统
+              按组装发现、并发调度、单次流水线与外部隔离 4 个独立维度拆解工具系统
             </span>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 disabled={currentIdx <= 0}
                 onClick={() => handleStep(-1)}
-                aria-label="上一个切面"
+                aria-label="上一个维度"
                 className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35"
                 style={{
                   backgroundColor: 'var(--color-bg-surface)',
@@ -239,7 +239,7 @@ export function ClaudeCodeToolsView() {
                 type="button"
                 disabled={currentIdx >= CLAUDE_CODE_TOOLS_ASPECTS.length - 1}
                 onClick={() => handleStep(1)}
-                aria-label="下一个切面"
+                aria-label="下一个维度"
                 className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35"
                 style={{
                   backgroundColor: 'var(--color-bg-surface)',

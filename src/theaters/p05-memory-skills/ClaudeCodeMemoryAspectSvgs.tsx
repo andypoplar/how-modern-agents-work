@@ -25,7 +25,7 @@ export function ClaudeCodeMemoryAspectSvg({
       viewBox="0 0 640 520"
       className={className}
       role="img"
-      aria-label={`Claude Code 记忆与技能切面结构图：${aspectId}`}
+      aria-label={`Claude Code 记忆与技能结构图：${aspectId}`}
     >
       <defs>
         <marker
@@ -108,7 +108,7 @@ export function ClaudeCodeMemoryAspectSvg({
 
           <rect x={396} y={130} width={208} height={44} rx={12} fill="var(--color-bg-surface)" />
           <text x={500} y={150} textAnchor="middle" fontSize="11" fontWeight={600} fill="var(--color-text-primary)">不存 Git 提交历史与现状</text>
-          <text x={500} y={166} textAnchor="middle" fontSize="9.5" fill="var(--color-text-muted)">直接读 git log / blame 才是真源</text>
+          <text x={500} y={166} textAnchor="middle" fontSize="9.5" fill="var(--color-text-muted)">直接读 git log / blame 才是准确来源</text>
 
           <rect x={396} y={184} width={208} height={50} rx={12} fill="var(--color-bg-surface)" />
           <text x={500} y={205} textAnchor="middle" fontSize="11" fontWeight={600} fill={brand}>安全红线：排除 projectSettings</text>
@@ -176,7 +176,7 @@ export function ClaudeCodeMemoryAspectSvg({
             strokeWidth={1.1}
           />
           <text x={38} y={43} fontSize="12.5" fontWeight={700} fill={brand}>
-            什么时候取 · 读时召回与防盲信护栏
+            什么时候取 · 读时召回与防盲信提醒
           </text>
           <text x={602} y={43} textAnchor="end" fontSize="10" fontWeight={600} fill="var(--color-text-secondary)">
             开机载索引 · 轮次中后台异步预取隐藏延迟
@@ -337,7 +337,7 @@ export function ClaudeCodeMemoryAspectSvg({
           {/* Layer 3: Prompt Preprocessing & Security Whitelist */}
           <rect x={20} y={312} width={600} height={134} rx={22} fill="var(--color-bg-nested)" />
           <text x={38} y={337} fontSize="12.5" fontWeight={700} fill="var(--color-text-primary)">
-            阶段 2 · 命中后四步预处理与白名单安全护栏
+            阶段 2 · 命中后四步预处理与白名单安全检查
           </text>
 
           <rect x={36} y={352} width={274} height={76} rx={14} fill="var(--color-bg-surface)" />

@@ -37,7 +37,7 @@ const STAGES: ContextStage[] = [
       },
       {
         heading: '尾部补丁 4 重生效保障与协议降级',
-        body: '为确保第 10 轮末尾补丁稳定覆盖顶部的 Node 0，官方设计了 4 重保障：① 依赖长上下文 U 型注意力的近因效应；② 刻意使用原生 role: "system" 权威（不伪装为 user 角色）；③ 附带显式 replacement / retirement 声明写清废止与替代关系；④ 按模型协议自动适配——支持历史中途系统消息的协议标 systemPromptUpdate: "in-history" 留尾保缓存，只认顶部单一 system 字段的协议由适配器序列化时自动转换或合并回顶部，宁可牺牲部分缓存也确保指令 100% 生效。',
+        body: '为确保第 10 轮末尾补丁稳定覆盖顶部的 Node 0，官方设计了 4 重保障：① 依赖长上下文 U 型注意力的近因效应；② 刻意使用原生 role: "system" 指令层级（不伪装为 user 角色）；③ 附带显式 replacement / retirement 声明写清废止与替代关系；④ 按模型协议自动适配——支持历史中途系统消息的协议标 systemPromptUpdate: "in-history" 留尾保缓存，只认顶部单一 system 字段的协议由适配器序列化时自动转换或合并回顶部，宁可牺牲部分缓存也确保指令 100% 生效。',
       },
       {
         heading: '动态环境隔离与独立 packages/context/ 持久上下文组',
@@ -100,7 +100,7 @@ const STAGES: ContextStage[] = [
     title: '按深度排序参数匹配连续 3/5/8 次重复调用，注入两档软纠偏提醒',
     file: 'packages/guard/repeat-tool-reminder/src/index.ts:35-65, 104-245',
     summary:
-      '挂在 tools/post-execute 上的循环卫生守卫：只观察与补充提示，从不拦截或改写工具结果，阻止模型在无效重复调用上持续空耗 Token 预算。',
+      '挂在 tools/post-execute 上的防死循环保护插件：只观察与补充提示，从不拦截或改写工具结果，阻止模型在无效重复调用上持续空耗 Token 预算。',
     keyPoints: [
       {
         heading: '深度键排序规范化匹配（连拒绝调用也计入）',
@@ -175,7 +175,7 @@ const STAGES: ContextStage[] = [
     keyPoints: [
       {
         heading: '精准匹配多模态错误码',
-        body: '仅当 failure.code === IMAGE_OFFLOAD_REQUIRED_CODE 且服务端返回了明确的 offloadImages 卸载数量提示时才接管处理，其余错误直接 next() 透传给后续错误处理中间件。',
+        body: '仅当 failure.code === IMAGE_OFFLOAD_REQUIRED_CODE 且服务端返回了明确的 offloadImages 卸载数量提示时才接管处理，其余错误直接 next() 交给后续错误处理中间件。',
       },
       {
         heading: '替换为路径占位、零预算重试与缓存边界',
@@ -229,7 +229,7 @@ const STAGES: ContextStage[] = [
       },
       {
         heading: '跨插件状态同步契约',
-        body: '单调递增的 surface.replaceGeneration 用于验证前序裁剪是否已产生有效减压进展；compaction/start 与 compaction/end 构成跨进程持久锁；compactionAnsweredRoute 与 systemSections 投影则为摘要路由与系统提示词折叠提供确定性真源。',
+        body: '单调递增的 surface.replaceGeneration 用于验证前序裁剪是否已产生有效减压进展；compaction/start 与 compaction/end 构成跨进程持久锁；compactionAnsweredRoute 与 systemSections 投影则为摘要路由与系统提示词折叠提供确定性数据依据。',
       },
     ],
     codeSnippet:

@@ -84,7 +84,7 @@ export const CLAUDE_CODE_PATTERNS: ClaudeCodePatternSpec[] = [
     id: 'agent-teams',
     code: '03',
     shortLabel: 'Agent Teams 团队',
-    title: '网状对等协作：共享文件级任务板，划死跨会话权威与跨机安全红线',
+    title: '网状对等协作：共享文件级任务板，划清跨会话权限边界与跨机安全底线',
     whenToUse:
       '需要多名队友并行分工、自主从任务板认领工作，并且成员之间需要直接横向沟通或跨会话协同推进时选用。',
     orchestrator: 'Lead + 成员对等自主',
@@ -100,31 +100,31 @@ export const CLAUDE_CODE_PATTERNS: ClaudeCodePatternSpec[] = [
         body: '队友普通文本输出彼此不可见，必须显式调 SendMessage：支持队友名点对点、"*" 全队广播、"uds:" 同机跨会话与 "bridge:" 跨机远程会话；底层支持 Tmux / iTerm2 / InProcess（AsyncLocalStorage）后端。teamMemorySync 双向同步团队记忆并自动跳过密钥。',
       },
       {
-        heading: '平级会话不携用户权威 + 跨机不可豁免 safetyCheck',
+        heading: '平级会话不具备用户授权效力 + 跨机不可豁免 safetyCheck',
         body: '外部会话消息裹在 <cross-session-message> 中，规则明确它不是真人用户授权、不可解开 Auto Mode 的 SOFT BLOCK，转发被拒动作直接按“跨会话权限洗白”拦死。出站发往 bridge: 的跨机消息在 checkPermissions 设 type: "safetyCheck"（排在 bypassPermissions 之前），全自动免审模式也无法绕过。',
       },
     ],
     file: 'src/utils/tasks.ts · builtin-tools/.../SendMessageTool.ts:585 · teamMemorySync/',
     codeSnippet:
-      'SendMessage(name | * | uds: | bridge:) // 外部消息 ≠ 用户权威 · bridge 设 bypass-immune 闸',
+      'SendMessage(name | * | uds: | bridge:) // 外部消息 ≠ 用户授权 · bridge 设 bypass-immune 闸',
   },
   {
     id: 'dynamic-workflows',
     code: '04',
     shortLabel: '动态脚本工作流',
-    title: '确定性 JS 脚本指挥代理舰队：大规模扇出、结构化交接与断点续跑',
+    title: '确定性 JS 脚本指挥代理舰队：大规模并发派发、结构化输出校验与断点续跑',
     whenToUse:
       '几十到几百个文件/候选的批量迁移、全仓多维度审查、或需要对抗式多票复核的深度研究（如 /deep-research）时选用。',
     orchestrator: '确定性 JS 脚本',
     topology: 'pipeline 无屏障 / parallel 屏障',
-    isolation: '叶子禁再扇出 + Journal 续跑',
+    isolation: '叶子禁再派发 + Journal 续跑',
     keyPoints: [
       {
         heading: '默认用 pipeline() 省墙钟时间，仅跨项聚合才用 parallel() 屏障',
         body: '模型现写以 export const meta 开头的纯 JS 脚本（禁 Date.now / Math.random 保可重放）。pipeline() 让每条 item 独立穿过所有阶段，总耗时等于最慢单项链；只有全量去重或跨项比对才用 parallel() 齐步等待。单点抛错隔离成 null，不拖垮整批。',
       },
       {
-        heading: 'StructuredOutput 强校验交接 + 叶子代理防再扇出',
+        heading: 'StructuredOutput 强校验结构化输出 + 叶子代理防再派发',
         body: '给 agent(prompt, { schema }) 传 JSON Schema 时，运行时自动给子代理注入 StructuredOutput 工具强制按 Schema 交出校验过的对象，彻底告别正则解析纯文本；且子代理工具集直接摘除 Agent / Workflow / ScheduleWakeup，只能当叶子执行。',
       },
       {

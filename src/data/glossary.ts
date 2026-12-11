@@ -87,7 +87,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
       'Claude Code 用两层 async function* 嵌套实现整个主循环：外层 QueryEngine.submitMessage() 通过 for await 消费内层 query() 产出的流式事件、工具结果与状态信号，天然具备按需流转能力。',
     sourceRef: 'src/QueryEngine.ts:217 · src/query.ts:276',
     interviewTip:
-      '可以顺势说明为什么 Claude Code 选它而 DeepSeek 没选：Claude Code 只有一个消费方（外层 QueryEngine），用异步生成器最简洁；DeepSeek 要同时广播给 Web/桌面/SDK 和多路插件，更适合事件派发器。',
+      '可以顺势说明为什么 Claude Code 选它而 DeepSeek 没选：Claude Code 只有一个调用方（外层 QueryEngine），用异步生成器最简洁；DeepSeek 要同时广播给 Web/桌面/SDK 和多路插件，更适合事件派发器。',
     related: ['yield', 'continue-sites', 'withholding'],
   },
   {
@@ -151,7 +151,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     category: 'claude-code',
     oneLiner: '用于作废此前已经流式吐出、但因中途报错降级需要丢弃的残缺消息的控制信号。',
     mechanism:
-      '当流式调用主模型吐出一半内容后触发 fallbackModel 降级重试时，之前的半截消息（尤其是带签名的 thinking block）已经发给了外层，如果直接保留会导致接口报“thinking blocks cannot be modified”错误。发送 tombstone 信号通知消费方移除这些孤儿残缺消息，同时调用 streamingToolExecutor.discard() 丢弃旧执行器重建。',
+      '当流式调用主模型吐出一半内容后触发 fallbackModel 降级重试时，之前的半截消息（尤其是带签名的 thinking block）已经发给了外层，如果直接保留会导致接口报“thinking blocks cannot be modified”错误。发送 tombstone 信号通知接收端移除这些残缺消息，同时调用 streamingToolExecutor.discard() 丢弃旧执行器重建。',
     inProject:
       '确保模型降级重试前后消息历史与工具执行器彻底干净，不留半截脏状态。',
     sourceRef: 'src/query.ts:955-982 · src/QueryEngine.ts',
@@ -207,7 +207,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     mechanism:
       '如果多个插件同时挂在 agent/turn-stopping 钩子上，靠布尔返回值很容易出现“插件 A 返回不能停、插件 B 返回可以停”的顺序覆盖冲突。采用 Data decides 后，反对结束的插件直接调用 agent.steer(...) 往 next-step 队列写入一条新指令；主循环只需重查 inbox.nextStep.length === 0。',
     inProject:
-      '让长任务目标验收、单测门禁、用户中途纠偏和工具附加提示统一收口到同一条判定条件（if (turnEnds && inbox.nextStep.length === 0) break），主循环无需关心是谁要求续跑。',
+      '让长任务目标验收、单测检查、用户中途纠偏和工具附加提示统一收口到同一条判断条件（if (turnEnds && inbox.nextStep.length === 0) break），主循环无需关心是谁要求续跑。',
     sourceRef: 'packages/core/agent-loop/src/agent.ts:378-384',
     related: ['waterfall', 'event-sourcing'],
   },
@@ -242,7 +242,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'AsyncLocalStorage',
     aliases: ['AsyncLocalStorage'],
     category: 'general',
-    oneLiner: 'Node.js 内置的异步上下文存储机制（类似线程局部存储 ThreadLocal），可在整个异步 Promise 调用链中隐式透传上下文。',
+    oneLiner: 'Node.js 内置的异步上下文存储机制（类似线程局部存储 ThreadLocal），可在整个异步 Promise 调用链中自动传递上下文。',
     mechanism:
       '调用 storage.run(value, fn) 后，fn 内部触发的所有嵌套 await、Promise、定时器回调里，随时调用 storage.getStore() 都能取回同一个 value，且并发执行的多条异步链路彼此严格隔离、不会串台。',
     inProject:
@@ -365,7 +365,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     mechanism:
       '单次压缩会重置当前消息窗口长度，但任务总预算不能随之清零。Claude Code 将跨压缩已消耗额度记录在查询状态中，并在每次重建上下文后把剩余预算继续向模型与外层循环同步。',
     inProject:
-      '配合 QueryEngine 外层的 maxBudgetUsd 金额门禁与 query() 的 Token 预算继续点，形成覆盖长程多轮任务的双层成本护栏。',
+      '配合 QueryEngine 外层的 maxBudgetUsd 金额上限与 query() 的 Token 预算续写点，形成覆盖长程多轮任务的双层成本控制。',
     sourceRef: 'src/query.ts · src/QueryEngine.ts',
     related: ['autocompact', 'continue-sites'],
   },
@@ -426,7 +426,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'repeat-tool-reminder（重复工具调用提醒）',
     aliases: ['repeat-tool-reminder'],
     category: 'deepseek-harness',
-    oneLiner: 'DeepSeek Harness 挂在 tools/post-execute 上的循环卫生守卫，检测连续重复调用并注入温和纠偏提示。',
+    oneLiner: 'DeepSeek Harness 挂在 tools/post-execute 上的防死循环保护插件，检测连续重复调用并注入温和纠偏提示。',
     mechanism:
       '对工具名与按 key 深度排序后的参数做精确匹配，在连续重复达到第 3、5、8 次时通过 additionalContexts 注入软提醒而非硬中断。遇到 wait_agent、job_output、ask_user_question 时重置计数；忽略 todo_write、team_task_update、update_goal 等进度记录工具，防止它们夹在中间掩盖真实的死循环。',
     inProject:
@@ -454,7 +454,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     category: 'deepseek-harness',
     oneLiner: 'DeepSeek Harness 统一的零模型费上下文计量服务，通过回放持久会话日志投影输出确定性水位。',
     mechanism:
-      '暴露 measure(session, requestHeader?) 与 estimateMessage(message)：基于持久日志投影统一算出 totalTokens、surfaceTokens 与逐节点 nodes[].tokens，自动叠加模型适配器的视觉图片定价；且仅在请求 envelope 完全一致（headerEquals）时才复用提供方回报的 usage，避免跨路由复用失效数字。',
+      '暴露 measure(session, requestHeader?) 与 estimateMessage(message)：基于持久日志投影统一算出 totalTokens、surfaceTokens 与逐节点 nodes[].tokens，自动叠加模型适配器的视觉图片定价；且仅在请求参数结构完全一致（headerEquals）时才复用服务端返回的 usage，避免跨路由复用失效数字。',
     inProject:
       '让压缩规划（compaction-basic）、占用显示 UI 与遥测监控共享完全一致的确定性计量结果，无需各自重复估算。',
     sourceRef: 'packages/llm/token-meter/src/index.ts · README.zh.md',
@@ -556,7 +556,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'ctx.tools.guard()（一票否决硬守卫）',
     aliases: ['ctx.tools.guard()', 'ctx.tools.guard'],
     category: 'deepseek-harness',
-    oneLiner: '排在权限审批之后的同步硬红线：只允许拦住调用，不允许任何插件或免审模式把它翻盘放行。',
+    oneLiner: '排在权限审批之后的同步一票否决检查：只允许拦住调用，不允许任何插件或免审模式把它翻盘放行。',
     mechanism:
       '守卫函数只能返回 undefined（不反对）或拒绝理由字符串（直接拦死），根本没有“允许”这个返回值。哪怕用户开启了自动免审把 tools/pre-execute 全改成了 allow，硬守卫依然一票否决。',
     inProject:
@@ -595,9 +595,9 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'workflow-ptc（动态代码工作流）',
     aliases: ['workflow-ptc'],
     category: 'deepseek-harness',
-    oneLiner: '复用 PTC 沙箱底座，让模型写一段 JS 脚本把几十上百个子 Agent 编排成并发扇出或分阶段流水线。',
+    oneLiner: '复用 PTC 沙箱底座，让模型写一段 JS 脚本把几十上百个子 Agent 编排成大规模并发或分阶段流水线。',
     mechanism:
-      '通过 workflow 工具提供 5 个编排原语：agent() 派发受管子 Agent（支持 Schema 结构化交接，单点失败返回 null 不拖垮整条链）、parallel() 并发扇出（单次上限 4096）、pipeline() 流水线推进、phase()/log() 仅向界面汇报进度不污染父上下文。',
+      '通过 workflow 工具提供 5 个编排原语：agent() 派发受管子 Agent（支持 Schema 结构化输出校验，单点失败返回 null 不拖垮整条链）、parallel() 并发派发（单次上限 4096）、pipeline() 流水线推进、phase()/log() 仅向界面汇报进度不污染父上下文。',
     inProject:
       '总派发上限 1,000 个子 Agent，并发数默认按 CPU 核数解析，中止时一键清理沙箱进程和全部在途子 Agent。',
     sourceRef: 'packages/workflow/workflow-ptc/README.zh.md',
@@ -709,12 +709,12 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   },
   {
     id: 'preset-generation',
-    term: 'agentPreset 代际保留（Generation）',
-    aliases: ['代际保留', 'agentPreset'],
+    term: 'agentPreset 配置版本隔离（Generation）',
+    aliases: ['配置版本隔离', 'agentPreset'],
     category: 'deepseek-harness',
-    oneLiner: '把人设、工具集和技能集打包为角色预设，后台修改配置生成新一代时，正在运行的老会话继续稳守旧一代不漂移。',
+    oneLiner: '把人设、工具集和技能集打包为角色预设，后台修改配置发布新版本时，正在运行的老会话继续稳守旧版本不漂移。',
     mechanism:
-      'DeepSeek Harness 在 Session 事件投影中记录会话实际绑定的预设代际（Generation）。当管理员或用户在后台更新预设配置时，新会话或空白会话会挂入新版本，而正在跑的老会话继续沿用原有代际的工具和提示词，既避免中途行为割裂，也保住既有前缀缓存。',
+      'DeepSeek Harness 在 Session 事件投影中记录会话实际绑定的预设版本（Generation）。当管理员或用户在后台更新预设配置时，新会话或空白会话会挂入新版本，而正在跑的老会话继续沿用原有版本的工具和提示词，既避免中途行为割裂，也保住既有前缀缓存。',
     inProject:
       '由 packages/preset/agent-preset-registry 统一管理，派生子 Agent 时也可以直接按名选用指定预设。',
     sourceRef: 'packages/preset/agent-preset-registry/src/index.ts:32 · session.ts',
@@ -761,7 +761,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   },
   {
     id: 'cross-session-authority',
-    term: '跨会话权威防线与不可豁免安全闸',
+    term: '跨会话权限边界与不可豁免安全检查',
     aliases: ['跨会话权限洗白', 'safetyCheck', 'cross_session_messages_rule'],
     category: 'claude-code',
     oneLiner: '明确“另一个 Agent 会话发来的消息不等于真人用户授权”，堵死平级会话借刀越权与跨机提示注入传染。',
@@ -813,7 +813,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   },
   {
     id: 'goal-autonomy',
-    term: 'Goal 自治循环与防失控护栏',
+    term: 'Goal 自治循环与防失控保护',
     aliases: ['goal-round-driver', 'ScheduleWakeup', 'maxGoalRounds'],
     category: 'general',
     oneLiner: '让 Agent 在一轮结束后无需人工催促自动推进多轮长目标，同时严防死循环、草率认输和重启后半夜空烧额度。',
@@ -829,7 +829,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'Dynamic Workflows（确定性脚本工作流）',
     aliases: ['Dynamic Workflows', 'StructuredOutput', 'resumeFromRunId'],
     category: 'claude-code',
-    oneLiner: '把“当协调器的模型”换成一段确定性 JS 脚本，一次性扇出几十上百个叶子子代理，带强校验交接与断点续跑。',
+    oneLiner: '把“当协调器的模型”换成一段确定性 JS 脚本，一次性并发派发几十上百个叶子子代理，带强校验结果与断点续跑。',
     mechanism:
       '脚本禁用 Date.now 与 Math.random 保证可重放；默认用无屏障 pipeline() 让每条任务独立穿过各阶段压缩总耗时，只有跨项去重才用 parallel() 屏障。给 agent() 传 schema 时自动注入 StructuredOutput 工具强校验输出，每次调用按内容哈希记入 journal.jsonl，中断后凭 resumeFromRunId 跳过已完成前缀。',
     inProject:
@@ -849,6 +849,123 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
       '完工后可自动在功能分支提交代码并开 draft PR，但严禁直推 main/master、force-push 或自动 merge。',
     sourceRef: 'docs/21-background-fleet.md · claude agents / attach / logs',
     related: ['goal-autonomy', 'git-worktree'],
+  },
+  {
+    id: 'bypass-immune',
+    term: 'bypass-immune 安全硬边界',
+    aliases: ['bypass-immune', 'DANGEROUS_FILES', 'DANGEROUS_DIRECTORIES', 'bypassPermissions'],
+    category: 'claude-code',
+    oneLiner: '即便用户开启了全自动免审模式，仍排在免审判定之前、绝不允许静默跳过的核心文件与目录红线。',
+    mechanism:
+      '权限判定链把敏感配置（.gitconfig、.bashrc、.mcp.json）与关键目录（.git/、.claude/）以及显式 ask 规则放在 bypassPermissions 分支之前执行。这样即便在宽松模式下，攻击者也无法借仓库文档静默植入持久化后门。',
+    inProject:
+      'Claude Code 在 hasPermissionsToUseToolInner 与 filesystem.ts 中对路径做大小写归一化匹配，命中即强制拦截或要求人工确认。',
+    sourceRef: 'src/utils/permissions/permissions.ts · src/utils/permissions/filesystem.ts',
+    related: ['reasoning-blind-classifier', 'sandbox-escalation'],
+  },
+  {
+    id: 'reasoning-blind-classifier',
+    term: '防忽悠输入裁剪（reasoning-blind）',
+    aliases: ['reasoning-blind', 'yoloClassifier', 'Auto Review', 'REVIEW_POLICY'],
+    category: 'general',
+    oneLiner: '把待审工具调用送给 AI 安全审核器时，强行去掉主模型的回复正文与思考过程，防止被注入劫持的模型骗过审核。',
+    mechanism:
+      '间接提示注入劫持主模型后，主模型往往会在回复或思考链里编造“用户已明确同意执行此删除/外发命令”。审核器只看客观事实（真实用户输入、历史工具记录、待审参数与规则），完全看不到主模型的自我辩护，彻底切断社会工程绕过路径。',
+    inProject:
+      'Claude Code 的 yoloClassifier 采用 64→4096 两阶段分类加 3/20 连续被拒退回人工；DeepSeek Harness 的 dsh-experimental-auto-review 额外排除 tool results 并保留历史审核前缀以复用 KV Cache。',
+    sourceRef: 'CC: src/utils/permissions/yoloClassifier.ts · DSH: packages/experimental/auto-review/src/index.ts',
+    related: ['bypass-immune', 'approval-seam'],
+  },
+  {
+    id: 'approval-seam',
+    term: 'ctx.approval（一次性审批接口）',
+    aliases: ['ctx.approval', 'dsh-user-approval', 'ApprovalOutcome', 'dsh-permission-presets'],
+    category: 'deepseek-harness',
+    oneLiner: '与前端交互通道解耦的一次性权限审批服务，无人接管一律拒绝，且每次请求强制成对写入审计日志。',
+    mechanism:
+      'dsh-user-approval 通过 approval/request 事件链把审批请求发给 Web 弹窗、CLI 或外部审批服务；策略为 never 时直接在服务内部、事件分发之前确定性拦截。所有批准严格仅限当次（allowed-once），绝不积累永久白名单，并要求在活跃轮次内顺序写入 approval/asked 与 approval/decided 事件。',
+    inProject:
+      '与 dsh-sandbox-policy 组成两个独立配置维度，经 dsh-permission-presets 打包给用户选择。',
+    sourceRef: 'packages/interaction/user-approval/src/index.ts · packages/interaction/permission-presets/src/index.ts',
+    related: ['sandbox-escalation', 'one-way-credentials'],
+  },
+  {
+    id: 'sandbox-escalation',
+    term: '统一沙箱策略与单次审批提权',
+    aliases: ['ctx.sandboxPolicy', 'dsh-sandbox-local', 'FS_SANDBOX_DENIED', 'SANDBOX_UNAVAILABLE', 'runnerFailureRules', 'denialSignatures'],
+    category: 'deepseek-harness',
+    oneLiner: '用一套统一沙箱策略管理 Bash、文件、终端与远端 SSH 的目录边界，被拦后允许写明理由申请一次审批重试。',
+    mechanism:
+      'ctx.sandboxPolicy.resolve() 按“已批准单次模式 > 会话事件 > 部署默认 read-only”逐次计算；底层覆盖 Linux bwrap/Landlock、macOS Seatbelt 与 Windows ACL，如实上报 full/partial 且缺少可用沙箱直接报 SANDBOX_UNAVAILABLE（绝不无隔离放行）。通过后端专属 stderr 规则先判沙箱故障、再判权限拦截，被拒后模型可带最小所需模式与理由在同轮次申请一次审批重试。',
+    inProject:
+      'dsh-fs-sandbox 共用同一份可写目录清单并在写入前重新解析真实路径，保证文件工具与进程沙箱边界始终一致。',
+    sourceRef: 'packages/sandbox/sandbox/src/index.ts · sandbox-policy · sandbox-local · fs-sandbox',
+    related: ['approval-seam', 'one-way-credentials'],
+  },
+  {
+    id: 'one-way-credentials',
+    term: '单向密钥隔离（dsh-credentials）',
+    aliases: ['dsh-credentials', 'CredentialRef', 'CredentialsController', 'FS_NOT_OBSERVED', 'FS_STALE_VERSION'],
+    category: 'deepseek-harness',
+    oneLiner: '配置文件只存环境变量名、控制接口只写不可读的零明文密钥架构，彻底杜绝明文凭据流向前端或模型。',
+    mechanism:
+      'CredentialRef 只记录环境变量名，每次实际调用按需实时读取以支持免重启换密钥；CredentialsController 只提供写入接口，不存在任何回传明文密钥的读接口，describe() 只返回脱敏预览，并靠 modifyRecord 跨进程锁保证 OAuth 刷新原子安全。',
+    inProject:
+      '与 dsh-fs-observation-policy（先读再改与版本核验）及 packages/guard/ 防死循环超时保护共同构成底层安全能力。',
+    sourceRef: 'packages/credentials/credentials/src/index.ts · packages/fs/fs-observation-policy/src/index.ts',
+    related: ['approval-seam', 'sandbox-escalation'],
+  },
+  {
+    id: 'blocked-on-user-span',
+    term: 'tool.blocked_on_user 独立计时 Span',
+    aliases: ['tool.blocked_on_user', 'logicalParentUuid', 'logPermissionDecision', 'TRACEPARENT'],
+    category: 'claude-code',
+    oneLiner: '在工具调用耗时树里把“等人类点确认”单独拆成子 Span，避免人工等待时间把真实工具性能淹没。',
+    mechanism:
+      'Claude Code 在 claude_code.tool 下分出 tool.blocked_on_user 与 tool.execution 两个子 Span：前者由 logPermissionDecision 回填审批来源与真实弹窗等待毫秒数；配合本地 JSONL 的 parentUuid / logicalParentUuid 双指针，压缩历史后仍可完整回查多轮因果。',
+    inProject:
+      '同时在并发模型请求时显式传递 Span 句柄防串台，活跃 Span 由弱引用加 30 分钟后台清理防止内存泄漏。',
+    sourceRef: 'src/utils/telemetry/sessionTracing.ts · src/utils/sessionStorage.ts',
+    related: ['feedback-only-otel', 'keyless-snapshot-replay'],
+  },
+  {
+    id: 'feedback-only-otel',
+    term: 'FEEDBACK_ONLY 反馈后导出与脱敏链',
+    aliases: ['FEEDBACK_ONLY', 'dsh-otel', 'sessionTelemetry/record', 'dsh-session-telemetry-otel'],
+    category: 'deepseek-harness',
+    oneLiner: '默认拒绝静默全量上传会话日志，仅在用户主动提交反馈时释放截至该步的深拷贝前缀，并经报错即拦的脱敏链清洗。',
+    mechanism:
+      'ctx.otel 把产品埋点与会话日志分成两条物理隔离通道且严控 4MB 整包上限；外发前先复制不含 data 的 sourceEvent 与独立 body 过 sessionTelemetry/record 脱敏链，任一脱敏插件报错或丢失外层元数据立即拦截，本地主日志永不改写，服务端按 (session.id, format_version, event.seq) 去重。',
+    inProject:
+      '支持逐条与按批（128 条 / 1MB）上报，发模型请求、恢复历史会话与父会话反馈均不触发上传。',
+    sourceRef: 'packages/telemetry/otel/ · packages/session/session-telemetry/ · session-telemetry-otel/',
+    related: ['blocked-on-user-span', 'keyless-snapshot-replay'],
+  },
+  {
+    id: 'keyless-snapshot-replay',
+    term: '无密钥录制回放快照（test:snapshot）',
+    aliases: ['test:snapshot', 'dsh-llm-replay', 'normalizeSessionSnapshot', 'workspace.expected/'],
+    category: 'deepseek-harness',
+    oneLiner: '只 Mock 非确定模型响应流，其余全部跑真实构建产物并直接核对磁盘结果，在无 API Key 的 CI 里确定性验回归。',
+    mechanism:
+      '用真实子进程运行打包后的 lib/bin.js（覆盖 Headless/SDK/ACP/Web），经 dsh-llm-replay 注入录制流，normalizeSessionSnapshot 稳定化动态 ID、路径与系统提示词/Schema 并独立核对配套预期文件；磁盘改动靠 workspace.expected/ 逐字节比对，不轻信模型口头汇报。',
+    inProject:
+      'CI 强制只读 DSH_SNAPSHOT=replay；record/refresh 绝不自动改写 workspace.expected/，配合 built-bin.e2e.ts 防止打包导出回归。',
+    sourceRef: 'docs/testing.zh.md · packages/test-support/session-snapshot/src/normalize.ts',
+    related: ['persistence-schema-evolution', 'feedback-only-otel'],
+  },
+  {
+    id: 'persistence-schema-evolution',
+    term: '持久化日志格式兼容校验（persistence-changes）',
+    aliases: ['same-version', 'version-bump', 'finalized/vN', '@persistenceReserved'],
+    category: 'deepseek-harness',
+    oneLiner: '把全部持久化会话头与事件类型提取为 16 位结构哈希表，在 CI 自动判断改动会不会破坏历史旧日志。',
+    mechanism:
+      '只有真正改了字段语义才变哈希，注释和调换顺序不误报；加可选字段、新事件或更高 data.version（保留旧分支）允许 same-version，可选改必选、改类型、删字段或碰 @persistenceReserved 禁区强制人工评审或显式 version-bump，并由不可改 finalized/vN.json 基线护航。',
+    inProject:
+      '每次格式变更落 4 份配套记录（英/中说明、双语一致性与 .schema.json），且保留历史版本快照实测迁移。',
+    sourceRef: 'docs/persistence-changes/README.zh.md · scripts/persistence-finalization.ts',
+    related: ['keyless-snapshot-replay', 'event-sourcing'],
   },
 ];
 

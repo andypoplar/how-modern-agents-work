@@ -78,7 +78,7 @@ const ASPECTS: ComparisonAspect[] = [
     dshName: '上限 10 并发池 + 三阶段 5 关（冻结参数）',
     dshBrief: '参数 deepFreeze 禁偷改 + guard() 一票否决 + 仅 dispatch 并发重叠',
     dshTakeaway:
-      '先等整步落盘再进上限 10 滑动并发池与独占屏障；调用硬拆为 prepare → dispatch → complete，参数进门就 deepFreeze 冻死禁止 pre-execute 偷改以保审计回放 100% 一致；审批之后另设不可翻盘的 ctx.tools.guard() 硬红线，后置质检还可对成功结果一票翻盘。',
+      '先等整步落盘再进上限 10 滑动并发池与独占屏障；调用硬拆为 prepare → dispatch → complete，参数进门就 deepFreeze 冻死禁止 pre-execute 偷改以保审计回放 100% 一致；审批之后另设不可翻盘的 ctx.tools.guard() 安全底线，后置质检还可对成功结果一票翻盘。',
     whenToChoose:
       '需要用户脚本灵活修正路径或注入默认参数时，可允许前置 Hook 改写输入；强调审计回放绝对一致且防止全自动免审模式越权时，必须冻结参数并加一票否决硬守卫。',
   },
@@ -146,7 +146,7 @@ export function DualComparisonView() {
             }}
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            <span>返回 4 切面全景</span>
+            <span>返回 4 维度全景</span>
           </button>
         )}
       </div>
@@ -162,7 +162,7 @@ export function DualComparisonView() {
         >
           <div>
             <h3 className="text-base font-semibold" style={{ color: 'var(--color-text-primary)' }}>
-              四大工具架构切面全景图谱
+              四大工具核心维度全景对照
             </h3>
             <p className="mt-1 text-xs" style={{ color: 'var(--color-text-muted)' }}>
               把“注册组装、调用范式、执行流水线、跨环境与 MCP 治理”拆开看更通透——点击任意一行同屏对比两家专属结构图
@@ -270,7 +270,7 @@ export function DualComparisonView() {
                   Claude Code · {aspect.ccName}
                 </span>
                 <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                  切面 {aspect.code}
+                  维度 {aspect.code}
                 </span>
               </div>
 
@@ -294,7 +294,7 @@ export function DualComparisonView() {
                   DeepSeek Harness · {aspect.dshName}
                 </span>
                 <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                  切面 {aspect.code}
+                  维度 {aspect.code}
                 </span>
               </div>
 

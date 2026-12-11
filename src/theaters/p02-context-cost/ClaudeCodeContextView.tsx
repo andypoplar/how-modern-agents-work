@@ -93,7 +93,7 @@ const STAGES: ContextStage[] = [
       },
       {
         heading: '路径 B · 缓存编辑 cache_edits（缓存仍热，本地零改写）',
-        body: '活跃对话中累计可压缩工具结果超过 TRIGGER_THRESHOLD（10 条）时，绝不改写本地消息字节（否则 100K+ 前缀缓存立刻失效），而是为最早的 active.length - 5 条（KEEP_RECENT = 5）生成 { type: "cache_edits", edits: [{ type: "delete_tool_result", tool_use_id }] } 块，通过 pinCacheEdits() 钉在用户消息位置上并在后续请求原位重发，由服务端在缓存中就地删除。',
+        body: '活跃对话中累计可压缩工具结果超过 TRIGGER_THRESHOLD（10 条）时，绝不改写本地消息字节（否则 100K+ 前缀缓存立刻失效），而是为最早的 active.length - 5 条（KEEP_RECENT = 5）生成 { type: "cache_edits", edits: [{ type: "delete_tool_result", tool_use_id }] } 块，通过 pinCacheEdits() 钉在用户消息位置上并在后续请求按原位置重发，由服务端在缓存中就地删除。',
       },
       {
         heading: '路径 C · API 原生 context_management.edits',
@@ -132,13 +132,13 @@ const STAGES: ContextStage[] = [
     id: 'autocompact',
     order: 5,
     label: '05 · Autocompact',
-    title: '五重门禁与双通道全量摘要：优先复用 summary.md，连续失败 3 次熔断',
+    title: '五重触发检查与双通道全量摘要：优先复用 summary.md，连续失败 3 次熔断',
     file: 'src/services/compact/autoCompact.ts:62-375 · sessionMemoryCompact.ts:234-516 · prompt.ts',
     summary:
       '第 5 级是主动压缩的最后防线，按成本拆成「5a 复用会话笔记」和「5b Fork 子 Agent 生成 9 段摘要」两条子通道，并在压缩前插入 compact_boundary 标记（后续仅发送边界之后的消息）。',
     keyPoints: [
       {
-        heading: '五重触发门禁与精确阈值公式',
+        heading: '五重触发检查与精确阈值公式',
         body: 'shouldAutoCompact() 需同时满足 5 项条件：① 递归守卫（querySource 非 compact / session_memory 防死循环）；② 三重开关未禁用；③ 非 Reactive-only 模式；④ Context Collapse 未活跃抑制；⑤ tokenCount − snipTokensFreed ≥ effectiveWindow − 13,000（AUTOCOMPACT_BUFFER_TOKENS）。其中 effectiveWindow = contextWindow − min(maxOutputTokens, 20,000)（20K 基于 p99.99 实测摘要输出 17,387 Token），200K 窗口下触发线约 167K~179K（提前 20K 出 UI 警告）。',
       },
       {
@@ -224,7 +224,7 @@ const STAGES: ContextStage[] = [
       },
       {
         heading: '会话级粘性锁存（Sticky Latches）与消息规范化',
-        body: 'TTL 与 4 个 Beta Header（AFK、fast-mode、cache-editing、thinking-clear）均参与缓存键计算：setPromptCache1hEligible() 首轮锁定 1h 资格，4 个 Header 一经发送即锁存至 /clear 或 /compact。发前经 normalizeMessagesForAPI() 重排附件、过滤虚拟消息、合并同 ID 分裂响应并修复孤儿 tool_use/tool_result；addCacheBreakpoints() 先原位重插已钉住的 cache_edits，再于消息末尾非 thinking 块打上 cache_control 断点（辅助查询打在倒数第二条防污染主链）。',
+        body: 'TTL 与 4 个 Beta Header（AFK、fast-mode、cache-editing、thinking-clear）均参与缓存键计算：setPromptCache1hEligible() 首轮锁定 1h 资格，4 个 Header 一经发送即锁存至 /clear 或 /compact。发前经 normalizeMessagesForAPI() 重排附件、过滤虚拟消息、合并同 ID 分裂响应并修复孤儿 tool_use/tool_result；addCacheBreakpoints() 先按原位置重插已钉住的 cache_edits，再于消息末尾非 thinking 块打上 cache_control 断点（辅助查询打在倒数第二条防污染主链）。',
       },
     ],
     codeSnippet:
@@ -266,7 +266,7 @@ const STAGES: ContextStage[] = [
       },
       {
         heading: '复用缓存安全参数与单次防环守卫',
-        body: '传入 hasAttempted 标记保证每轮最多尝试一次反应式压缩，并透传 cacheSafeParams（systemPrompt、userContext、systemContext 等）复用安全上下文；压缩成功后构建压缩后消息，以 reactive_compact_retry 经 Continue Site 回到循环顶部重新发起请求。',
+        body: '传入 hasAttempted 标记保证每轮最多尝试一次反应式压缩，并传入 cacheSafeParams（systemPrompt、userContext、systemContext 等）复用安全上下文；压缩成功后构建压缩后消息，以 reactive_compact_retry 经 Continue Site 回到循环顶部重新发起请求。',
       },
     ],
     codeSnippet:
@@ -295,7 +295,7 @@ const ARCHITECTURE_OVERVIEW = {
       index: '03',
       title: '压缩后受控现场恢复与跨压缩预算结转',
       detail:
-        '全量摘要完成后自动回注最近前 5 个文件（单文件 ≤5K Token）与已激活技能（≤25K Token），按主线程/子代理边界执行 runPostCompactCleanup，并将 Task Budget 跨压缩持续结转至外层金额门禁。',
+        '全量摘要完成后自动回注最近前 5 个文件（单文件 ≤5K Token）与已激活技能（≤25K Token），按主线程/子代理边界执行 runPostCompactCleanup，并将 Task Budget 跨压缩持续结转至外层金额上限。',
     },
   ],
   sourceFiles: [

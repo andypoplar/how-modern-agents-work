@@ -108,11 +108,11 @@ export const DEEPSEEK_PATTERNS: DeepSeekPatternSpec[] = [
     id: 'workflow-ptc',
     code: '04',
     shortLabel: 'PTC 代码工作流',
-    title: '复用 PTC 沙箱的动态工作流：一段 JS 脚本扇出批量结构化子代理',
+    title: '复用 PTC 沙箱的动态工作流：一段 JS 脚本并发派发批量结构化子代理',
     whenToUse:
-      '需要批量扫描几十个文件、多阶段流水线审查或大规模并发扇出，且绝不想让中间过程噪声挤爆父对话时选用。',
+      '需要批量扫描几十个文件、多阶段流水线审查或大规模并发派发，且绝不想让中间过程噪声挤爆父对话时选用。',
     orchestrator: '沙箱 JS 编排脚本',
-    topology: 'pipeline / parallel → 叶子扇出',
+    topology: 'pipeline / parallel → 叶子并发派发',
     isolation: 'OS 文件沙箱 + 单点失败返回 null',
     keyPoints: [
       {
@@ -120,7 +120,7 @@ export const DEEPSEEK_PATTERNS: DeepSeekPatternSpec[] = [
         body: '通过 workflow 工具提供 agent()、parallel(thunks)（单次上限 4096）、pipeline()、phase() 与 log() 五个原语。进度日志仅向界面汇报，绝不污染父级上下文；并发数默认按 CPU 核数解析，总派发上限 1,000 个子代理。',
       },
       {
-        heading: 'Schema 结构化交接 + 单点失败隔离 + 硬守卫封尾',
+        heading: 'Schema 结构化输出 + 单点失败隔离 + 硬守卫封尾',
         body: 'agent() 支持传入 Schema 强校验结构化输出，单个任务异常自动隔离返回 null 不拖垮整批。子代理交完 structured_output 后由 ctx.tools.guard() 立刻拦死同轮后续排队工具；中止工作流时一键清理沙箱进程和全部在途子代理。',
       },
     ],
@@ -132,10 +132,10 @@ export const DEEPSEEK_PATTERNS: DeepSeekPatternSpec[] = [
     id: 'inbox-autonomy',
     code: '05',
     shortLabel: '收件箱自治与定时',
-    title: '5 个正交长任务插件统一汇入收件箱：防重启空烧与防关机雪崩',
+    title: '5 个独立长任务插件统一汇入收件箱：防重启空烧与防关机雪崩',
     whenToUse:
       '需要“先拟方案再动工”、后台跑 10 分钟慢构建、通宵推进单目标，或跨天按 Cron/RRULE 定期巡检时按需挂载。',
-    orchestrator: '正交插件 → 统一事件溯源收件箱',
+    orchestrator: '独立插件 → 统一事件溯源收件箱',
     topology: '事件驱动续推 + Host 级定时投递',
     isolation: '会话隔离 Jobs + 重启默认关续行',
     keyPoints: [
@@ -144,7 +144,7 @@ export const DEEPSEEK_PATTERNS: DeepSeekPatternSpec[] = [
         body: 'plan-mode 仅通过指引与 exit_plan_mode 评审方案，刻意不私自删工具（硬只读交由沙箱策略）；todo_write 经投影跨轮恢复；长耗时构建注册为 ctx.jobs 后台运行，完工自动通知且严格按会话隔离。',
       },
       {
-        heading: 'goal-round-driver：全树空闲续推 + 三道防空烧护栏',
+        heading: 'goal-round-driver：全树空闲续推 + 三道防空烧保护',
         body: '当主 Agent 与所有子代理全部进入 idle、目标仍为 active 且未达 maxGoalRounds 时，自动投递 <goal_round> 唤醒下一轮。人类新消息到达立刻让行；会话恢复或 fork 后自动续行一律默认关闭，防止机器重启后半夜悄悄空烧额度。',
       },
       {

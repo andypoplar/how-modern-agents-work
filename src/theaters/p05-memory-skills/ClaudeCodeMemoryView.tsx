@@ -100,7 +100,7 @@ export const CLAUDE_CODE_MEMORY_ASPECTS: ClaudeCodeMemoryAspectSpec[] = [
     metaCells: [
       { label: '怎么发现', value: '五源合并（内置优先）' },
       { label: '何时加载', value: '1% 预算增量目录 + 按需读正文' },
-      { label: '安全护栏', value: '前向白名单 + MCP 禁 Shell' },
+      { label: '安全保护', value: '前向白名单 + MCP 禁 Shell' },
     ],
     keyPoints: [
       {
@@ -199,7 +199,7 @@ export function ClaudeCodeMemoryView() {
                   color: 'var(--color-brand-claude)',
                 }}
               >
-                Claude Code · 切面 {aspect.code}
+                Claude Code · 维度 {aspect.code}
               </span>
               <span className="text-xs font-semibold" style={{ color: 'var(--color-text-primary)' }}>
                 {aspect.shortLabel}
@@ -207,7 +207,7 @@ export function ClaudeCodeMemoryView() {
             </div>
 
             <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-              {currentIdx + 1} / {CLAUDE_CODE_MEMORY_ASPECTS.length} 个核心切面
+              {currentIdx + 1} / {CLAUDE_CODE_MEMORY_ASPECTS.length} 个核心维度
             </span>
           </div>
 
@@ -230,7 +230,7 @@ export function ClaudeCodeMemoryView() {
                 type="button"
                 disabled={currentIdx <= 0}
                 onClick={() => handleStep(-1)}
-                aria-label="上一个切面"
+                aria-label="上一个维度"
                 className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35"
                 style={{
                   backgroundColor: 'var(--color-bg-surface)',
@@ -243,7 +243,7 @@ export function ClaudeCodeMemoryView() {
                 type="button"
                 disabled={currentIdx >= CLAUDE_CODE_MEMORY_ASPECTS.length - 1}
                 onClick={() => handleStep(1)}
-                aria-label="下一个切面"
+                aria-label="下一个维度"
                 className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35"
                 style={{
                   backgroundColor: 'var(--color-bg-surface)',

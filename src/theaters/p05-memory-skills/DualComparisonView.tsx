@@ -49,7 +49,7 @@ const ASPECTS: ComparisonAspect[] = [
   {
     id: 'memory-when',
     code: '02',
-    label: '何时写与何时取（召回与护栏）',
+    label: '何时写与何时取（召回与保护）',
     question: '什么时候自动写记忆、什么时候取出来？怎么防过时盲信、越权偷看与爆窗？',
     ccAspectId: 'memory-when',
     ccName: '异步语义召回 + 共享缓存提取',
@@ -57,7 +57,7 @@ const ASPECTS: ComparisonAspect[] = [
     ccTakeaway:
       '读时：开机载索引，对话中单次扫前 30 行元数据后由 Sonnet 异步预取最多 5 条，超 1 天贴 memoryAge 过时警告并强制先核验代码再断言。写时：除显式 /remember 外，回合结束由 Stop Hook 派共享热缓存的 runForkedAgent 静默提炼，靠 pendingContext 防并发写乱。',
     dshAspectId: 'session-query',
-    dshName: '原始日志 FTS5 + 4 道工具护栏',
+    dshName: '原始日志 FTS5 + 4 道安全检查',
     dshBrief: '每步自动追加原始日志不受压缩影响；按需调 5 工具受 cwd 与限流守卫',
     dshTakeaway:
       '写时：原始 Session Log 每步追加落盘永不删改（完全不受 /compact 影响），session-query-sqlite 建本地 FTS5 倒排索引。取时：按需挂载 5 个无游标只读工具，凭 exec.agent cwd 字符串严格相等防探针、隐藏游标与 limit（写死 100）、超大事件复用 spill-policy。',
@@ -85,7 +85,7 @@ const ASPECTS: ComparisonAspect[] = [
   {
     id: 'skill-continuity',
     code: '04',
-    label: '执行隔离、压缩保活与代际演进',
+    label: '执行隔离、压缩保活与配置版本隔离',
     question: '技能执行如何兼顾调参与隔离？长会话压缩或后台热更配置后，怎么保证不丢失、不漂移？',
     ccAspectId: 'skill-isolation',
     ccName: 'Inline / Fork 双模式 + 压缩回注',
@@ -93,12 +93,12 @@ const ASPECTS: ComparisonAspect[] = [
     ccTakeaway:
       'Inline 模式在主对话里通过 contextModifier 动态调整允许工具、模型与思考深度；Fork 模式派独立子代理隔噪声、结束即清理。触发全量压缩后，按 invokedAt 降序且按 agentId 隔离自动回注最近激活技能（5K/技能、25K 总预算）。',
     dshAspectId: 'preset-generation',
-    dshName: 'agentPreset 打包与版本代际保留',
+    dshName: 'agentPreset 打包与配置版本隔离',
     dshBrief: '人设 + 工具 + 技能整体打包 · 升 Gen 2 时运行中老会话继续稳守 Gen 1',
     dshTakeaway:
       '把人设、工具集与技能集打包为声明式 agentPreset，并将生效版本写入 Session 事件投影。后台热更新发布第 2 代时，运行中的老会话继续沿用第 1 代，避免中途规则割裂或打碎前缀缓存，新会话与空白会话无缝挂入第 2 代。',
     whenToChoose:
-      '长会话既怕压缩把技能指令洗掉，也怕后台热更让进行到一半的对话突然切换规则——前者需按预算回注，后者需按会话固定配置代际。',
+      '长会话既怕压缩把技能指令洗掉，也怕后台热更让进行到一半的对话突然切换规则——前者需按预算回注，后者需按会话固定配置版本。',
   },
 ];
 
@@ -170,7 +170,7 @@ export function DualComparisonView() {
             }}
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            <span>返回 4 切面全景</span>
+            <span>返回 4 维度全景</span>
           </button>
         )}
       </div>
@@ -187,10 +187,10 @@ export function DualComparisonView() {
           <div className="surface-outer space-y-3 p-5 md:p-6">
             <div>
               <h3 className="text-base font-semibold" style={{ color: 'var(--color-text-primary)' }}>
-                四大记忆与技能切面全景图谱
+                四大记忆与技能核心维度全景对照
               </h3>
               <p className="mt-1 text-xs" style={{ color: 'var(--color-text-muted)' }}>
-                记忆与技能不是单向流程，而是“存什么、何时写与取、怎么披露与隔离”四个独立切面——点击任意一行进入双结构图同屏对照
+                记忆与技能不是单向流程，而是“存什么、何时写与取、怎么披露与隔离”四个独立维度——点击任意一行进入双结构图同屏对照
               </p>
             </div>
 
@@ -322,7 +322,7 @@ export function DualComparisonView() {
                   Claude Code · {aspect.ccName}
                 </span>
                 <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                  切面 {aspect.code}
+                  维度 {aspect.code}
                 </span>
               </div>
 
@@ -346,7 +346,7 @@ export function DualComparisonView() {
                   DeepSeek Harness · {aspect.dshName}
                 </span>
                 <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                  切面 {aspect.code}
+                  维度 {aspect.code}
                 </span>
               </div>
 

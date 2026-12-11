@@ -143,9 +143,9 @@ export const P05_INTERVIEW_BRIEF: InterviewBrief = {
             '模型调 skill({ name }) 和人敲 /name 注入完全一致的 <skill_content>，并在目录末尾提示防重复调用；高危技能配 disable-model-invocation 直接从模型目录剔除、仅允许人手动触发；技能来源按三角 Seam 解耦，切到远端主机自动发现远端项目技能。',
         },
         {
-          title: 'agentPreset 代际保留（Generation），热更新不惊动老会话',
+          title: 'agentPreset 配置版本隔离（Generation），热更新不惊动老会话',
           detail:
-            '将人设、工具集与技能集整体打包为角色预设，并把实际生效代际记入 Session 事件投影。后台修改配置发布第 2 代时，正在运行的老会话继续稳守第 1 代的工具与规则，既避免中途行为割裂，也保住既有前缀缓存。',
+            '将人设、工具集与技能集整体打包为角色预设，并把实际生效版本记入 Session 事件投影。后台修改配置发布第 2 代时，正在运行的老会话继续稳守第 1 代的工具与规则，既避免中途行为割裂，也保住既有前缀缓存。',
         },
       ],
     },
@@ -167,7 +167,7 @@ export const P05_INTERVIEW_BRIEF: InterviewBrief = {
       deepseekHarness: 'session-query + SQLite FTS5 全文倒排索引，5 个无游标只读工具查会话/事件/血缘/压缩链',
     },
     {
-      dimension: '防过时与安全护栏',
+      dimension: '防过时与安全保护',
       claudeCode: 'memoryAge 人类可读过时警告 + TRUSTING_RECALL 核验 + 排除 projectSettings 防路径投毒',
       deepseekHarness: 'cwd 严格隔离与盲猜匿名化 + 隐藏分页游标与 limit（上限 100）+ 复用 spill-policy 落盘',
     },
@@ -184,7 +184,7 @@ export const P05_INTERVIEW_BRIEF: InterviewBrief = {
     {
       dimension: '执行隔离与长会话连续性',
       claudeCode: 'Inline（contextModifier）与 Fork 子代理双模式 + 远程禁 Shell + 压缩后按 25K 预算回注',
-      deepseekHarness: '双入口同渲染 + disable-model-invocation 仅人触发 + agentPreset 代际保留稳守老会话',
+      deepseekHarness: '双入口同渲染 + disable-model-invocation 仅人触发 + agentPreset 配置版本隔离稳守老会话',
     },
   ],
 };

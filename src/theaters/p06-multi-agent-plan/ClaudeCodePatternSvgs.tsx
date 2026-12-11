@@ -205,7 +205,7 @@ export function ClaudeCodePatternSvg({
             结果回传：同步嵌入 / 超过 120 秒自动转后台 &lt;task-notification&gt;
           </text>
           <text x={320} y={479} textAnchor="middle" fontSize="10.5" fill="var(--color-text-muted)">
-            原子 notified 标志防重复通知 · 开启分类器时交接前扫描防间接提示注入
+            原子 notified 标志防重复通知 · 开启分类器时汇报前扫描防间接提示注入
           </text>
         </g>
       )}
@@ -442,7 +442,7 @@ export function ClaudeCodePatternSvg({
 
           <rect x={438} y={184} width={168} height={114} rx={16} fill="var(--color-bg-nested)" />
           <text x={522} y={208} textAnchor="middle" fontSize="11.5" fontWeight={700} fill="var(--color-text-primary)">
-            入站：剥夺用户权威
+            入站：不给用户授权效力
           </text>
           <text x={522} y={228} textAnchor="middle" fontSize="10" fill="var(--color-text-secondary)">
             外部消息绝非用户意图
@@ -560,7 +560,7 @@ export function ClaudeCodePatternSvg({
           {/* Bottom 3 Runtime Guarantees */}
           <rect x={24} y={352} width={186} height={96} rx={18} fill="var(--color-bg-nested)" />
           <text x={117} y={379} textAnchor="middle" fontSize="12" fontWeight={700} fill="var(--color-text-primary)">
-            StructuredOutput 交接
+            StructuredOutput 输出校验
           </text>
           <text x={117} y={401} textAnchor="middle" fontSize="10" fill="var(--color-text-secondary)">
             传 schema 即注入校验工具
@@ -569,7 +569,7 @@ export function ClaudeCodePatternSvg({
             阶段间传强类型对象
           </text>
           <text x={117} y={435} textAnchor="middle" fontSize="9.5" fill={brand}>
-            叶子摘除编排工具防再扇出
+            叶子摘除编排工具防再派发
           </text>
 
           <rect x={227} y={352} width={186} height={96} rx={18} fill="var(--color-bg-nested)" />
@@ -738,7 +738,7 @@ export function ClaudeCodePatternSvg({
           {/* Bottom note */}
           <rect x={20} y={456} width={600} height={42} rx={16} fill="var(--color-bg-subtle)" />
           <text x={320} y={481} textAnchor="middle" fontSize="11.5" fontWeight={600} fill="var(--color-text-secondary)">
-            时间轴（/goal · /loop）+ 空间轴（Workflow）+ 脱终端（/bg），三轴正交拼齐无人值守
+            时间轴（/goal · /loop）+ 空间轴（Workflow）+ 脱终端（/bg），三个独立维度拼齐无人值守
           </text>
         </g>
       )}

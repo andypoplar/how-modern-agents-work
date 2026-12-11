@@ -95,7 +95,7 @@ const STAGES: GrowthStage[] = [
     keyPoints: [
       '413 上下文超限两阶段恢复：① collapse_drain_retry（提交暂存折叠释放 Token）；不足再走 ② reactive_compact_retry（全量摘要压缩后重试）',
       '输出触顶恢复：③ max_output_tokens_escalate（提升上限到 64K 重试）；不可用时走 ④ max_output_tokens_recovery（注入续写提示，最多 3 次）',
-      '停止前门禁：⑤ stop_hook_blocking（Stop Hook 阻断退出）；⑥ token_budget_continuation（Token 预算未用完续写）；6 项均未触发时 return completed',
+      '停止前检查：⑤ stop_hook_blocking（Stop Hook 阻断退出）；⑥ token_budget_continuation（Token 预算未用完续写）；6 项均未触发时 return completed',
     ],
     codeSnippet: 'transition: collapse_drain_retry | reactive_compact_retry | max_output_tokens_* | stop_hook_blocking | token_budget_continuation',
   },

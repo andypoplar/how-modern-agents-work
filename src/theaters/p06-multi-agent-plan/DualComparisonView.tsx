@@ -65,9 +65,9 @@ const SCENARIOS: ComparisonScenario[] = [
     question: '多名队友同时拆解、抢单并改同一个仓库，怎么防并发覆盖与跨会话越权？',
     ccPatternId: 'agent-teams',
     ccName: 'Agent Teams 团队',
-    ccBrief: '一任务一 JSON 双锁 + 四层寻址 + 剥夺外部会话权威防洗白',
+    ccBrief: '一任务一 JSON 双锁 + 四层寻址 + 外部会话不具用户授权效力',
     ccTakeaway:
-      'Team = TaskList，每个任务独立 JSON 文件配任务/目录双锁与 .highwatermark 防 ID 复用；SendMessage 覆盖队友到跨机 bridge 四层距离，明确平级会话不携用户权威防权限洗白，跨机发信设不可被 bypassPermissions 绕过的 safetyCheck。',
+      'Team = TaskList，每个任务独立 JSON 文件配任务/目录双锁与 .highwatermark 防 ID 复用；SendMessage 覆盖队友到跨机 bridge 四层距离，明确平级会话不具备用户授权效力，防止越权洗白，跨机发信设不可被 bypassPermissions 绕过的 safetyCheck。',
     dshPatternId: 'agent-team',
     dshName: '共享任务板团队',
     dshBrief: 'Promise 串行链 + expectedRevision CAS 双锁 + writeScopes 软预警',
@@ -79,20 +79,20 @@ const SCENARIOS: ComparisonScenario[] = [
   {
     id: 'script-workflows',
     code: '04',
-    label: '脚本驱动大规模扇出',
+    label: '脚本驱动大规模并发',
     question: '面对几十到几百个文件或候选的批量任务，怎么摆脱“模型一轮轮临场调度”？',
     ccPatternId: 'dynamic-workflows',
     ccName: '动态脚本工作流',
     ccBrief: '确定性 JS + pipeline 无屏障 + StructuredOutput + Journal 哈希续跑',
     ccTakeaway:
-      '把协调器换成确定性 JS 脚本（禁 Date.now / Math.random），主推无屏障 pipeline() 压缩总耗时；传 schema 自动注入 StructuredOutput 强校验交接；靠 journal.jsonl 按内容哈希断点续跑，并配并发、4096/1000 上限与 budget 硬预算。',
+      '把协调器换成确定性 JS 脚本（禁 Date.now / Math.random），主推无屏障 pipeline() 压缩总耗时；传 schema 自动注入 StructuredOutput 强校验结构化输出；靠 journal.jsonl 按内容哈希断点续跑，并配并发、4096/1000 上限与 budget 硬预算。',
     dshPatternId: 'workflow-ptc',
     dshName: 'PTC 代码工作流',
     dshBrief: '复用 PTC 沙箱底座 + 5 个编排原语 + 单点失败返回 null 隔离',
     dshTakeaway:
       '直接复用 ptc-runtime-node 独立 OS 沙箱底座，提供 agent / parallel（上限 4096） / pipeline / phase / log 原语；同样支持 Schema 校验与总上限 1000 子代理，并用 ctx.tools.guard() 在交完结构化结果后封死多余副作用。',
     whenToChoose:
-      '两家在大规模扇出上高度共识——确定性控制流归脚本、复杂判断归叶子子代理；超长程百级代理迁移特别需要 Claude Code 的内容哈希断点续跑。',
+      '两家在大规模并发派发上高度共识——确定性控制流归脚本、复杂判断归叶子子代理；超长程百级代理迁移特别需要 Claude Code 的内容哈希断点续跑。',
   },
   {
     id: 'autonomy-schedule',
@@ -103,10 +103,10 @@ const SCENARIOS: ComparisonScenario[] = [
     ccName: '自治与后台舰队',
     ccBrief: '/goal 独立无工具裁判 + /loop 定时 + /bg 本地 Daemon 监管舰队',
     ccTakeaway:
-      '三轴正交：/goal 靠 Stop Hook 无工具裁判（JSON Schema + impossible 刹车）客观验达成；/loop 走 7 天会话 Cron 或 Monitor + 1200s+ 兜底唤醒；/bg 配本地按需 Daemon 监管脱终端常驻舰队并自动提交 draft PR（严禁直推 main）。',
+      '三个独立维度：/goal 靠 Stop Hook 无工具裁判（JSON Schema + impossible 刹车）客观验达成；/loop 走 7 天会话 Cron 或 Monitor + 1200s+ 兜底唤醒；/bg 配本地按需 Daemon 监管脱终端常驻舰队并自动提交 draft PR（严禁直推 main）。',
     dshPatternId: 'inbox-autonomy',
     dshName: '收件箱自治与定时',
-    dshBrief: '5 个正交包汇入收件箱 · 重启默认关续行 · 定时漏跑仅补 1 次',
+    dshBrief: '5 个独立插件包汇入收件箱 · 重启默认关续行 · 定时漏跑仅补 1 次',
     dshTakeaway:
       '将 plan-mode 软引导、会话隔离 ctx.jobs、goal-round-driver（主子全空闲续推，重启/fork 默认关闭防空烧）以及 Host 级 Schedule（关机漏跑仅补最近 1 次防雪崩、expectedUpdatedAt 乐观锁）统一汇入事件溯源收件箱，天然复用冷恢复。',
     whenToChoose:
@@ -177,7 +177,7 @@ export function DualComparisonView() {
           <div className="flex flex-wrap items-baseline justify-between gap-2 pb-1">
             <div>
               <h3 className="text-base font-semibold" style={{ color: 'var(--color-text-primary)' }}>
-                五大协作模式全景图谱
+                五大协作模式全景对照
               </h3>
               <p className="mt-1 text-xs" style={{ color: 'var(--color-text-muted)' }}>
                 多 Agent 不是一条单向流水线，而是按任务复杂度选用的 5 类并列模式——点击任意一行直接同屏对比两家拓扑图

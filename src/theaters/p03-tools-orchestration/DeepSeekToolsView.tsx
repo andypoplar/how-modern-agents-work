@@ -92,7 +92,7 @@ export const DEEPSEEK_TOOLS_ASPECTS: DeepSeekToolsAspectSpec[] = [
     metaCells: [
       { label: '批并发调度', value: '上限 10 滑动池 + 写独占屏障' },
       { label: '参数一致性', value: 'deepFreeze 禁审批链偷改' },
-      { label: '硬红线守卫', value: 'ctx.tools.guard() 一票否决' },
+      { label: '一票否决检查', value: 'ctx.tools.guard() 一票否决' },
     ],
     keyPoints: [
       {
@@ -187,7 +187,7 @@ export function DeepSeekToolsView() {
                   color: 'var(--color-brand-deepseek)',
                 }}
               >
-                DeepSeek Harness · 切面 {aspect.code}
+                DeepSeek Harness · 维度 {aspect.code}
               </span>
               <span className="text-xs font-semibold" style={{ color: 'var(--color-text-primary)' }}>
                 {aspect.shortLabel}
@@ -195,7 +195,7 @@ export function DeepSeekToolsView() {
             </div>
 
             <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-              {currentIdx + 1} / {DEEPSEEK_TOOLS_ASPECTS.length} 个核心切面
+              {currentIdx + 1} / {DEEPSEEK_TOOLS_ASPECTS.length} 个核心维度
             </span>
           </div>
 
@@ -218,7 +218,7 @@ export function DeepSeekToolsView() {
                 type="button"
                 disabled={currentIdx <= 0}
                 onClick={() => handleStep(-1)}
-                aria-label="上一个切面"
+                aria-label="上一个维度"
                 className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35"
                 style={{
                   backgroundColor: 'var(--color-bg-surface)',
@@ -231,7 +231,7 @@ export function DeepSeekToolsView() {
                 type="button"
                 disabled={currentIdx >= DEEPSEEK_TOOLS_ASPECTS.length - 1}
                 onClick={() => handleStep(1)}
-                aria-label="下一个切面"
+                aria-label="下一个维度"
                 className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35"
                 style={{
                   backgroundColor: 'var(--color-bg-surface)',

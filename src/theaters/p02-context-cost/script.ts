@@ -160,7 +160,7 @@ export const P02_INTERVIEW_BRIEF: InterviewBrief = {
         {
           title: 'compactionAnsweredRoute 委托旧大模型代写',
           detail:
-            'Session 投影持续记录“上一次成功应答的模型路由”。切到 64K 小模型前，compaction-basic 在 agent/pre-step 按新模型容量测压，超标时先交由原本容纳得下历史的 1M 旧模型完成摘要，再无缝交接给小模型。',
+            'Session 投影持续记录“上一次成功应答的模型路由”。切到 64K 小模型前，compaction-basic 在 agent/pre-step 按新模型容量测压，超标时先交由原本容纳得下历史的 1M 旧模型完成摘要，再无缝切换给小模型。',
         },
         {
           title: '切窗失败回滚保护，队列输入不丢失',
@@ -194,7 +194,7 @@ export const P02_INTERVIEW_BRIEF: InterviewBrief = {
         {
           title: '尾部 system 补丁 4 重保障与协议自动降级',
           detail:
-            '靠 U 型注意力近因效应 + 原生 role: "system" 权威 + 显式 replacement/retirement 声明生效；支持历史中途 system 的适配器标 systemPromptUpdate: "in-history" 留尾保缓存，只认顶部单一 system 的协议则由适配器合并回顶部确保必生效。',
+            '靠 U 型注意力近因效应 + 原生 role: "system" 指令层级 + 显式 replacement/retirement 声明生效；支持历史中途 system 的适配器标 systemPromptUpdate: "in-history" 留尾保缓存，只认顶部单一 system 的协议则由适配器合并回顶部确保必生效。',
         },
       ],
     },

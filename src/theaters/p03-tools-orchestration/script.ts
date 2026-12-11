@@ -17,7 +17,7 @@ export const P03_INTERVIEW_BRIEF: InterviewBrief = {
         {
           title: '大结果落盘 + 独立动态工作流',
           detail:
-            '面对超大返回用 50K 落盘防撑爆窗口；面对几十个子 Agent 的大规模扇出任务，则通过独立的 Dynamic Workflows 体系用脚本编排，并额外提供断点续跑日志与 Git Worktree 隔离。',
+            '面对超大返回用 50K 落盘防撑爆窗口；面对几十个子 Agent 的大规模并发派发任务，则通过独立的 Dynamic Workflows 体系用脚本编排，并额外提供断点续跑日志与 Git Worktree 隔离。',
         },
       ],
       deepseekHarness: [
@@ -85,7 +85,7 @@ export const P03_INTERVIEW_BRIEF: InterviewBrief = {
             '参数先深拷贝并 deepFreeze，刻意禁止审批链篡改参数——否则日志和界面记着参数 A，底层实际跑了参数 B，审计和确定性回放会彻底裂开。想拦截就直接 deny 告诉模型原因。',
         },
         {
-          title: 'ctx.tools.guard() 守住不可翻盘的硬红线',
+          title: 'ctx.tools.guard() 守住不可翻盘的安全底线',
           detail:
             'pre-execute 是可商量的审批链（比如全自动免审模式会把所有工具都改成 allow）；而排在后面的 guard() 只能返回拒绝理由或弃权，根本没有“放行”选项。例如子 Agent 交完 structured_output 后，guard 直接封死后续排队命令，免审模式也翻不了案。',
         },

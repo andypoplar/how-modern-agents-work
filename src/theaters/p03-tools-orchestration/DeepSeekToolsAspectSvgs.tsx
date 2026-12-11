@@ -25,7 +25,7 @@ export function DeepSeekToolsAspectSvg({
       viewBox="0 0 640 520"
       className={className}
       role="img"
-      aria-label={`DeepSeek Harness 工具系统切面结构图：${aspectId}`}
+      aria-label={`DeepSeek Harness 工具系统结构图：${aspectId}`}
     >
       <defs>
         <marker
@@ -229,7 +229,7 @@ export function DeepSeekToolsAspectSvg({
             同一沙箱顺带撑起 workflow-ptc
           </text>
           <text x={455} y={400} textAnchor="middle" fontSize="10" fill="var(--color-text-secondary)">
-            parallel(4096) / pipeline / agent(schema) 扇出子代理
+            parallel(4096) / pipeline / agent(schema) 并发派发子代理
           </text>
           <text x={455} y={416} textAnchor="middle" fontSize="9.5" fill="var(--color-text-muted)">
             总上限 1,000 子代理 · 图片只传句柄不 inspect 不烧费
@@ -328,7 +328,7 @@ export function DeepSeekToolsAspectSvg({
 
           <rect x={20} y={466} width={600} height={36} rx={16} fill="var(--color-bg-subtle)" />
           <text x={320} y={488} textAnchor="middle" fontSize="11.5" fontWeight={600} fill="var(--color-text-secondary)">
-            参数冻结保证审计回放 100% 真实一致，guard() 守住连免审模式都绕不过的硬红线
+            参数冻结保证审计回放 100% 真实一致，guard() 守住连免审模式都绕不过的安全底线
           </text>
         </g>
       )}

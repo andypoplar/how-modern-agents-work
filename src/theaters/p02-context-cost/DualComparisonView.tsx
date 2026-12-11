@@ -78,7 +78,7 @@ const DIFF_AXES: DiffAxis[] = [
   },
   {
     id: 'cost-guards',
-    label: '成本护栏与防空转机制',
+    label: '成本控制与防空转机制',
     ccHighlightIds: ['autocompact', 'post-compact'],
     dshHighlightIds: ['timeout-policy', 'repeat-guard'],
     ccTakeaway:

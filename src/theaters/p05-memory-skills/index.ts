@@ -16,7 +16,7 @@ export const p05MemorySkillsModule: TheaterModule = {
       tone: 'mechanism',
       badge: '05 · 记忆与技能',
       title: '记忆、知识检索与技能',
-      narration: '按“存什么、何时写与取、技能披露、隔离与代际”四大核心切面拆解结构机制，无需按线性流程阅读。',
+      narration: '按“存什么、何时写与取、技能披露、隔离与版本”四大核心维度拆解结构机制，无需按线性流程阅读。',
     },
   ],
   interviewBrief: P05_INTERVIEW_BRIEF,

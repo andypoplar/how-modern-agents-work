@@ -341,7 +341,7 @@ export function DeepSeekPatternSvg({
             workflow-ptc · 复用 PTC 沙箱的动态代码工作流
           </text>
           <text x={320} y={68} textAnchor="middle" fontSize="10.5" fontWeight={600} fill={brand}>
-            主 Agent 写一段编排脚本，一次扇出几十上百个受管子代理
+            主 Agent 写一段编排脚本，一次并发派发几十上百个受管子代理
           </text>
 
           <path d="M 320 84 L 320 112" fill="none" stroke={brand} strokeWidth={1.8} markerEnd={`url(#${arrowId})`} />
@@ -356,11 +356,11 @@ export function DeepSeekPatternSvg({
           <rect x={42} y={158} width={174} height={82} rx={16} fill="var(--color-bg-nested)" />
           <text x={129} y={184} textAnchor="middle" fontSize="12.5" fontWeight={700} fill="var(--color-text-primary)">agent(prompt)</text>
           <text x={129} y={205} textAnchor="middle" fontSize="10" fill="var(--color-text-secondary)">派发受管子代理</text>
-          <text x={129} y={223} textAnchor="middle" fontSize="10" fill="var(--color-text-muted)">支持 Schema 结构化交接</text>
+          <text x={129} y={223} textAnchor="middle" fontSize="10" fill="var(--color-text-muted)">支持 Schema 结构化输出</text>
 
           <rect x={233} y={158} width={174} height={82} rx={16} fill="var(--color-bg-nested)" />
           <text x={320} y={184} textAnchor="middle" fontSize="12.5" fontWeight={700} fill="var(--color-text-primary)">parallel(thunks)</text>
-          <text x={320} y={205} textAnchor="middle" fontSize="10" fill="var(--color-text-secondary)">并发扇出 · 单次限 4096</text>
+          <text x={320} y={205} textAnchor="middle" fontSize="10" fill="var(--color-text-secondary)">并发派发 · 单次限 4096</text>
           <text x={320} y={223} textAnchor="middle" fontSize="10" fill="var(--color-text-muted)">并发度默认按 CPU 核数</text>
 
           <rect x={424} y={158} width={174} height={82} rx={16} fill="var(--color-bg-nested)" />
@@ -480,7 +480,7 @@ export function DeepSeekPatternSvg({
 
           <rect x={20} y={468} width={600} height={36} rx={16} fill="var(--color-bg-subtle)" />
           <text x={320} y={490} textAnchor="middle" fontSize="11.5" fontWeight={600} fill="var(--color-text-secondary)">
-            5 个正交包按需插拔：不绑死产品形态，把防空烧和防雪崩护栏写进运行时底座
+            5 个独立插件包按需插拔：不绑死产品形态，把防空烧与防雪崩保护写进运行时底座
           </text>
         </g>
       )}

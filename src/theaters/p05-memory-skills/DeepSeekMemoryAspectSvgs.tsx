@@ -25,7 +25,7 @@ export function DeepSeekMemoryAspectSvg({
       viewBox="0 0 640 520"
       className={className}
       role="img"
-      aria-label={`DeepSeek Harness 记忆与技能切面结构图：${aspectId}`}
+      aria-label={`DeepSeek Harness 记忆与技能结构图：${aspectId}`}
     >
       <defs>
         <marker
@@ -212,7 +212,7 @@ export function DeepSeekMemoryAspectSvg({
             strokeDasharray="6 4"
           />
           <text x={38} y={202} fontSize="12.5" fontWeight={700} fill="var(--color-text-primary)">
-            什么时候取 · 模型按需调 5 个只读工具（opt-in）+ 4 道安全护栏
+            什么时候取 · 模型按需调 5 个只读工具（opt-in）+ 4 道安全检查
           </text>
 
           {/* 2 Exclusive Search + 3 Concurrent Read/Trace */}
@@ -230,25 +230,25 @@ export function DeepSeekMemoryAspectSvg({
 
           {/* 4 Hard Guards */}
           <rect x={36} y={322} width={132} height={106} rx={14} fill={brandSoft} fillOpacity={0.28} />
-          <text x={102} y={348} textAnchor="middle" fontSize="11" fontWeight={700} fill={brand}>护栏 1 · 鉴权</text>
+          <text x={102} y={348} textAnchor="middle" fontSize="11" fontWeight={700} fill={brand}>检查 1 · 鉴权</text>
           <text x={102} y={370} textAnchor="middle" fontSize="9.5" fill="var(--color-text-primary)">身份取 exec.agent</text>
           <text x={102} y={388} textAnchor="middle" fontSize="9.5" fill="var(--color-text-secondary)">cwd 字符串严格相等</text>
           <text x={102} y={406} textAnchor="middle" fontSize="9.5" fill="var(--color-text-muted)">盲猜返回同不存在</text>
 
           <rect x={180} y={322} width={132} height={106} rx={14} fill={brandSoft} fillOpacity={0.28} />
-          <text x={246} y={348} textAnchor="middle" fontSize="11" fontWeight={700} fill={brand}>护栏 2 · 无游标</text>
+          <text x={246} y={348} textAnchor="middle" fontSize="11" fontWeight={700} fill={brand}>检查 2 · 无游标</text>
           <text x={246} y={370} textAnchor="middle" fontSize="9.5" fill="var(--color-text-primary)">隐藏 cursor / offset</text>
           <text x={246} y={388} textAnchor="middle" fontSize="9.5" fill="var(--color-text-secondary)">不暴露 limit 上限</text>
           <text x={246} y={406} textAnchor="middle" fontSize="9.5" fill="var(--color-text-muted)">写死 100 促缩词</text>
 
           <rect x={324} y={322} width={132} height={106} rx={14} fill={brandSoft} fillOpacity={0.28} />
-          <text x={390} y={348} textAnchor="middle" fontSize="11" fontWeight={700} fill={brand}>护栏 3 · 溢写</text>
+          <text x={390} y={348} textAnchor="middle" fontSize="11" fontWeight={700} fill={brand}>检查 3 · 溢写</text>
           <text x={390} y={370} textAnchor="middle" fontSize="9.5" fill="var(--color-text-primary)">不另造截断轮子</text>
           <text x={390} y={388} textAnchor="middle" fontSize="9.5" fill="var(--color-text-secondary)">超大原始事件直交</text>
           <text x={390} y={406} textAnchor="middle" fontSize="9.5" fill="var(--color-text-muted)">spill-policy 落盘</text>
 
           <rect x={468} y={322} width={136} height={106} rx={14} fill={brandSoft} fillOpacity={0.28} />
-          <text x={536} y={348} textAnchor="middle" fontSize="11" fontWeight={700} fill={brand}>护栏 4 · 净化</text>
+          <text x={536} y={348} textAnchor="middle" fontSize="11" fontWeight={700} fill={brand}>检查 4 · 净化</text>
           <text x={536} y={370} textAnchor="middle" fontSize="9.5" fill="var(--color-text-primary)">SQLite 诊断写内日志</text>
           <text x={536} y={388} textAnchor="middle" fontSize="9.5" fill="var(--color-text-secondary)">对外统一安全错误码</text>
           <text x={536} y={406} textAnchor="middle" fontSize="9.5" fill="var(--color-text-muted)">越界血缘匿名占位</text>
@@ -408,7 +408,7 @@ export function DeepSeekMemoryAspectSvg({
             运行中的老会话 → 继续沿用 Gen 1
           </text>
           <text x={42} y={297} fontSize="10" fill="var(--color-text-muted)">
-            代际保留（Generation Retention）
+            配置版本隔离（Generation）
           </text>
 
           <rect x={40} y={312} width={252} height={52} rx={14} fill="var(--color-bg-surface)" />
@@ -445,7 +445,7 @@ export function DeepSeekMemoryAspectSvg({
 
           <rect x={348} y={376} width={252} height={52} rx={14} fill="var(--color-bg-nested)" />
           <text x={474} y={398} textAnchor="middle" fontSize="11.5" fontWeight={600} fill={brand}>Host 共享 Agent Loop</text>
-          <text x={474} y={416} textAnchor="middle" fontSize="9.5" fill="var(--color-text-secondary)">各会话按选定代际隔离使用各自工具与技能</text>
+          <text x={474} y={416} textAnchor="middle" fontSize="9.5" fill="var(--color-text-secondary)">各会话按选定版本隔离使用各自工具与技能</text>
 
           <rect x={24} y={466} width={592} height={36} rx={16} fill="var(--color-bg-subtle)" />
           <text x={320} y={488} textAnchor="middle" fontSize="11.5" fontWeight={600} fill="var(--color-text-secondary)">

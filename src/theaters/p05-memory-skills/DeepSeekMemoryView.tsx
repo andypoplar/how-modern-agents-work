@@ -54,19 +54,19 @@ export const DEEPSEEK_MEMORY_ASPECTS: DeepSeekMemoryAspectSpec[] = [
     ],
     file: 'docs/user/guide/mcp-memory.zh.md · packages/mcp/mcp-client/',
     codeSnippet:
-      '--patch memorix.cordis.yml → mcp__<server>__save / search // 补一句与提供方无关的提示即可生效',
+      '--patch memorix.cordis.yml → mcp__<server>__save / search // 补一句与底层服务无关的提示即可生效',
   },
   {
     id: 'session-query',
     code: '02',
     shortLabel: '何时写与何时取（FTS5）',
-    title: '写靠原始日志自动追加永不删改，取靠可选 5 工具 + 4 道硬护栏防越权爆窗',
+    title: '写靠原始日志自动追加永不删改，取靠可选 5 工具 + 4 道安全检查防越权爆窗',
     overview:
       '对历史客观事实的回溯，DeepSeek Harness 不依赖容易失真的二次摘要，而是基于不可变原始日志建本地 SQLite FTS5 全文索引，并用 4 条硬约束守住面向模型的检索边界。',
     metaCells: [
       { label: '什么时候写', value: '每步自动追加原始日志' },
       { label: '什么时候取', value: '按需调 5 个只读工具' },
-      { label: '安全护栏', value: 'cwd 严等 + 限 100 + 溢写' },
+      { label: '安全保护', value: 'cwd 严等 + 限 100 + 溢写' },
     ],
     keyPoints: [
       {
@@ -78,7 +78,7 @@ export const DEEPSEEK_MEMORY_ASPECTS: DeepSeekMemoryAspectSpec[] = [
         body: '实验插件 tool-session-query 默认关闭，启用后提供 2 个独占全文搜索工具（session_search、session_event_search，带 30 秒协作式超时，查当前会话自动截停在当前步前防自引用）和 3 个并发追踪读取工具（session_trace 查血缘树、session_event_trace 查压缩链、session_event_read 读完整事件 JSON）。',
       },
       {
-        heading: '4 道工具边界护栏：运行时鉴权、隐藏游标、复用溢写与错误净化',
+        heading: '4 道工具安全检查：运行时鉴权、隐藏游标、复用溢写与错误净化',
         body: '① 身份取自 exec.agent 而非模型入参，跨会话要求 cwd 纯字符串严格相等（连符号链接不共享；无 cwd 仅限查自己），盲猜其他项目返回与“不存在”完全一致防探针；② 彻底隐藏 cursor/offset/limit，配置写死上限 100 条；③ 超大事件不另写截断，直接交 spill-policy 落盘预览；④ 底层 SQLite 诊断写内部日志，对外统一安全错误码。',
       },
     ],
@@ -119,22 +119,22 @@ export const DEEPSEEK_MEMORY_ASPECTS: DeepSeekMemoryAspectSpec[] = [
   {
     id: 'preset-generation',
     code: '04',
-    shortLabel: '角色预设与版本代际',
+    shortLabel: '角色预设与配置版本隔离',
     title: '人设、工具与技能整体打包，后台热升级新一代时老会话稳守旧版本不漂移',
     overview:
-      '除了单个技能，packages/preset/ 提供更高一层的角色能力封装，并用“代际保留（Generation）”解决线上配置热更新惊动运行中长会话的经典痛点。',
+      '除了单个技能，packages/preset/ 提供更高一层的角色能力封装，并用“配置版本隔离（Generation）”解决线上配置热更新惊动运行中长会话的经典痛点。',
     metaCells: [
       { label: '打包内容', value: '人设 + 工具集 + 技能集' },
       { label: '热更新隔离', value: '老会话守 Gen 1 / 新会话用 Gen 2' },
-      { label: '持久化还原', value: 'Session 事件投影记录代际' },
+      { label: '持久化还原', value: 'Session 事件投影记录配置版本' },
     ],
     keyPoints: [
       {
-        heading: '代际保留（Generation）：配置随时热更，不惊动运行中的老会话',
+        heading: '配置版本隔离（Generation）：配置随时热更，不惊动运行中的老会话',
         body: '将 persona、工具集与技能集打包为声明式 agentPreset（如 standard / ptc / minimal），派子代理也可按名选用。后台修改配置发布第 2 代时，运行中的老会话继续沿用第 1 代工具与系统提示，既避免中途行为割裂，也保住既有前缀 KV Cache；仅新会话或未发首条消息的空白会话切入第 2 代。',
       },
       {
-        heading: '实际代际写入 Session 投影，断点续跑 100% 一致',
+        heading: '实际版本写入 Session 投影，断点续跑 100% 一致',
         body: '会话生效哪一代预设不靠脆弱的初始头死记，而是从 agentPreset 事件投影折叠还原，确保跨端恢复与重启续跑时工具清单与提示词严格一致。',
       },
     ],
@@ -191,7 +191,7 @@ export function DeepSeekMemoryView() {
                   color: 'var(--color-brand-deepseek)',
                 }}
               >
-                DeepSeek Harness · 切面 {aspect.code}
+                DeepSeek Harness · 维度 {aspect.code}
               </span>
               <span className="text-xs font-semibold" style={{ color: 'var(--color-text-primary)' }}>
                 {aspect.shortLabel}
@@ -199,7 +199,7 @@ export function DeepSeekMemoryView() {
             </div>
 
             <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-              {currentIdx + 1} / {DEEPSEEK_MEMORY_ASPECTS.length} 个核心切面
+              {currentIdx + 1} / {DEEPSEEK_MEMORY_ASPECTS.length} 个核心维度
             </span>
           </div>
 
@@ -215,14 +215,14 @@ export function DeepSeekMemoryView() {
 
           <div className="mt-3 flex shrink-0 items-center justify-between pt-2">
             <span className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-              01~02 聚焦记忆边界与原始日志读写，03~04 聚焦技能目录与角色预设代际
+              01~02 聚焦记忆边界与原始日志读写，03~04 聚焦技能目录与角色预设版本
             </span>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 disabled={currentIdx <= 0}
                 onClick={() => handleStep(-1)}
-                aria-label="上一个切面"
+                aria-label="上一个维度"
                 className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35"
                 style={{
                   backgroundColor: 'var(--color-bg-surface)',
@@ -235,7 +235,7 @@ export function DeepSeekMemoryView() {
                 type="button"
                 disabled={currentIdx >= DEEPSEEK_MEMORY_ASPECTS.length - 1}
                 onClick={() => handleStep(1)}
-                aria-label="下一个切面"
+                aria-label="下一个维度"
                 className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35"
                 style={{
                   backgroundColor: 'var(--color-bg-surface)',

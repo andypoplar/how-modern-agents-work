@@ -25,7 +25,7 @@ export function ClaudeCodeToolsAspectSvg({
       viewBox="0 0 640 520"
       className={className}
       role="img"
-      aria-label={`Claude Code 工具系统切面结构图：${aspectId}`}
+      aria-label={`Claude Code 工具系统结构图：${aspectId}`}
     >
       <defs>
         <marker
@@ -354,7 +354,7 @@ export function ClaudeCodeToolsAspectSvg({
           <text x={173} y={127} textAnchor="middle" fontSize="9.5" fill={brand}>内置 OAuth 2.0 + PKCE 自动续期</text>
 
           <rect x={330} y={62} width={274} height={84} rx={16} fill="var(--color-bg-nested)" />
-          <text x={467} y={87} textAnchor="middle" fontSize="12" fontWeight={700} fill="var(--color-text-primary)">7 层配置作用域与体积护栏</text>
+          <text x={467} y={87} textAnchor="middle" fontSize="12" fontWeight={700} fill="var(--color-text-primary)">7 层配置作用域与体积上限保护</text>
           <text x={467} y={108} textAnchor="middle" fontSize="10" fill="var(--color-text-secondary)">从本地、项目一直覆盖到企业托管策略</text>
           <text x={467} y={127} textAnchor="middle" fontSize="9.5" fill={brand}>单次 MCP 输出超 25K Token 截断并压图</text>
 

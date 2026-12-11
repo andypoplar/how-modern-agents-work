@@ -7,10 +7,10 @@ export const P01_INTERVIEW_BRIEF: InterviewBrief = {
     {
       question: '1. 为什么 Claude Code 用 async function* 按需返回结果，而 DeepSeek Harness 用事件广播？',
       summary:
-        '核心取决于消费方数量：单消费方追求线性可读与天然按需控制，多端平台则必须支持多路独立订阅与异常隔离。',
+        '核心取决于调用方数量：单一调用方追求线性可读与天然按需控制，多端平台则必须支持多路独立订阅与异常隔离。',
       claudeCode: [
         {
-          title: '单一消费方天然适配 async function*',
+          title: '单一调用方天然适配 async function*',
           detail:
             '内层 query() 只有一个核心调用方（外层 QueryEngine）。每次 yield 产出事件后原地暂停，等外层消费完再拉取下一条，天然避免事件堆积。',
         },
@@ -92,9 +92,9 @@ export const P01_INTERVIEW_BRIEF: InterviewBrief = {
       ],
     },
     {
-      question: '4. 对话状态持久化与压缩真源怎么存，才能同时兼顾模型省 Token 和用户看完整原文？',
+      question: '4. 对话状态持久化与压缩数据源怎么存，才能同时兼顾模型省 Token 和用户看完整原文？',
       summary:
-        '模型需要精简后的低成本视图，人类和审计需要完整历史轨迹，两家在内存驱动与事件溯源上选择了不同真源。',
+        '模型需要精简后的低成本视图，人类和审计需要完整历史轨迹，两家在内存驱动与事件溯源上选择了不同数据源。',
       claudeCode: [
         {
           title: '内存 mutableMessages 主驱 + JSONL transcript',
@@ -109,7 +109,7 @@ export const P01_INTERVIEW_BRIEF: InterviewBrief = {
       ],
       deepseekHarness: [
         {
-          title: 'Append-only .jsonl.zstd 唯一真源',
+          title: 'Append-only .jsonl.zstd 唯一数据源',
           detail:
             '不只是对话消息，连 Inbox 队列与模型选择都只追加不改旧行，通过事件溯源投影还原状态，崩溃恢复只需截断尾部残缺帧。',
         },
@@ -128,7 +128,7 @@ export const P01_INTERVIEW_BRIEF: InterviewBrief = {
         {
           title: '流式错误扣留（Withholding）+ 6+1 内置继续点',
           detail:
-            '遇到 413 或 max_output_tokens 先在内部扣留不抛给消费方，防止客户端提前断开监听；在无工具分支依次走完 collapse 排水、Reactive Compact、升窗 64K、续写 3 次、Stop Hook 与 Token 预算续写，全失败才报错。',
+            '遇到 413 或 max_output_tokens 先在内部扣留不抛给外层调用方，防止客户端提前断开监听；在无工具分支依次走完 collapse 排水、Reactive Compact、升窗 64K、续写 3 次、Stop Hook 与 Token 预算续写，全失败才报错。',
         },
         {
           title: '编译期 feature() 裁剪',
@@ -162,9 +162,9 @@ export const P01_INTERVIEW_BRIEF: InterviewBrief = {
       deepseekHarness: '强顺序先落盘 assistant/message 获取 seq，再交 ctx.tools.execute() 并发执行',
     },
     {
-      dimension: '状态与持久化真源',
+      dimension: '状态与持久化数据源',
       claudeCode: '内存 mutableMessages 主驱 + JSONL transcript 持久化，请求前梯度压缩',
-      deepseekHarness: 'Append-only .jsonl.zstd 唯一真源 + Surface 投影视图 + 投影缓存',
+      deepseekHarness: 'Append-only .jsonl.zstd 唯一数据源 + Surface 投影视图 + 投影缓存',
     },
     {
       dimension: '错误与中断恢复',
