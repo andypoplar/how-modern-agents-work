@@ -4,7 +4,7 @@ export const P04_ACTS: TheaterAct[] = [
   {
     id: 'p04-defense-structure',
     tone: 'compare',
-    badge: '04 · 安全防线与可控执行 (HITL)',
+    badge: '04 · 权限控制与安全审批',
     title: '四道独立防线 + 高危场景拦截推演',
     narration:
       '安全不是把所有检查挤进一条流程，而是让规则、静态分析、AI 审核、系统沙箱与密钥隔离各自独立生效——默认假设任何单一层都可能被绕过。',

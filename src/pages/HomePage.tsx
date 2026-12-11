@@ -27,7 +27,7 @@ export function HomePage() {
             <div>
               <div className="text-sm font-bold tracking-tight">How Modern Agents Work</div>
               <div className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                Interactive Agent Architecture
+                Interactive Architecture Guide
               </div>
             </div>
           </div>
@@ -64,23 +64,26 @@ export function HomePage() {
       </header>
 
       {/* Hero Section */}
-      <section className="w-full px-4 pb-10 pt-8 md:px-6 md:pt-12">
+      <section className="w-full px-4 pb-9 pt-7 md:px-6 md:pt-11">
         <div className="mx-auto w-full max-w-6xl">
-          <h1 className="max-w-3xl text-3xl font-bold tracking-tight md:text-5xl md:leading-[1.15]">
-            用交互式分镜演进，看懂现代 Agent 的真实运行过程
+          <h1 className="max-w-3xl text-3xl font-bold tracking-tight md:text-[44px] md:leading-[1.18]">
+            看懂现代 Agent 怎么工作：
+            <br className="hidden sm:inline" />
+            交互式架构图解与源码对照
           </h1>
 
           <p
-            className="mt-4 max-w-2xl text-sm leading-relaxed md:text-base"
+            className="mt-3.5 max-w-2xl text-sm leading-relaxed md:text-[15px]"
             style={{ color: 'var(--color-text-secondary)' }}
           >
-            基于 <strong>Claude Code</strong> 与 <strong>DeepSeek Harness</strong>{' '}
-            真实源码拆解。按每个模块的技术本质直观展开核心执行过程，并附本节面试问答与源码对照。
+            拆解 <strong style={{ color: 'var(--color-text-primary)' }}>Claude Code</strong> 与{' '}
+            <strong style={{ color: 'var(--color-text-primary)' }}>DeepSeek Harness</strong>{' '}
+            真实源码，按 8 个核心子系统，先讲清核心原理，再按需展开实现细节与面试对照。
           </p>
         </div>
       </section>
 
-      {/* 00 + 07 Pillars Grid (Pure Solid Cards, 24px Outer Radius, Zero Borders) */}
+      {/* 00 + 07 Pillars Grid (Pure Solid Cards, 28px Outer Radius, Zero Borders) */}
       <main className="w-full px-4 pb-20 md:px-6">
         <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-4 md:grid-cols-2">
           {PILLARS.map((pillar) => (
@@ -91,46 +94,49 @@ export function HomePage() {
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span
-                    className="font-mono-num rounded-full px-2.5 py-0.5 text-xs font-bold"
-                    style={{
-                      backgroundColor: 'var(--color-bg-nested)',
-                      color: 'var(--color-text-primary)',
-                    }}
-                  >
-                    {pillar.code}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="font-mono-num rounded-full px-2.5 py-0.5 text-xs font-bold"
+                      style={{
+                        backgroundColor: 'var(--color-bg-nested)',
+                        color: 'var(--color-text-primary)',
+                      }}
+                    >
+                      {pillar.code}
+                    </span>
+                    <span className="text-[11px] font-medium" style={{ color: 'var(--color-text-muted)' }}>
+                      {pillar.subtitle}
+                    </span>
+                  </div>
                   <ArrowUpRight
                     size={16}
-                    className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    className="shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                     style={{ color: 'var(--color-text-muted)' }}
                   />
                 </div>
 
-                <h2 className="mt-3.5 text-lg font-bold tracking-tight">{pillar.title}</h2>
+                <h2 className="mt-3 text-lg font-bold tracking-tight">{pillar.title}</h2>
                 <p
-                  className="mt-1.5 text-xs leading-relaxed"
+                  className="mt-1.5 text-[13px] leading-relaxed"
                   style={{ color: 'var(--color-text-secondary)' }}
                 >
-                  {pillar.question}
+                  {pillar.summary}
                 </p>
               </div>
 
-              <div className="mt-5 flex flex-wrap items-center gap-1.5">
-                {pillar.supportedVariants
-                  .filter((v) => v !== 'all')
-                  .map((v) => {
-                    const info = SYSTEM_LABELS[v];
-                    return (
-                      <span
-                        key={v}
-                        className="font-mono-num rounded-full px-2.5 py-0.5 text-[11px] font-medium"
-                        style={{ backgroundColor: info.softVar, color: info.colorVar }}
-                      >
-                        {info.name}
-                      </span>
-                    );
-                  })}
+              <div className="mt-4 flex flex-wrap items-center gap-1.5">
+                {pillar.topics.map((topic) => (
+                  <span
+                    key={topic}
+                    className="rounded-full px-2.5 py-1 text-[11px] font-medium"
+                    style={{
+                      backgroundColor: 'var(--color-bg-nested)',
+                      color: 'var(--color-text-secondary)',
+                    }}
+                  >
+                    {topic}
+                  </span>
+                ))}
               </div>
             </Link>
           ))}

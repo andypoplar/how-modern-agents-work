@@ -1,5 +1,6 @@
 import { PILLARS } from '@/data/pillars';
 import { createBlueprintStage } from '@/components/theater/BlueprintPreviewStage';
+import { p00FoundationModule } from '@/theaters/p00-foundation';
 import { p01ExecutionStateModule } from '@/theaters/p01-execution-state';
 import { p02ContextCostModule } from '@/theaters/p02-context-cost';
 import { p03ToolsOrchestrationModule } from '@/theaters/p03-tools-orchestration';
@@ -117,6 +118,7 @@ function buildBlueprintModule(meta: PillarMeta): TheaterModule {
  * As each pillar is built inside `src/theaters/pXX-slug/`, register it here.
  */
 const CUSTOM_THEATERS: Partial<Record<string, TheaterModule>> = {
+  foundation: p00FoundationModule,
   'execution-state': p01ExecutionStateModule,
   'context-cost': p02ContextCostModule,
   'tools-orchestration': p03ToolsOrchestrationModule,

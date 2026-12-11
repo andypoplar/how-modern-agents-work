@@ -33,9 +33,13 @@ function FrameworkColumn({ label, brandColor, brandSoft, points }: FrameworkColu
         </span>
       </div>
 
-      <ul className="space-y-2.5">
+      <ul className="space-y-3">
         {points.map((pt, idx) => (
-          <li key={idx} className="min-w-0 text-xs leading-relaxed md:text-[13px]">
+          <li
+            key={idx}
+            className="min-w-0 rounded-xl p-3 text-xs leading-relaxed md:text-[13px]"
+            style={{ backgroundColor: 'var(--color-bg-surface)' }}
+          >
             <div className="flex items-baseline gap-2 font-semibold" style={{ color: 'var(--color-text-primary)' }}>
               <span className="font-mono-num shrink-0 text-[11px] font-bold" style={{ color: brandColor }}>
                 0{idx + 1}
@@ -44,12 +48,48 @@ function FrameworkColumn({ label, brandColor, brandSoft, points }: FrameworkColu
                 <GlossaryText text={pt.title} />
               </span>
             </div>
-            <p
-              className="mt-1 pl-6 break-words text-xs leading-relaxed md:text-[13px]"
-              style={{ color: 'var(--color-text-secondary)' }}
-            >
-              <GlossaryText text={pt.detail} />
-            </p>
+
+            {pt.detail && (
+              <p
+                className="mt-1.5 pl-6 break-words text-xs leading-relaxed md:text-[12.5px]"
+                style={{ color: 'var(--color-text-secondary)' }}
+              >
+                <GlossaryText text={pt.detail} />
+              </p>
+            )}
+
+            {pt.bullets && pt.bullets.length > 0 && (
+              <div className="mt-2 space-y-1.5 pl-6">
+                {pt.bullets.map((b, bIdx) => (
+                  <div key={bIdx} className="flex items-start gap-2 text-[12px] leading-snug">
+                    <span
+                      className="mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold"
+                      style={{
+                        backgroundColor: brandSoft,
+                        color: brandColor,
+                      }}
+                    >
+                      {b.label}
+                    </span>
+                    <span className="min-w-0 break-words" style={{ color: 'var(--color-text-secondary)' }}>
+                      <GlossaryText text={b.text} />
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {pt.example && (
+              <div
+                className="mt-2 ml-6 rounded-lg px-2.5 py-1.5 text-[11.5px] leading-relaxed"
+                style={{
+                  backgroundColor: 'var(--color-bg-nested)',
+                  color: 'var(--color-text-secondary)',
+                }}
+              >
+                <GlossaryText text={pt.example} />
+              </div>
+            )}
           </li>
         ))}
       </ul>
@@ -70,13 +110,53 @@ export function InterviewSection({ meta, brief }: InterviewSectionProps) {
       <div className="space-y-6">
         {/* 30s Elevator Pitch (Outer Pure Solid Card, Zero Border) */}
         <div className="surface-outer p-6">
-          <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider">
+          <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider">
             <Sparkles size={14} style={{ color: 'var(--color-signal)' }} />
             <span style={{ color: 'var(--color-text-secondary)' }}>30 秒白板口述提纲</span>
           </div>
-          <p className="text-sm leading-relaxed" style={{ color: 'var(--color-text-primary)' }}>
-            <GlossaryText text={brief.elevatorPitch} />
-          </p>
+          {brief.elevatorPoints && brief.elevatorPoints.length > 0 ? (
+            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+              {brief.elevatorPoints.map((pt, idx) => {
+                const badgeBg =
+                  pt.tone === 'claude'
+                    ? 'var(--color-brand-claude-soft)'
+                    : pt.tone === 'deepseek'
+                      ? 'var(--color-brand-deepseek-soft)'
+                      : 'var(--color-bg-surface)';
+                const badgeColor =
+                  pt.tone === 'claude'
+                    ? 'var(--color-brand-claude)'
+                    : pt.tone === 'deepseek'
+                      ? 'var(--color-brand-deepseek)'
+                      : 'var(--color-text-primary)';
+                const spanClass = pt.tone === 'neutral' || !pt.tone ? 'md:col-span-2' : '';
+                return (
+                  <div
+                    key={idx}
+                    className={`rounded-xl p-3.5 ${spanClass}`}
+                    style={{ backgroundColor: 'var(--color-bg-nested)' }}
+                  >
+                    <span
+                      className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                      style={{ backgroundColor: badgeBg, color: badgeColor }}
+                    >
+                      {pt.label}
+                    </span>
+                    <p
+                      className="mt-2 text-[13px] leading-relaxed"
+                      style={{ color: 'var(--color-text-primary)' }}
+                    >
+                      <GlossaryText text={pt.text} />
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-sm leading-relaxed" style={{ color: 'var(--color-text-primary)' }}>
+              <GlossaryText text={brief.elevatorPitch} />
+            </p>
+          )}
         </div>
 
         {/* Collapsible Q&A (Inner Pure Solid Strips, Zero Borders) */}
@@ -112,13 +192,24 @@ export function InterviewSection({ meta, brief }: InterviewSectionProps) {
                   <div className="space-y-3 px-3 pb-3">
                     {item.summary && (
                       <div
-                        className="break-words rounded-xl px-4 py-3 text-xs leading-relaxed md:text-[13px]"
+                        className="flex flex-wrap items-baseline gap-2 break-words rounded-xl px-4 py-3 text-xs leading-relaxed md:text-[13px]"
                         style={{
                           backgroundColor: 'var(--color-bg-nested)',
                           color: 'var(--color-text-secondary)',
                         }}
                       >
-                        <GlossaryText text={item.summary} />
+                        <span
+                          className="shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-bold"
+                          style={{
+                            backgroundColor: 'var(--color-bg-surface)',
+                            color: 'var(--color-text-primary)',
+                          }}
+                        >
+                          答题抓手
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <GlossaryText text={item.summary} />
+                        </span>
                       </div>
                     )}
 

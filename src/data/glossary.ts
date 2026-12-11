@@ -16,6 +16,18 @@ export interface GlossaryTerm {
 
 export const GLOSSARY_TERMS: GlossaryTerm[] = [
   {
+    id: 'streaming-call',
+    term: '流式调用（Streaming）',
+    aliases: ['流式调用'],
+    category: 'general',
+    oneLiner: '不等大模型把整段回答全部生成完才一次性返回，而是边生成边一小块一小块实时推送回来。',
+    mechanism:
+      '大模型生成长回复或代码通常需要 5~30 秒。如果用普通请求等全部生成完再返回，用户只能盯着空白干等；开启流式调用（SSE / Chunk 流）后，模型每吐出几个字或一个完整工具调用参数块就会立刻推给客户端。',
+    inProject:
+      'Claude Code 趁模型流式输出的窗口，每解析完一个只读工具调用就提前并发执行，压低总耗时；DeepSeek Harness 则一边通过内存把流式文本实时推给前端显示，一边在本地组装完整消息，等流结束后再一次性写入会话日志。',
+    related: ['streaming-tool-executor', 'async-generator', 'append-only'],
+  },
+  {
     id: 'cordis',
     term: 'Cordis',
     aliases: ['Cordis'],
@@ -966,6 +978,82 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
       '每次格式变更落 4 份配套记录（英/中说明、双语一致性与 .schema.json），且保留历史版本快照实测迁移。',
     sourceRef: 'docs/persistence-changes/README.zh.md · scripts/persistence-finalization.ts',
     related: ['keyless-snapshot-replay', 'event-sourcing'],
+  },
+  {
+    id: 'bun-feature-gate',
+    term: 'Bun feature() 编译期裁剪',
+    aliases: ['feature()', 'Bun feature()', 'Agent-first'],
+    category: 'claude-code',
+    oneLiner: '在打包构建阶段把未启用的实验或内部模块整段物理删除，既减小产物体积又不外泄内部代码。',
+    mechanism:
+      '源码里通过 feature("FLAG") ? (require(...) as typeof import(...)) : null 条件引入模块：开发期保留完整 TypeScript 类型检查，对外打包时 Bun 直接将 false 分支与对应模块做死代码消除，零运行开销。',
+    inProject:
+      'Claude Code 用它把协调器实验、部分压缩策略以及内部追踪工具隔离在公开发布版之外。',
+    sourceRef: 'src/query.ts · docs/01-overview.md',
+    related: ['async-generator', 'profile-bundle-patch'],
+  },
+  {
+    id: 'ctx-effect-fiber',
+    term: 'ctx.effect() 与 Fiber 可逆副作用',
+    aliases: ['ctx.effect()', 'Fiber', 'agent.ctx'],
+    category: 'deepseek-harness',
+    oneLiner: '把插件的每次服务、工具和事件注册都绑定到所属生命周期节点上，卸载或热重载时按逆序彻底撤销零残留。',
+    mechanism:
+      '在 Cordis 微内核中，插件挂载时注册的所有回调、工具和提示词片段都会返回一个清理函数。一旦插件卸载、热更新或初始化报错，Fiber 会逆序调用全部清理函数，连活跃 Agent 任务也会先优雅取消并等收尾完成。',
+    inProject:
+      'DeepSeek Harness 要求每个注册表都配有热卸载（HMR dispose）清理测试，同时支持用 agent.ctx 将注册项限定在单个 Agent 作用域内。',
+    sourceRef: 'vendor/cordis/ · packages/core/agent-loop/src/index.ts',
+    related: ['cordis', 'profile-bundle-patch'],
+  },
+  {
+    id: 'profile-bundle-patch',
+    term: 'Profile + Bundle + Patch 声明式装配',
+    aliases: ['Profile', 'cordis.patch.yml', '--dump-config', 'dsh-base'],
+    category: 'deepseek-harness',
+    oneLiner: '用四层有序配置文件叠加拼出运行态插件树，不改一行源码即可替换任意内置模块或交付五种客户端形态。',
+    mechanism:
+      '启动时从空列表依次叠加 Profile 声明的 Bundles（如 dsh-base + dsh-web-app）、Profile 下的 cordis.patch.yml、用户 Home 全局 patch 和命令行 --patch，按条目 id 整块覆盖配置或插入新插件。',
+    inProject:
+      'DeepSeek Harness 靠它统一启动 web、headless、sdk、sdk-minimal、acp 五种模板，Electron 桌面端与 Python SDK 也共用同一套内核，且 CI 禁止绕过启动器的旁路脚本。',
+    sourceRef: 'docs/architecture.zh.md · packages/boot/app-boot/',
+    related: ['cordis', 'ctx-effect-fiber'],
+  },
+  {
+    id: 'model-visible-logged',
+    term: 'Model-visible ⟺ logged（模型可见即已记录）',
+    aliases: ['Model-visible ⟺ logged', 'deriveMessages()', 'assistant/attempt'],
+    category: 'deepseek-harness',
+    oneLiner: '任何发送给大模型的内容都必须能从不可变会话日志里 100% 重建，绝不允许绕过日志悄悄塞上下文。',
+    mechanism:
+      '界面实时打字机看进程内瞬态事件，落盘时 assistant/message 嵌入完整紧凑流，失败重试记为 assistant/attempt 供排障但不进模型历史；模型历史、恢复、Fork 和无密钥快照回放全部由 deriveMessages() 从日志投影得出。',
+    inProject:
+      '配合 v0→v4 相邻单步无损迁移与 16 位结构哈希校验，保障跨版本升级历史会话永不损坏。',
+    sourceRef: 'docs/architecture.zh.md · packages/core/session/',
+    related: ['event-sourcing', 'persistence-schema-evolution'],
+  },
+  {
+    id: 'react-pattern',
+    term: 'ReAct（Reason + Act）',
+    aliases: ['ReAct'],
+    category: 'general',
+    oneLiner: '让模型在单一循环里交替执行「思考（Reason）→ 调工具行动（Act）→ 观察结果」，直到不再调用工具为止。',
+    mechanism:
+      '不提前用代码写死步骤顺序，而是每轮把上一步工具返回的真实结果（报错、文件内容、测试输出）塞回上下文，让模型根据最新现场自主决定下一步动作。',
+    inProject:
+      'Claude Code 的 query() 主循环和 DeepSeek Harness 的默认主循环 ReactLoopAgent 都采用 ReAct 范式；区别在于前者固化在单体内核中，后者是一个可拔出替换的普通插件。',
+    related: ['plan-and-execute'],
+  },
+  {
+    id: 'plan-and-execute',
+    term: 'Plan-and-Execute（先规划再执行）',
+    aliases: ['Plan-and-Execute'],
+    category: 'general',
+    oneLiner: '先把任务拆成完整的步骤清单（Plan），再按顺序逐项交给执行器落实、必要时重规划的编排模式。',
+    mechanism:
+      '通常由“规划节点 → 执行节点 → 反思/重规划节点”组成显式流程图（Workflow）。适合流程固定、强合规审批的任务；但在开放式编程排障中，前置计划常被中途新发现的报错打乱。',
+    inProject:
+      'Claude Code 拒绝把整套系统写死成 Plan-and-Execute 流程图（改由模型在 ReAct 循环内按需进出 Plan 模式）；DeepSeek Harness 默认同样跑 ReAct，但因为主循环本身是插件，需要时可整块替换。',
+    related: ['react-pattern'],
   },
 ];
 

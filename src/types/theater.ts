@@ -35,9 +35,16 @@ export interface TheaterAct {
   durationMs?: number;
 }
 
+export interface QABullet {
+  label: string;
+  text: string;
+}
+
 export interface QAPoint {
   title: string;
-  detail: string;
+  detail?: string;
+  bullets?: QABullet[];
+  example?: string;
 }
 
 export interface TradeoffQA {
@@ -54,8 +61,15 @@ export interface ComparisonRow {
   deepseekHarness: string;
 }
 
+export interface ElevatorPoint {
+  label: string;
+  text: string;
+  tone?: 'neutral' | 'claude' | 'deepseek';
+}
+
 export interface InterviewBrief {
   elevatorPitch: string;
+  elevatorPoints?: ElevatorPoint[];
   tradeoffs: TradeoffQA[];
   comparison?: ComparisonRow[];
 }
@@ -76,6 +90,10 @@ export interface PillarMeta {
   slug: string;
   title: string;
   subtitle: string;
+  /** Plain one-sentence explanation of what this module covers (shown first on homepage cards) */
+  summary: string;
+  /** 2-3 short mechanism keywords that tell the reader what is inside at a glance */
+  topics: string[];
   question: string;
   mechanismName: string;
   narrativeMode: NarrativeMode;

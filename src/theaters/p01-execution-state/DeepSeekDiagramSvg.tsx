@@ -11,11 +11,11 @@ export interface DeepSeekDiagramSvgProps {
 }
 
 const LEDGER_ENTRIES = [
-  { order: 3, id: 'inbox-phase', y: 117, label: 'inbox/spliced', syncY: 135, fromX: 356, bidirectional: true },
-  { order: 5, id: 'surface-request', y: 282, label: 'Surface 投影', syncY: 300, fromX: 356, bidirectional: true },
-  { order: 6, id: 'stream-commit', y: 357, label: 'assistant (seq)', syncY: 375, fromX: 356, bidirectional: false },
-  { order: 8, id: 'tools-recovery', y: 474, label: 'tool/call · result', syncY: 501, fromX: 416, bidirectional: false },
-  { order: 9, id: 'turn-end', y: 604, label: 'turn/end', syncY: 622, fromX: 356, bidirectional: false },
+  { order: 3, id: 'inbox-phase', y: 117, label: '队列变更记录', syncY: 135, fromX: 356, bidirectional: true },
+  { order: 5, id: 'surface-request', y: 282, label: 'Surface 视图', syncY: 300, fromX: 356, bidirectional: true },
+  { order: 6, id: 'stream-commit', y: 357, label: '模型回复 (seq)', syncY: 375, fromX: 356, bidirectional: false },
+  { order: 8, id: 'tools-recovery', y: 474, label: '工具调用与结果', syncY: 501, fromX: 416, bidirectional: false },
+  { order: 9, id: 'turn-end', y: 604, label: '本轮结束记录', syncY: 622, fromX: 356, bidirectional: false },
 ] as const;
 
 export function DeepSeekDiagramSvg({
@@ -128,7 +128,7 @@ export function DeepSeekDiagramSvg({
           strokeWidth={1.25}
         />
         <text x={54} y={192} fontSize="11" fontWeight={700} fill={brand}>
-          Turn / Step 循环（727 行核心）
+          Turn / Step 执行循环
         </text>
       </motion.g>
 
@@ -413,7 +413,7 @@ export function DeepSeekDiagramSvg({
           fill={isCurrent(4, 'prestep') ? brand : 'var(--color-text-primary)'}
           style={{ transition: 'fill 400ms ease' }}
         >
-          preStep 快照与拦截
+          步前准备与前置检查
         </text>
       </motion.g>
 
@@ -496,7 +496,7 @@ export function DeepSeekDiagramSvg({
           fill={isCurrent(5, 'surface-request') ? brand : 'var(--color-text-primary)'}
           style={{ transition: 'fill 400ms ease' }}
         >
-          日志写入与 Surface 派生
+          写日志并组装请求消息
         </text>
       </motion.g>
 
@@ -543,7 +543,7 @@ export function DeepSeekDiagramSvg({
           fill={isCurrent(6, 'stream-commit') ? brand : 'var(--color-text-primary)'}
           style={{ transition: 'fill 400ms ease' }}
         >
-          流式调用与 seq 提交
+          调用模型并写日志
         </text>
       </motion.g>
 
@@ -652,7 +652,7 @@ export function DeepSeekDiagramSvg({
           fill={isCurrent(7, 'turn-stopping') ? brand : 'var(--color-text-primary)'}
           style={{ transition: 'fill 400ms ease' }}
         >
-          turn-stopping 检查
+          结束前检查
         </text>
       </motion.g>
 
@@ -761,7 +761,7 @@ export function DeepSeekDiagramSvg({
           fill={isCurrent(8, 'tools-recovery') ? brand : 'var(--color-text-primary)'}
           style={{ transition: 'fill 400ms ease' }}
         >
-          工具执行与异常补齐
+          执行工具并写结果日志
         </text>
       </motion.g>
 
@@ -811,7 +811,7 @@ export function DeepSeekDiagramSvg({
         <rect x={372} y={404} width={76} height={22} rx={11} fill="var(--color-bg-surface)" stroke="none" />
         <rect x={372} y={404} width={76} height={22} rx={11} fill={brandSoft} stroke="none" />
         <text x={410} y={419} textAnchor="middle" fontSize="9.5" fontWeight={700} fill={brand}>
-          ↺ 下一 Step
+          ↺ 进下一步
         </text>
       </motion.g>
 
@@ -858,7 +858,7 @@ export function DeepSeekDiagramSvg({
           fill={isCurrent(9, 'turn-end') ? brand : 'var(--color-text-primary)'}
           style={{ transition: 'fill 400ms ease' }}
         >
-          写入 turn/end 与退出判定
+          写结束日志与退出判定
         </text>
       </motion.g>
 

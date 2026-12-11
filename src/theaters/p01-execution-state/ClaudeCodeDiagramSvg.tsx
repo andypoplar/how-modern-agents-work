@@ -335,7 +335,7 @@ export function ClaudeCodeDiagramSvg({
           fill={isCurrent(4, 'stream') ? brand : 'var(--color-text-primary)'}
           style={{ transition: 'fill 400ms ease' }}
         >
-          流式调用模型
+          调用模型
         </text>
       </motion.g>
 

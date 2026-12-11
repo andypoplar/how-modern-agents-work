@@ -275,7 +275,7 @@ export function DualComparisonView() {
             <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
               <div>
                 <h3 className="text-base font-bold" style={{ color: 'var(--color-text-primary)' }}>
-                  安全防线与可控执行：4 道防线全景对照
+                  权限控制与安全审批：4 大机制全景对照
                 </h3>
                 <p className="mt-0.5 text-xs" style={{ color: 'var(--color-text-muted)' }}>
                   点击任意一行，展开该防线下 Claude Code 与 DeepSeek Harness 的左右专属架构图对照
