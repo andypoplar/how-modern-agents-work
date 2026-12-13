@@ -14,6 +14,7 @@ const VARIANT_KEY_MAP: Record<string, SystemVariant> = {
   '0': 'all',
   '1': 'claude-code',
   '2': 'deepseek-harness',
+  '3': 'rag-chunking',
 };
 
 export function TheaterShell({ module }: TheaterShellProps) {
@@ -158,7 +159,9 @@ export function TheaterShell({ module }: TheaterShellProps) {
                       ? 'var(--color-brand-claude)'
                       : variant === 'deepseek-harness'
                         ? 'var(--color-brand-deepseek)'
-                        : 'var(--color-tab-active-bg)';
+                        : variant === 'rag-chunking'
+                          ? 'var(--color-accent)'
+                          : 'var(--color-tab-active-bg)';
                   const activeColor =
                     variant === 'all' ? 'var(--color-tab-active-text)' : '#ffffff';
 

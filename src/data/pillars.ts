@@ -22,6 +22,12 @@ export const SYSTEM_LABELS: Record<
     colorVar: 'var(--color-brand-deepseek)',
     softVar: 'var(--color-brand-deepseek-soft)',
   },
+  'rag-chunking': {
+    name: '文档切片与检索',
+    short: '切片',
+    colorVar: 'var(--color-accent)',
+    softVar: 'var(--color-accent-soft)',
+  },
 };
 
 export const NARRATIVE_MODE_META: Record<

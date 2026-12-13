@@ -8,7 +8,7 @@ const meta = PILLARS.find((p) => p.slug === 'memory-skills')!;
 export const p05MemorySkillsModule: TheaterModule = {
   meta: {
     ...meta,
-    supportedVariants: ['claude-code', 'deepseek-harness', 'all'],
+    supportedVariants: ['rag-chunking', 'claude-code', 'deepseek-harness', 'all'],
   },
   acts: [
     {

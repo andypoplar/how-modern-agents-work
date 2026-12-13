@@ -14,7 +14,7 @@ export type StepTone = 'flow' | 'stress' | 'mechanism' | 'compare' | 'experiment
 /**
  * Supported Agent Runtime perspectives (Claude Code × DeepSeek Harness)
  */
-export type SystemVariant = 'all' | 'claude-code' | 'deepseek-harness';
+export type SystemVariant = 'all' | 'claude-code' | 'deepseek-harness' | 'rag-chunking';
 
 export type PillarStatus = 'planned' | 'in-progress' | 'live';
 
