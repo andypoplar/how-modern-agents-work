@@ -1,19 +1,40 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'motion/react';
-import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ClaudeCodeContextSvg } from './ClaudeCodeContextSvg';
-import { DiagramLegend } from '@/components/theater/DiagramLegend';
 import { GlossaryText } from '@/components/glossary/GlossaryText';
+import { SourceDetailsFold, type SourceDetailItem } from '@/components/theater/SourceDetailsFold';
 
-interface StageSlot {
-  label: string;
-  desc: string;
+interface StagePoint {
+  heading: string;
+  summary: string;
+  example?: string;
 }
 
-interface StageKeyPoint {
-  heading: string;
-  body: string;
-  slots?: StageSlot[];
+interface StageTwoCol {
+  title: string;
+  left: { badge: string; heading: string; desc: string; highlight?: boolean };
+  right: { badge: string; heading: string; desc: string; highlight?: boolean };
+}
+
+interface StageStripItem {
+  label: string;
+  sub: string;
+  highlight?: boolean;
+}
+
+interface StageStrip {
+  title: string;
+  items: StageStripItem[];
+  note: string;
+}
+
+interface StagePathItem {
+  badge: string;
+  title: string;
+  detail: string;
+  example?: string;
+  highlight?: boolean;
 }
 
 interface ContextStage {
@@ -21,436 +42,458 @@ interface ContextStage {
   order: number;
   label: string;
   title: string;
+  lead: string;
+  twoCol?: StageTwoCol;
+  strip?: StageStrip;
+  paths?: StagePathItem[];
+  points: StagePoint[];
+  sourceDetails: SourceDetailItem[];
   file: string;
-  summary: string;
-  keyPoints: StageKeyPoint[];
   codeSnippet: string;
 }
 
 const STAGES: ContextStage[] = [
   {
-    id: 'budget',
+    id: 'api-tools',
     order: 1,
-    label: '01 · Tool Result 预算裁剪',
-    title: '超 50K 字符工具输出落盘留 2KB 预览，跨轮字节一致不破坏缓存前缀',
-    file: 'src/utils/toolResultStorage.ts:77 · src/utils/tokens.ts:251 · src/query.ts:567',
-    summary:
-      '第 1 级为纯本地、零延迟、零模型费用的入口拦截，解决单次 Read 万行文件或 Bash 大量日志直接撑爆上下文窗口的问题。',
-    keyPoints: [
+    label: '静态区 1/2 · tools[] 工具定义',
+    title: '内置工具与 MCP 工具定义排在最前端，随 cache_control ① 一并进入缓存',
+    lead: 'Anthropic API 固定按 tools → system → messages 渲染；只要会话内不反复增删工具，这一整块就能持续命中前缀缓存。',
+    points: [
       {
-        heading: '落盘而非硬截断',
-        body: '每个工具声明 maxResultSizeChars（默认 DEFAULT_MAX_RESULT_SIZE_CHARS = 50,000 字符，支持 GrowthBook 按工具覆盖）。超限时将全文写入 {projectDir}/{sessionId}/tool-results/{tool_use_id}.{txt|json}，消息内仅留 <persisted-output> 路径引用与 2.0 KB（PREVIEW_SIZE_BYTES = 2,000）头部预览，模型后续仍可按需用 Read 读取指定行。',
+        heading: '里面放了哪些工具？',
+        summary: '包含 Read、Edit、Bash、Grep、Glob 等内置工具、用户安装的 MCP 工具，以及排在末尾的服务端工具；MCP 工具可标记 defer_loading 延迟展开，减少工具列表变动。',
       },
       {
-        heading: '跨轮决定性一致（保护缓存前缀）',
-        body: '通过 ContentReplacementState 持久化记录每个已替换的 tool_use_id 决策；无论后续轮次还是会话 --resume 恢复，同一条超长工具输出始终生成字节完全一致的占位文本，不会反复改写历史消息导致 Prompt Cache 失效。',
-      },
-      {
-        heading: '零 API 延迟的锚点水位估算',
-        body: '压缩前的水位计量由 tokenCountWithEstimation() 完成：从消息末尾倒序找到最近一条含服务端精确 usage 的 assistant 消息（跳过同 message.id 的流式分裂块），以其作为精确锚点，仅对锚点之后的新增尾部消息做本地估算（普通文本按字符数 ÷ 4，密集 JSON 按 ÷ 2），兼顾 <5% 误差与零网络延迟。',
+        heading: '装了 MCP 工具也放这里吗？缓存怎么算？',
+        summary: '是的，MCP 工具就在 tools[] 里，同一会话照常复用缓存；区别只在于共享范围——没装 MCP 时所有用户的 tools + 静态系统指令完全一致，可走全局共享（global）；装了个人 MCP 后因人而异，自动降级为组织内共享（org）。',
       },
     ],
+    sourceDetails: [
+      {
+        heading: 'tools[] 渲染顺序与缓存降级规则',
+        detail:
+          '主查询路径未给单个 tool schema 单独打 cache_control，而是由 system 静态段末尾的 cache_control ① 一并覆盖；splitSysPromptPrefix() 决策：有 MCP 工具 → 降级 scope: "org"；无 MCP 且支持全局缓存 → 静态段走 scope: "global"。',
+      },
+    ],
+    file: 'src/utils/api.ts · src/services/api/claude.ts',
+    codeSnippet:
+      'tools: [内置工具, MCP工具(可 defer_loading), 服务端工具] // 位于静态区最前，随 cache_control ① 缓存',
+  },
+  {
+    id: 'api-system-static',
+    order: 2,
+    label: '静态区 2/2 · system 静态段',
+    title: '全用户相同的核心指令与安全规则，末尾打上第 1 个 cache_control 断点',
+    lead: '通过边界哨兵把 system 切成前后两半：前半段跨会话完全不变，打上 cache_control ① 就能跨会话复用 50K~100K 基础前缀。',
+    points: [
+      {
+        heading: '里面放什么？为什么叫「静态区」？',
+        summary: '包含核心身份指令、工具使用规范与安全规则——所有用户、所有会话完全一字不差，不会随项目或对话轮次变化。',
+      },
+      {
+        heading: '为什么需要 cache_control ①（而不只打在消息末尾）？',
+        summary: '新开会话、换项目或执行 /clear 后，后面的消息全变了；有了断点 ①，服务端依然能把前面 50K~100K 的 tools[] + 通用系统指令直接命中缓存，不必每次新会话从零重算。',
+      },
+    ],
+    sourceDetails: [
+      {
+        heading: '边界哨兵与优先级链',
+        detail:
+          'buildEffectiveSystemPrompt() 按 override → coordinator → agent → custom → default + append 组装；SYSTEM_PROMPT_DYNAMIC_BOUNDARY（__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__）将静态通用段与后续动态段隔开，并在静态段末尾标注 cache_control ①。',
+      },
+    ],
+    file: 'src/constants/prompts.ts · src/utils/systemPrompt.ts · src/utils/api.ts',
+    codeSnippet:
+      'system[0..2] = [归属头, CLI前缀, 通用核心指令 /* cache_control ① */] // __SYSTEM_PROMPT_DYNAMIC_BOUNDARY__',
+  },
+  {
+    id: 'api-system-dynamic',
+    order: 3,
+    label: '动态区 1/2 · system 动态段',
+    title: '放因人、因会话而异的输出风格与开场 Git 状态，不污染前面的静态区缓存',
+    lead: '紧接在静态/动态边界之后：这里的内容每个用户或会话不同，刻意切到边界后面，防止改动波及前面 50K~100K 共享前缀。',
+    points: [
+      {
+        heading: '里面放什么？「初始 Git 状态」是什么？',
+        summary: '放用户的输出风格、语言偏好、MCP 说明，以及开场时自动执行 git branch / git status / git log -n 5 采集的当前分支、未提交改动和近 5 次提交记录（因为只在会话开始抓一次、后面不再更新，所以源码里叫 Git 快照）。',
+      },
+      {
+        heading: '为什么要截断 2,000 字并声明「非实时」？',
+        summary: '防止大型仓库里几百个未提交文件瞬间撑爆上下文，同时明文告知模型这是开场状态、不会随对话实时更新，避免模型凭空编造当前 Git 状态。',
+      },
+      {
+        heading: '每轮重算的段必须带 DANGEROUS_ 前缀并写明理由',
+        summary: '常规系统提示词段每会话只计算一次；只有确需轮次间更新的段（如 MCP 连接变化）才允许调用 DANGEROUS_uncachedSystemPromptSection 并强制注明理由。',
+      },
+    ],
+    sourceDetails: [
+      {
+        heading: 'getSystemContext 与 Section 级缓存护栏',
+        detail:
+          'src/context.ts 中 getGitStatus() 经 memoize + Promise.all 并行执行 5 条 git 命令（MAX_STATUS_CHARS = 2,000）；Section 缓存由 systemPromptSection() 与 DANGEROUS_uncachedSystemPromptSection(name, fn, reason) 分治，/clear 或 /compact 时统一清空重算。',
+      },
+    ],
+    file: 'src/context.ts · src/utils/systemPromptSections.ts',
+    codeSnippet:
+      'system[3] = [输出风格, 语言偏好, MCP说明] + getSystemContext(/* 并行 Git 快照, ≤2000字 */)',
+  },
+  {
+    id: 'api-messages',
+    order: 4,
+    label: '动态区 2/2 · messages[] 消息列表',
+    title: '首条放 CLAUDE.md 与日期，对话与提醒向后追加，末尾打上第 2 个 cache_control',
+    lead: '每轮增长的内容全部排在最右侧；末尾打上 cache_control ② 后，下一轮只需计算新增的几条消息，发前再做 7 步清洗防 400。',
+    points: [
+      {
+        heading: 'CLAUDE.md 放 messages[0]，记忆与技能走 <system-reminder> 追加',
+        summary: '不同项目的 CLAUDE.md 内容各异，放 messages[0]（按企业 → 全局 → 向上遍历 → 本地加载，支持 @include）不碰顶部 system；记忆预取（与模型流式并行）、技能和延迟工具只在变化时以 <system-reminder> 追在末尾。',
+      },
+      {
+        heading: '为什么还需要 cache_control ②？（不会自动存历史）',
+        summary: '与自动前缀缓存不同，Claude 显式缓存只存「开头到标记处」的前缀；不打 ②，服务端压根不会存前 19 轮聊天记录。① 固定钉在静态边界，② 每轮跟着最新一条非思考消息往后挪，把刚聊完的内容存给下一轮复用。',
+        example: '例：第 1 轮在 msg1 末尾打 ②；第 20 轮把 ② 挪到 msg20 末尾 → 前 19 轮直接命中第 19 轮的 ② 缓存，只按原价算 msg20。',
+      },
+      {
+        heading: '发前 7 步消息规范化（防 400 底线）',
+        summary: '发请求前过滤界面虚拟消息、剥离报错的超限 PDF/图片、合并流式分裂的同 ID 回复、剥离不兼容思考块，并自动补齐崩溃或中断遗留的孤儿 tool_use/tool_result。',
+      },
+    ],
+    sourceDetails: [
+      {
+        heading: '并行记忆预取与 normalizeMessagesForAPI()',
+        detail:
+          'getUserContext() 前置 CLAUDE.md + 日期；startRelevantMemoryPrefetch() 用 using 与流式调用并行搜索记忆（settledAt 单次消费、每会话限 60KB）；normalizeMessagesForAPI()（src/utils/messages.ts）执行附件重排、过滤 isVirtual、剥离报错媒体与内部块、处理 thinking/signature、合并分裂响应、修复孤儿配对；addCacheBreakpoints() 跳过 thinking 块打上 cache_control ②。',
+      },
+    ],
+    file: 'src/context.ts · src/utils/claudemd.ts · src/utils/attachments.ts · src/utils/messages.ts',
+    codeSnippet:
+      'messages = [CLAUDE.md+日期, 对话与工具, <system-reminder>附件] → normalizeMessagesForAPI() → cache_control ②',
+  },
+  {
+    id: 'l1-budget',
+    order: 5,
+    label: 'L1 · 超大工具输出存盘',
+    title: '单条工具输出超 5 万字符直接存磁盘，上下文只留路径和 2KB 预览',
+    lead: '第 1 级完全在本地执行、零费用，防止单次读万行文件或超长终端日志一步撑爆窗口。',
+    points: [
+      {
+        heading: '存磁盘而非直接截断，需要时可随时回查',
+        summary: '超过 50,000 字符的完整输出写入本地文件，对话里只保留路径引用与前 2KB 预览；模型若要看中间某段，随时用 Read 指定行号读取。',
+        example: '例：Bash 输出 2.3 MB 构建日志 → 自动存盘并替换为「文件路径 + 前 2KB 预览」，正文不占窗口。',
+      },
+      {
+        heading: '跨轮次保持占位文本一字不改，护住前缀缓存',
+        summary: '系统持久化记录每条已替换工具的决策；后续轮次或恢复会话时始终生成字节完全一致的占位文本，不会反复改写旧历史导致缓存失效。',
+      },
+    ],
+    sourceDetails: [
+      {
+        heading: '默认阈值与 ContentReplacementState',
+        detail:
+          'applyToolResultBudget() 默认 DEFAULT_MAX_RESULT_SIZE_CHARS = 50,000（支持 GrowthBook tengu_satin_quoll 按工具覆盖），原文存至 {projectDir}/{sessionId}/tool-results/{tool_use_id}.{txt|json}，预览 PREVIEW_SIZE_BYTES = 2,000 字节；ContentReplacementState 保障 --resume 字节一致。',
+      },
+    ],
+    file: 'src/utils/toolResultStorage.ts · src/query.ts',
     codeSnippet:
       'messagesForQuery = await applyToolResultBudget(messagesForQuery, contentReplacementState)',
   },
   {
-    id: 'snip',
-    order: 2,
-    label: '02 · History Snip',
-    title: '模型调 Snip 工具或用户 /force-snip 打标记，第 2 级按边界过滤并修正后续阈值',
-    file: 'packages/builtin-tools/src/tools/SnipTool/SnipTool.ts · src/commands/force-snip.ts · src/services/compact/snipCompact.ts',
-    summary:
-      '第 2 级由编译期开关 HISTORY_SNIP 门控，query() 本身不决定删哪些消息，而是按模型或用户事先打下的剪裁标记执行剥离，把旧历史从发往模型的序列中移除。',
-    keyPoints: [
-      {
-        heading: '谁来打标记：模型调 Snip 工具 + 用户 /force-snip 双入口',
-        body: '① 模型主动标记：对话达到 SNIP_NUDGE_THRESHOLD（30 条）时，系统注入 context_efficiency 提醒；由模型自行判断哪些早期探索或大输出不再需要原文，调用内置 Snip({ message_ids, reason }) 工具提交要剪裁的消息 ID 与原因。② 用户手动打点：敲 /force-snip 本地命令，直接收集当前所有消息 UUID 并在末尾追加一条 subtype === "snip_boundary"（携带 snipMetadata.removedUuids）的系统标记消息，终端 UI 仍保留完整历史供翻阅。',
-      },
-      {
-        heading: '模型视图剥离与内存同步裁剪',
-        body: '下一轮进入 query() 时，snipCompactIfNeeded() 倒序查找最后一条 snip_boundary：若存在 removedUuids，则按集合精准过滤对应旧消息并保留边界本身与后续消息；若无元数据则回退为仅保留边界及之后消息。同时 projectSnippedView() 在读取历史时同步投影，QueryEngine 的 snipReplay 则裁剪内存 mutableMessages 防止长会话内存持续膨胀。',
-      },
-      {
-        heading: '向后续阶段同步释放量（防误触发）',
-        body: '剪裁阶段按每 4 字符约 1 Token 估算被移除消息的 snipTokensFreed，并直接传入第 5 级 Autocompact 的阈值公式（tokenCount - snipTokensFreed >= threshold）。因为上一条 assistant 消息携带的服务端 usage 仍是剪裁前的旧值，若不扣除该差值，即使空间已充足仍会过早触发昂贵的全量摘要。',
-      },
-    ],
-    codeSnippet:
-      '标记: 模型调 Snip({ message_ids, reason }) 或用户 /force-snip → 执行: snipCompactIfNeeded(messagesForQuery)',
-  },
-  {
-    id: 'microcompact',
-    order: 3,
-    label: '03 · Microcompact',
-    title: '按服务端缓存冷热分叉双路径，叠加 API 原生策略清理旧工具结果',
-    file: 'src/services/compact/microCompact.ts:257-426 · cachedMicrocompact.ts:19-112 · apiMicrocompact.ts:16-149',
-    summary:
-      '第 3 级专门清理早期不再需要的旧工具输出（覆盖 FileRead、Bash/Shell、Grep、Glob、WebSearch、WebFetch、FileEdit、FileWrite 八类工具），核心设计是根据 Prompt Cache 冷热状态严格区分执行方式。',
-    keyPoints: [
-      {
-        heading: '路径 A · 基于时间（缓存已冷，优先级更高）',
-        body: '距上一条主循环 assistant 消息超过 gapThresholdMinutes（默认 60 分钟，覆盖 5 分钟与 1 小时全档位 TTL，确保服务端缓存必然已过期）时，evaluateTimeBasedTrigger() 直接在本地将旧工具结果替换为 "[Old tool result content cleared]"，仅留最近 keepRecent = 5 条（最少 1 条）。因为前缀本来就要重写，趁发请求前本地缩小体积可省下缓存写入费；此路径命中即跳过路径 B。',
-      },
-      {
-        heading: '路径 B · 缓存编辑 cache_edits（缓存仍热，本地零改写）',
-        body: '活跃对话中累计可压缩工具结果超过 TRIGGER_THRESHOLD（10 条）时，绝不改写本地消息字节（否则 100K+ 前缀缓存立刻失效），而是为最早的 active.length - 5 条（KEEP_RECENT = 5）生成 { type: "cache_edits", edits: [{ type: "delete_tool_result", tool_use_id }] } 块，通过 pinCacheEdits() 钉在用户消息位置上并在后续请求按原位置重发，由服务端在缓存中就地删除。',
-      },
-      {
-        heading: '路径 C · API 原生 context_management.edits',
-        body: 'clear_tool_uses_20250919 在 input_tokens > 180K 时由服务端清理旧工具结果，并强制要求 clear_at_least 达到 140K（180K − 40K），因为清理会打碎受影响前缀并产生缓存写入费，必须一次释放足够空间才划算；clear_thinking_20251015 默认 keep: "all" 以保全缓存，仅当距上次 API 完成超 1 小时 TTL 过期后，才将 clearAllThinking 会话级锁存为 keep: { thinking_turns: 1 }。',
-      },
-    ],
-    codeSnippet:
-      '冷缓存(>60m): 本地占位留最近 5 条 | 热缓存(>10 工具): pinCacheEdits(cache_edits) | API: clear_at_least 140K',
-  },
-  {
-    id: 'collapse',
-    order: 4,
-    label: '04 · Context Collapse',
-    title: '读时投影视图分级折叠旧段落，并在约 93% 区间主动抑制 Autocompact',
-    file: 'src/services/contextCollapse/index.ts:45-73 · operations.ts · src/query.ts:627-648',
-    summary:
-      '第 4 级类似数据库的 View（视图）：不修改原始消息数组，而是在每次构造 API 请求前叠加一层可持久化、可回退的折叠投影，比不可逆的全量摘要保留更高上下文粒度。',
-    keyPoints: [
-      {
-        heading: '读时投影，底层历史零改写',
-        body: '折叠摘要保存在独立的 collapse store 中；每轮进入 query() 时由 applyCollapsesIfNeeded() / projectView() 将已提交的折叠段叠加到原始消息序列之上，既减小发往模型的体积，又保留回退能力。',
-      },
-      {
-        heading: '90% 提交 / 95% 阻塞与防竞态抑制机制',
-        body: '以 effectiveWindow 为同一分母：Context Collapse 在约 90% 利用率开始提交折叠、约 95% 触发阻塞并派生子任务；而 Autocompact 恰好在约 93%（effectiveWindow − 13K）触发。若不加以协调，Autocompact 会抢先胜出并一次性抹平 Collapse 正准备保留的细粒度上下文——因此源码在 shouldAutoCompact() 中明确规定：Context Collapse 启用且活跃时抑制 Autocompact。',
-      },
-      {
-        heading: '413 超限恢复第一顺位（collapse_drain_retry）',
-        body: '若某轮请求仍触发 413 prompt_too_long，query() 在无工具恢复分支里会优先执行 collapse 排水（立即提交所有尚未落地的暂存折叠段释放空间并重试），仅当排水不足以解除超限时才降级至第 9 步的 Reactive Compact。',
-      },
-    ],
-    codeSnippet:
-      'const collapseResult = await contextCollapse.applyCollapsesIfNeeded(messagesForQuery, toolUseContext, querySource)',
-  },
-  {
-    id: 'autocompact',
-    order: 5,
-    label: '05 · Autocompact',
-    title: '五重触发检查与双通道全量摘要：优先复用 summary.md，连续失败 3 次熔断',
-    file: 'src/services/compact/autoCompact.ts:62-375 · sessionMemoryCompact.ts:234-516 · prompt.ts',
-    summary:
-      '第 5 级是主动压缩的最后防线，按成本拆成「5a 复用会话笔记」和「5b Fork 子 Agent 生成 9 段摘要」两条子通道，并在压缩前插入 compact_boundary 标记（后续仅发送边界之后的消息）。',
-    keyPoints: [
-      {
-        heading: '五重触发检查与精确阈值公式',
-        body: 'shouldAutoCompact() 需同时满足 5 项条件：① 递归守卫（querySource 非 compact / session_memory 防死循环）；② 三重开关未禁用；③ 非 Reactive-only 模式；④ Context Collapse 未活跃抑制；⑤ tokenCount − snipTokensFreed ≥ effectiveWindow − 13,000（AUTOCOMPACT_BUFFER_TOKENS）。其中 effectiveWindow = contextWindow − min(maxOutputTokens, 20,000)（20K 基于 p99.99 实测摘要输出 17,387 Token），200K 窗口下触发线约 167K~179K（提前 20K 出 UI 警告）。',
-      },
-      {
-        heading: '通道 5a · Session Memory Compact（10 个固定槽位，免调摘要模型）',
-        body: '优先复用后台周期维护的本会话 {sessionId}/session-memory/summary.md（区别于跨会话 MEMORY.md；≥10K 初始化，之后每增 5K 且 ≥3 次工具调用更新；单槽位上限 2,000、总上限 12,000 Token，强约束后台代理严禁增删 # 标题与 _斜体说明_，只并行 Edit 槽位正文）。尾部保留 10K~40K 原文（至少 5 条含文本消息），由 adjustIndexToPreserveAPIInvariants 确保不切散 tool_use/tool_result 与 thinking 块；若文件为空模板则自动回落 5b。',
-        slots: [
-          { label: '01 Session Title', desc: '5~10 词高密会话标题' },
-          { label: '02 Current State', desc: '正在做的工作、未完待办与紧接下一步' },
-          { label: '03 Task specification', desc: '用户需求与关键设计决策' },
-          { label: '04 Files and Functions', desc: '核心文件、职责与相关性' },
-          { label: '05 Workflow', desc: '常用命令顺序与输出解读' },
-          { label: '06 Errors & Corrections', desc: '报错修复、用户纠正与失败路线' },
-          { label: '07 Codebase & Docs', desc: '核心系统组件与协作关系' },
-          { label: '08 Learnings', desc: '有效经验与避坑点' },
-          { label: '09 Key results', desc: '用户要求的精确产出（表格/结论）' },
-          { label: '10 Worklog', desc: '按步骤极简执行流水' },
-        ],
-      },
-      {
-        heading: '通道 5b · Fork 子 Agent 两阶段摘要（剥离草稿 + 9 个固定槽位）',
-        body: '以强约束 NO_TOOLS_PREAMBLE 禁止摘要模型调用任何工具，要求先输出 <analysis> 逐条分析草稿，再严格按 9 个固定槽位填充 <summary>；随后由 formatCompactSummary() 剥离 <analysis> 只保留 <summary>，兼顾推理深度与 Token 体积。其中第 6 槽原字保留所有用户安全约束且防将模型仿写误认作用户授权，第 9 槽强制附带最近对话原话引用防止压缩后任务漂移。',
-        slots: [
-          { label: '01 Primary Request', desc: '用户全部显式请求与意图' },
-          { label: '02 Key Technical Concepts', desc: '讨论过的技术栈、框架与模式' },
-          { label: '03 Files and Code', desc: '读/改/建文件、改动原因与关键代码段' },
-          { label: '04 Errors and Fixes', desc: '遇到的错误、修复方式与用户纠正' },
-          { label: '05 Problem Solving', desc: '已解决的问题与进行中的排查' },
-          { label: '06 All User Messages', desc: '全部非工具结果的用户原话与安全禁令' },
-          { label: '07 Pending Tasks', desc: '明确要求但尚未完成的待办清单' },
-          { label: '08 Current Work', desc: '压缩前一刻正在做的具体现场' },
-          { label: '09 Optional Next Step', desc: '与最新指令对齐的下一步（附原话引用）' },
-        ],
-      },
-      {
-        heading: '摘要超限头部截断 + 连续失败 3 次熔断',
-        body: '若待摘要历史本身已超过模型窗口导致摘要请求报错，truncateHeadForPTLRetry() 按 API 轮次从头部丢弃最旧对话，最多重试 3 次；连续失败达到 MAX_CONSECUTIVE_AUTOCOMPACT_FAILURES（3 次）即熔断跳过后续自动压缩，避免不可恢复会话持续空耗 API 调用。',
-      },
-    ],
-    codeSnippet:
-      'autoCompactThreshold = (contextWindow - min(maxOut, 20_000)) - 13_000 // 5a: trySessionMemoryCompaction → 5b: compactConversation',
-  },
-  {
-    id: 'post-compact',
+    id: 'l2-snip',
     order: 6,
-    label: '06 · 压缩后恢复与清理',
-    title: '受控回注文件、技能与增量通告，按线程边界清理缓存并结转任务预算',
-    file: 'src/services/compact/compact.ts:126-134, 411, 1467-1620 · postCompactCleanup.ts:43-81',
-    summary:
-      '全量摘要必然抹平早期细节，因此每次压缩完成后立刻执行受 Token 预算约束的现场恢复与模块缓存重置，确保长程编码任务不断片。',
-    keyPoints: [
+    label: 'L2 · 历史消息剪裁（History Snip）',
+    title: '不靠 Token 阈值硬切，而是按「模型自主选 ID」或「用户 /force-snip」打下的标记精准剥离',
+    lead: 'L2 本身不替你决定删哪条消息，而是作为执行器读取历史里最新一条剪裁边界，把标记过的旧消息从发往模型的序列中移除。',
+    strip: {
+      title: '剪裁依据与执行规则（谁决定删什么？）',
+      items: [
+        { label: '规则 1 · 模型自主挑 ID', sub: '对话达 30 条时提醒模型调 Snip({ message_ids, reason }) 挑出无用旧探索' },
+        { label: '规则 2 · 用户一刀切', sub: '敲 /force-snip 收集当前全部消息 UUID，末尾写入 snip_boundary 标记', highlight: true },
+        { label: '规则 3 · 发前精准剥离', sub: '倒序找最后一条边界：有 UUID 清单就按清单剔除，无清单则只留边界之后', highlight: true },
+      ],
+      note: '终端界面始终保留完整历史供翻阅，剪裁只作用于发给模型的视图（同时裁剪 SDK 内存防膨胀）。',
+    },
+    points: [
       {
-        heading: '文件与技能预算回注',
-        body: '从压缩前的 readFileState 缓存取回最近读取的前 5 个文件（POST_COMPACT_MAX_FILES_TO_RESTORE = 5，单文件上限 5,000 Token，文件总上限 50,000 Token），并恢复所有已激活技能（单技能 5,000、总上限 25,000 Token），同时恢复活跃 Plan 模式状态。',
-      },
-      {
-        heading: '重新通告增量上下文 + 线程隔离清理',
-        body: '压缩会清掉此前注入的延迟工具列表、Agent 定义与 MCP 指令，需从当前状态重新生成通告；runPostCompactCleanup() 仅在主线程重置 microcompact、contextCollapse 与 CLAUDE.md 缓存，防止子代理压缩误清主线程模块状态。',
-      },
-      {
-        heading: '跨压缩 Task Budget 结转与输出槽位节流',
-        body: '每次压缩前捕获 finalContextTokensFromLastResponse()，压缩后从 taskBudgetRemaining 中扣除已消耗额度，与外层 QueryEngine（maxBudgetUsd）形成跨压缩预算闭环。同时默认以 CAPPED_DEFAULT_MAX_TOKENS = 8,000（覆盖实测 p99 输出 4,911 Token）限制单次 max_output_tokens，避免按 32K/64K 过度预留 8~16 倍推理槽位；仅真实触发 max_tokens 截断时自动升级至 64,000 重试。',
+        heading: '为什么要把释放的 Token 传给后续层级？',
+        summary: '上一条模型回复自带的 usage 仍是剪裁前的旧值；L2 按每 4 字符约 1 Token 估算省下的空间并传入 L5 与硬上限检查，防止空间明明够用却被旧数字误判而白跑全量摘要。',
       },
     ],
+    sourceDetails: [
+      {
+        heading: 'HISTORY_SNIP 门控与 snipCompactIfNeeded() 逻辑',
+        detail:
+          'SNIP_NUDGE_THRESHOLD = 30（刻意按消息条数而非昂贵 Token 数触发提醒）；SnipTool 声明仅剪裁确定不再需要原文的早期探索且不可反悔；/force-snip 将全部已有消息 UUID 记入 snipMetadata.removedUuids；snipCompactIfNeeded() 过滤 removedSet 并返回 tokensFreed（每 4 字符 ≈ 1 Token）修正 L5 公式（tokenCount - snipTokensFreed >= threshold）。',
+      },
+    ],
+    file: 'packages/builtin-tools/src/tools/SnipTool/SnipTool.ts · src/commands/force-snip.ts · snipCompact.ts',
     codeSnippet:
-      'createPostCompactFileAttachments(5, 5_000) → createSkillAttachmentIfNeeded(25_000) → runPostCompactCleanup(querySource)',
+      'Snip(message_ids) 或 /force-snip 写 snip_boundary → snipCompactIfNeeded() 过滤 UUID 并返回 tokensFreed',
   },
   {
-    id: 'cache-chain',
+    id: 'l3-microcompact',
     order: 7,
-    label: '07 · 前缀分段与缓存锁存',
-    title: '按 tools → system → messages 排布全链路断点，并锁存会话级缓存参数',
-    file: 'src/constants/prompts.ts:114 · src/context.ts · src/utils/api.ts:317 · src/services/api/claude.ts:405, 3217 · utils/messages.ts',
-    summary:
-      'Anthropic API 按精确字节前缀匹配 KV Cache，任意 1 字节变动都会使该位置之后全部失效；请求组装层通过边界切割、Section 级缓存警示、三段式注入顺序与会话锁存守护整条缓存链。',
-    keyPoints: [
+    label: 'L3 · 旧工具清理（Microcompact）',
+    title: '覆盖 8 类旧工具结果的三条清理路径，按缓存冷热与端侧分工执行',
+    lead: '仅对主线程的 8 类工具（读/写/改文件、Bash、Grep、Glob、网页检索）清理早期旧结果；其中路径 A 与路径 B 互斥（冷缓存优先短路）。',
+    paths: [
       {
-        heading: '静态/动态边界切割与 Section 级缓存守卫',
-        body: 'splitSysPromptPrefix() 在 SYSTEM_PROMPT_DYNAMIC_BOUNDARY 处切开全局静态前缀与会话动态尾部（无 MCP 时静态段可走 global 缓存，有用户专属 MCP 时降级为 org）；工具数组排在 system 之前由 system 断点一并覆盖。常规段经 systemPromptSection() 缓存至 /clear 或 /compact，每轮重算的段必须调用显式警示的 DANGEROUS_uncachedSystemPromptSection(name, fn, reason) 并说明理由。',
+        badge: '路径 A · 缓存已冷（时间触发，优先）',
+        title: '超过 60 分钟缓存必过期，本地直接清成占位文本',
+        detail:
+          '触发条件：距上一条主循环模型回复超过 60 分钟（覆盖 5 分钟与 1 小时全档位 TTL）。做法：直接改本地消息，把早期旧工具结果替换为 "[Old tool result content cleared]"，仅留最近 5 条（最少 1 条）。缓存影响：前缀本来就要从头重传，趁重传前压小体积还能省缓存写入费；此路径命中即跳过路径 B。',
       },
       {
-        heading: '三段注入顺序、Git 快照防幻觉与 <system-reminder>',
-        body: 'getSystemContext() 并行跑 5 条 git 命令（--no-optional-locks、2,000 字符截断并显式声明“仅会话初快照，不实时更新”防幻觉）后置于 system；getUserContext() 将 CLAUDE.md（MDM → 全局 → CWD 向上遍历 → CLAUDE.local.md → --add-dir 从远到近加载利用近因效应，支持 @include）与日期包装为 <system-reminder> 置于 messages[0]。startRelevantMemoryPrefetch() 用 using 与流式调用并行检索记忆（settledAt 单次消费去重），工具结束后以附件注入并经 smooshSystemReminderSiblings 合并相邻提醒避免多余轮次边界。',
+        badge: '路径 B · 缓存仍热（条数触发，本地零改写）',
+        title: '活跃对话超 10 条旧工具，发 cache_edits 服务端就地删并持续重发',
+        detail:
+          '触发条件：缓存仍热且主线程累计可压缩工具结果超过 10 条（Claude 4.x 支持）。做法：保留最近 5 条，本地消息一字不改（防 100K+ 前缀作废），在旧工具块上挂 cache_reference 并在最后一条用户消息里塞入 cache_edits 指令，由服务端在缓存内就地删掉旧结果。',
+        example:
+          '必须持续重发：第 12 轮发出「删 #1~#5」后，系统用 pinCacheEdits 把指令钉在消息[12]；第 13、14、15 轮每次请求都自动原位重插并去重，直到 /clear 或 /compact——否则第 12 条消息字节与缓存对不上，整段缓存立刻断裂。',
+        highlight: true,
       },
       {
-        heading: '会话级粘性锁存（Sticky Latches）与消息规范化',
-        body: 'TTL 与 4 个 Beta Header（AFK、fast-mode、cache-editing、thinking-clear）均参与缓存键计算：setPromptCache1hEligible() 首轮锁定 1h 资格，4 个 Header 一经发送即锁存至 /clear 或 /compact。发前经 normalizeMessagesForAPI() 重排附件、过滤虚拟消息、合并同 ID 分裂响应并修复孤儿 tool_use/tool_result；addCacheBreakpoints() 先按原位置重插已钉住的 cache_edits，再于消息末尾非 thinking 块打上 cache_control 断点（辅助查询打在倒数第二条防污染主链）。',
+        badge: '路径 C · 服务端原生策略（API 端 context_management.edits）',
+        title: '由 API 在建缓存时顺手清理工具与思考块，但设 140K 回本下限',
+        detail:
+          '两条独立策略：① 清旧工具（clear_tool_uses_20250919）：输入超 180K 触发，强制 clear_at_least = 140K（目标压到 40K）——因为清工具会打碎受影响前缀并产生缓存写入费，只清几千 Token 得不偿失；② 清思考块（clear_thinking_20251015）：默认 keep: "all" 全留保缓存，仅当闲置超 1 小时 TTL 必过期后，才锁存切为仅留最近 1 轮。',
       },
     ],
+    points: [],
+    sourceDetails: [
+      {
+        heading: 'pinCacheEdits 持续重发与防子代理污染',
+        detail:
+          'cachedMicrocompact 仅在主线程（isMainThreadSource）启用，防子代理注册工具污染全局状态；触发线 TRIGGER_THRESHOLD = 10、保留 KEEP_RECENT = 5；addCacheBreakpoints() 先循环 pinnedEdits 按原 userMessageIndex 重插并经 seenDeleteRefs 去重，再插入新 edits 并调用 pinCacheEdits(i, block) 持久化；同时调 notifyCacheDeletion 避免断裂检测误报；路径 C 实现在 apiMicrocompact.ts。',
+      },
+    ],
+    file: 'src/services/compact/microCompact.ts · cachedMicrocompact.ts · apiMicrocompact.ts · claude.ts',
     codeSnippet:
-      'splitSysPromptPrefix(systemPrompt) → normalizeMessagesForAPI(messages) → addCacheBreakpoints(messages, pinnedEdits)',
+      '路径A(冷>60m 本地留5条) | 路径B(热>10条 pinCacheEdits 持续重发) | 路径C(API clear_at_least 140K)',
   },
   {
-    id: 'cache-detect',
+    id: 'l4-collapse',
     order: 8,
-    label: '08 · 缓存断裂检测',
-    title: '发前记全量哈希、回包查命中骤降：两阶段自动归因三类断裂根因',
-    file: 'src/services/api/promptCacheBreakDetection.ts:247, 435, 672-699',
-    summary:
-      '作为四层 Prompt Cache 防御的诊断闭环，每次请求前后自动比对缓存键指纹与服务端返回的命中统计，把隐蔽的缓存失效第一时间定位到具体字段。',
-    keyPoints: [
+    label: 'L4 · 局部折叠（Context Collapse）',
+    title: '后台按消息区间预先生成 <collapsed> 短摘要暂存，90% 渐进提交、遇 PTL 一次性全量提交',
+    lead: '区别于 L5 的 9 槽全量重写：局部折叠像代码编辑器折起某段代码一样，只把早期某段连续消息压成短摘要占位，底层原始消息一字不改且可回查。',
+    points: [
       {
-        heading: '发前快照 + 回包阈值判定',
-        body: 'recordPromptState() 在请求发出前分别记录系统提示词、每个工具 schema、Beta Header 列表与 TTL 配置的哈希快照；checkResponseForCacheBreak() 收到响应后，若 cache_read_input_tokens 较上次下降超过 5% 且绝对降幅大于 2,000 Token，即判定发生缓存断裂。',
-      },
-      {
-        heading: '三类根因精确归因',
-        body: '自动区分：① TTL 过期（距上次请求超过缓存窗口）；② 客户端变更（逐项 diff 快照，可精确指出是哪一个工具 schema 或请求头发生变动）；③ 服务端驱逐（客户端所有指纹不变但命中骤降）；并通过 notifyCompaction / notifyCacheDeletion 排除预期内的主动重置。',
+        heading: '怎么折叠的？（不是 9 槽全量重写，而是按区间生成 <collapsed> 占位）',
+        summary: '随上下文增长，后台会周期性派 ctx-agent 子代理挑选早期某段连续消息（起止 UUID），压缩成一条 <collapsed id="...">短摘要</collapsed> 并打上风险分（risk），先放进「暂存队列（staged）」备用（此时还不生效）。提交后，每次发请求前把已提交的区间在发送视图里替换成该短摘要，底层原始对话数组一字不改，后续折叠甚至可引用前面折叠的摘要。',
+        example: '例：把第 4~11 条排查日志（起止 UUID）折叠成 1 条 <collapsed id="...">已定位登录超时由连接池耗尽引起</collapsed>，保留具体结论、腾出几千 Token，原文仍留在会话记录中可按 ID 回查。',
       },
     ],
+    strip: {
+      title: '什么时机生效？（平时渐进提交 vs 遇 PTL 一次性全量提交）',
+      items: [
+        { label: '平时 ~90% 用量', sub: '从暂存队列里按需一点一点提交部分折叠段，够用即停（保细节 + 少动前缀）', highlight: true },
+        { label: '平时 ~93%（L5 线）', sub: '主动抑制 L5 自动全量摘要，防止提前把局部折叠正要保住的细粒度上下文一锅端' },
+        { label: '平时 ~95% 用量', sub: '暂存不够时阻塞当前流程，现场派 ctx-agent 补做新的折叠段' },
+        { label: '触发 PTL（请求超长）', sub: '先扣留报错，一次性把暂存队列里所有剩余折叠段全量提交并重试（每轮仅试 1 次；图片/PDF 超限跳过本步，仍超长再降级 L5 应急压缩）', highlight: true },
+      ],
+      note: '为什么平时不一次性全提交？过早全量折叠既会提前丢掉马上可能引用的细节，也会频繁改写前缀打碎 KV Cache；只有真报 PTL（Prompt-Too-Long，请求超长）时才全力释放全部暂存段救急。',
+    },
+    sourceDetails: [
+      {
+        heading: 'marble-origami 提交日志、暂存队列与恢复源码依据',
+        detail:
+          'src/types/logs.ts 定义了两类持久化记录：① ContextCollapseCommitEntry（marble-origami-commit，追加日志，记录 collapseId、firstArchivedUuid..lastArchivedUuid 与 <collapsed id="...">summary</collapsed>，不重复存原文，resume 时 projectView() 按日志重建折叠视图）；② ContextCollapseSnapshotEntry（marble-origami-snapshot，最新覆盖，记录 staged 队列含 startUuid/endUuid/summary/risk 及 armed/lastSpawnTokens）。query.ts 在 PTL（HTTP 413）分支调用 contextCollapse.recoverFromOverflow() 全量提交暂存段。',
+      },
+    ],
+    file: 'src/types/logs.ts · src/services/contextCollapse/index.ts · src/services/compact/autoCompact.ts · src/query.ts',
     codeSnippet:
-      'recordPromptState(snapshot) → checkResponseForCacheBreak(usage) // drop > 5% && > 2,000 tokens → 归因',
+      '后台 ctx-agent 暂存区间(start..end, summary, risk) → 90% 渐进 / 95% 阻塞 / 遇 PTL 全量提交 staged',
   },
   {
-    id: 'reactive',
+    id: 'l5-autocompact',
     order: 9,
-    label: '09 · Reactive Compact（413 兜底）',
-    title: '前置压缩漏网触发 413 时的反应式应急压缩，配合错误扣留无感自愈',
-    file: 'src/services/compact/reactiveCompact.ts:14 · src/query.ts:1396-1480',
-    summary:
-      '当 Autocompact 被关闭、单轮突发超大输出一步跨过阈值、或 Context Collapse 排水释放空间不足导致 API 返回 413 prompt_too_long 时，由本分支完成最后兜底。',
-    keyPoints: [
+    label: 'L5 · 自动全量压缩与恢复',
+    title: '优先复用会话笔记免调模型，否则 9 段摘要；压完回注 5 文件，遇 PTL 应急兜底',
+    lead: '第 5 级是最后防线：先走免费复用的 5a 通道，没有现成笔记再派子代理写 9 段摘要，压完立刻恢复工作现场。',
+    twoCol: {
+      title: 'L5 双通道全量压缩（由低到高）',
+      left: {
+        badge: '5a · 复用会话笔记（免调模型）',
+        heading: '套用本会话 summary.md',
+        desc: '用后台维护的 10 段工作笔记替换早期对话，尾部留 10K~40K 原文且保证不劈散工具对与思考块。',
+        highlight: true,
+      },
+      right: {
+        badge: '5b · 子代理生成摘要（兜底）',
+        heading: '先写草稿，再填 9 段模板',
+        desc: '禁止调工具，先输出思考草稿再填 9 个固定槽位（随后剥离草稿只留正式摘要），原字保留用户要求与安全禁令。',
+      },
+    },
+    points: [
       {
-        heading: '错误扣留（Withholding）与两阶段 PTL 恢复',
-        body: '流式接收阶段对 413 与媒体超限错误执行扣留，不直接抛给客户端；进入无工具恢复分支后，先尝试第 1 阶段 collapse_drain_retry 提交暂存折叠，若仍不足再进入第 2 阶段 tryReactiveCompact() 触发应急压缩。',
+        heading: '压完立刻按预算回注最近 5 文件与已激活技能',
+        summary: '自动取回最近读过的 5 个文件（单文件 ≤5K）、已激活技能（≤25K）和活跃 Plan 状态，重新通告延迟工具与 MCP 清单，并隔离主线程与子代理清理范围。',
       },
       {
-        heading: '复用缓存安全参数与单次防环守卫',
-        body: '传入 hasAttempted 标记保证每轮最多尝试一次反应式压缩，并传入 cacheSafeParams（systemPrompt、userContext、systemContext 等）复用安全上下文；压缩成功后构建压缩后消息，以 reactive_compact_retry 经 Continue Site 回到循环顶部重新发起请求。',
+        heading: '连续失败 3 次熔断 + 漏网触发 PTL 走应急自愈',
+        summary: '触发线为「有效窗口 − 13K」；若摘要本身超限则按轮次裁头最多重试 3 次，连续失败 3 次熔断防空耗；真遇请求超长（PTL）先扣留报错并走 Reactive Compact（每轮最多 1 次）。',
       },
     ],
+    sourceDetails: [
+      {
+        heading: '模板细节、恢复常量与 PTL 兜底',
+        detail:
+          '5a 路径为 {sessionId}/session-memory/summary.md（区别于跨会话 MEMORY.md）；5b 经 NO_TOOLS_PREAMBLE + <analysis> 剥离保留 9 槽 <summary>；压后 POST_COMPACT_MAX_FILES_TO_RESTORE = 5（≤5K/个）、POST_COMPACT_SKILLS_TOKEN_BUDGET = 25,000、runPostCompactCleanup(querySource)；MAX_CONSECUTIVE_AUTOCOMPACT_FAILURES = 3；PTL（HTTP 413）走 tryReactiveCompact({ hasAttempted, cacheSafeParams })。',
+      },
+    ],
+    file: 'src/services/compact/autoCompact.ts · sessionMemoryCompact.ts · compact.ts · reactiveCompact.ts',
     codeSnippet:
-      'await reactiveCompact.tryReactiveCompact({ hasAttempted, messages, cacheSafeParams }) // → reactive_compact_retry',
+      '5a summary.md → 5b 9段摘要(3次熔断) → 回注5文件+技能 | 遇 PTL 扣留 → tryReactiveCompact',
+  },
+  {
+    id: 'cache-guard',
+    order: 10,
+    label: '保护 · 四层前缀缓存保护与归因',
+    title: '代码级防误改 + 会话级「只开不关」锁定 + 防污染排布 + 哈希断裂归因',
+    lead: '前缀缓存不只看文本内容，还把缓存时长和 HTTP 请求头算进缓存键；任意一处中途变动都会让 50K~100K 前缀瞬间作废。',
+    strip: {
+      title: '由代码到运行时的 4 层前缀缓存防线',
+      items: [
+        { label: '第 1 层 · 切分 + 代码级 DANGEROUS_ 护栏', sub: '切开静态/动态段；每轮重算的提示词必须调用 DANGEROUS_ 接口并写理由', highlight: true },
+        { label: '第 2 层 · 会话级「只开不关」锁定', sub: 'TTL 与 4 个 Beta 请求头一经启用就锁死到清空/压缩，中途开关关闭也不撤', highlight: true },
+        { label: '第 3 层 · 排布隔离与防污染', sub: '动态内容追末尾、热删指令持续重发；后台辅助查询断点打在倒数第二条' },
+        { label: '第 4 层 · 两阶段哈希断裂归因', sub: '发前记各段哈希、回包查命中骤降 >5% 且 >2K 自动定位 3 类根因', highlight: true },
+      ],
+      note: '第 2 层的「只开不关」锁定（源码称 sticky-on latch），正是靠第 4 层检测在线上抓出「灰度开关中途关闭导致请求头消失、打碎 70K 缓存」后补上的。',
+    },
+    points: [
+      {
+        heading: '什么是「只开不关」锁定？为什么不直接按最新开关发？',
+        summary: '因为 1 小时 TTL 和 AFK / fast-mode / cache-editing / thinking-clear 4 个 Beta 请求头都参与计算服务端缓存键。如果第 1~9 轮带着 fast-mode 头、第 10 轮灰度开关关闭突然少发这个头，前面 50K~70K 缓存立刻作废。宁可牺牲中途关闭功能的灵活性，也要锁到 /clear 或 /compact 才重评。',
+      },
+      {
+        heading: '发前记全量哈希、回包自动归因 3 类根因',
+        summary: '一旦命中骤降，自动排查：① TTL 过期（离开太久）；② 客户端变动（比对哈希能精确到具体哪个工具 schema 或请求头变了）；③ 服务端驱逐（客户端一字未动）。',
+      },
+    ],
+    sourceDetails: [
+      {
+        heading: '代码级护栏、锁定重置与防污染断点细节',
+        detail:
+          '第 1 层：systemPromptSection() 缓存至 /clear 或 /compact，易变段强制调用 DANGEROUS_uncachedSystemPromptSection(name, fn, reason) 在代码审查期标红；第 2 层：setPromptCache1hEligible() 与 clearBetaHeaderLatches() 统一在 /clear 或 /compact 重置；第 3 层：addCacheBreakpoints() 跳过 thinking 块，后台辅助查询（skipCacheWrite）把断点移到倒数第二条（messages.length - 2）防止尾巴污染主缓存链；第 4 层：promptCacheBreakDetection（recordPromptState + checkResponseForCacheBreak + notifyCompaction/notifyCacheDeletion）。',
+      },
+    ],
+    file: 'src/constants/systemPromptSections.ts · src/services/api/claude.ts · promptCacheBreakDetection.ts',
+    codeSnippet:
+      'DANGEROUS_uncachedSection(reason) + 只开不关锁定(TTL/4 Headers) + recordPromptState() 哈希归因',
+  },
+  {
+    id: 'budget-meter',
+    order: 11,
+    label: '预算 · 用量估算、输出节流与总预算',
+    title: '零延迟锚点算准用量，默认只预留 8K 输出槽位，并跨压缩持续扣减总预算',
+    lead: '除了压缩和缓存，成本控制还要管住三件事：别为算 Token 额外调接口、别过度预留输出槽位、别在压缩后忘掉前面花过的预算。',
+    points: [
+      {
+        heading: '不调 API 算准用量（误差 <5%，零网络延迟）',
+        summary: '倒序找到最近一条带服务端精确 usage 的回复作锚点，只对之后新增的几条消息按字符粗估（普通文本 ÷4、密集 JSON ÷2），直接驱动 5 级压缩决策。',
+      },
+      {
+        heading: '输出槽位按需扩容：默认限 8K，真被截断才升 64K',
+        summary: '实测 99% 回复不超过 5K Token；若每次都声明 32K/64K 上限，会白白多占服务端 8~16 倍推理槽位。默认卡在 8K，仅真遇 max_tokens 截断时自动升至 64K 重试。',
+      },
+      {
+        heading: '跨压缩结转任务预算 + 外层金额与轮次硬上限',
+        summary: '每次压缩前捕获已消耗 Token 从剩余任务预算中扣除（防压缩后服务端看不到历史消耗），并与外层 QueryEngine 的费用上限（maxBudgetUsd）和最大轮次（maxTurns）形成闭环。',
+      },
+    ],
+    sourceDetails: [
+      {
+        heading: '锚点估算、8K→64K 节流与跨压缩结转',
+        detail:
+          'tokenCountWithEstimation()（src/utils/tokens.ts）跳过同 message.id 分裂块锚定服务端 usage；CAPPED_DEFAULT_MAX_TOKENS = 8,000（基于 p99 实测输出 4,911 Token），截断升级 ESCALATED_MAX_TOKENS = 64,000；每次压缩执行 taskBudgetRemaining -= finalContextTokensFromLastResponse(messages)，外层由 QueryEngine 核查 maxBudgetUsd / maxTurns。',
+      },
+    ],
+    file: 'src/utils/tokens.ts · src/utils/context.ts · src/query.ts · src/QueryEngine.ts',
+    codeSnippet:
+      'usage 锚点 + 尾部估算 → max_output: 8K(默认) → 64K(截断重试) | compact 时结转 taskBudgetRemaining',
   },
 ];
 
 const ARCHITECTURE_OVERVIEW = {
-  headline: '5 级渐进压缩流水线 + 4 层 Prompt Cache 防线',
+  headline: '请求组成（tools → system → messages）× 5 级压缩 × 缓存与预算',
   summary:
-    'Claude Code 的上下文工程围绕“在不打碎前缀缓存的前提下控制窗口水位”展开：每轮推理前先按代价由低到高依次经过 5 级压缩，再通过严格的静态/动态前缀切分、会话级参数锁存与两阶段哈希检测把服务端缓存命中率拉满。',
+    'Claude Code 的上下文工程不只是“满了再压缩”：先按 API 渲染顺序组织 tools、system、messages 并打上两处 cache_control，历史膨胀时按价格由低到高做 5 级压缩，最后靠 4 层缓存保护与预算闭环兜住成本。',
   pillars: [
     {
       index: '01',
-      title: '5 级渐进式压缩与 413 反应式兜底',
+      title: '按 tools → system → messages 排布，用两处 cache_control 串起缓存链',
       detail:
-        '在 query() 每轮调模型前按成本由低到高推进：Tool Result 预算裁剪（>50K 落盘）→ History Snip → Microcompact → Context Collapse → Autocompact（预留 13K 缓冲、优先复用 Session Memory Compact、连续失败 3 次熔断）；若仍撞上 413，则走 Reactive Compact 应急压缩。',
+        'tools[] 排最前、system 切开通用指令与个人配置并打 cache_control ①；CLAUDE.md 放 messages[0] 不破顶部缓存，记忆与技能走 <system-reminder> 追加并在末尾打 cache_control ②。',
     },
     {
       index: '02',
-      title: '4 层 Prompt Cache 前缀守护与断裂归因',
+      title: '消息膨胀时竖向逐级走完 L1 ~ L5 渐进压缩',
       detail:
-        '按 tools → system → messages 严格排布前缀，通过 SYSTEM_PROMPT_DYNAMIC_BOUNDARY 分隔静态与动态段，辅以 1h TTL 与 Beta Header 会话级锁存、热缓存下的 cache_edits 服务端编辑，以及 promptCacheBreakDetection 两阶段哈希归因闭环。',
+        '依次经过 L1 超 50K 存盘、L2 Snip 剪裁、L3 冷热旧工具清理、L4 不改原文折叠，直到 L5 优先复用笔记或 9 段摘要；压完立刻回注 5 文件与技能，遇请求超长（PTL）内部应急兜底。',
     },
     {
       index: '03',
-      title: '压缩后受控现场恢复与跨压缩预算结转',
+      title: '4 层前缀缓存保护 + 零延迟用量与费用预算闭环',
       detail:
-        '全量摘要完成后自动回注最近前 5 个文件（单文件 ≤5K Token）与已激活技能（≤25K Token），按主线程/子代理边界执行 runPostCompactCleanup，并将 Task Budget 跨压缩持续结转至外层金额上限。',
+        '首轮锁死 1 小时缓存资格与 4 个请求头并靠哈希自动归因断裂；用服务端 usage 锚点零延迟估算用量，默认限 8K 输出槽位按需升 64K，并跨压缩持续扣减总预算。',
     },
   ],
-  sourceFiles: [
-    'src/query.ts:567-670',
-    'src/services/api/claude.ts:3217',
-    'src/services/compact/autoCompact.ts',
-    'src/services/compact/microCompact.ts',
-    'src/services/api/promptCacheBreakDetection.ts',
+  sourceDetails: [
+    {
+      heading: '三大模块对应的源码分布',
+      detail:
+        '上下文组成与规范化：src/context.ts、src/utils/systemPrompt.ts、src/utils/claudemd.ts、src/utils/attachments.ts、src/utils/messages.ts；5 级压缩与恢复：src/query.ts、src/utils/toolResultStorage.ts、src/services/compact/*、src/services/contextCollapse/*；缓存保护与预算：src/utils/api.ts、src/services/api/claude.ts、promptCacheBreakDetection.ts、src/utils/tokens.ts。',
+    },
   ],
+  sourceFiles:
+    'src/context.ts · src/utils/messages.ts · src/query.ts · src/services/compact/* · promptCacheBreakDetection.ts',
+  codeSnippet:
+    'tools[] → system(cache_control ①) → messages[](cache_control ②) | L1~L5 压缩 | 4 层缓存保护 & 用量预算',
 };
 
+const ALWAYS_VISIBLE = () => true;
+
 export function ClaudeCodeContextView() {
-  const [playStep, setPlayStep] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
 
   const selectedStage = selectedId ? STAGES.find((s) => s.id === selectedId) ?? null : null;
 
-  const isVisible = useCallback(
-    (order: number) => (playStep === null ? true : playStep >= order),
-    [playStep],
-  );
-
-  const isCurrent = useCallback(
-    (order: number, id: string) => {
-      if (selectedId !== null) return selectedId === id;
-      if (playStep !== null) return playStep === order;
-      return false;
-    },
-    [selectedId, playStep],
-  );
-
-  useEffect(() => {
-    if (!isPlaying) return;
-    if (playStep !== null && playStep >= STAGES.length) {
-      setIsPlaying(false);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      setPlayStep((prev) => {
-        const next = prev === null ? 1 : Math.min(prev + 1, STAGES.length);
-        const stage = STAGES.find((s) => s.order === next);
-        if (stage) setSelectedId(stage.id);
-        return next;
-      });
-    }, 1500);
-    return () => window.clearTimeout(timer);
-  }, [isPlaying, playStep]);
-
-  const handleTogglePlay = () => {
-    if (isPlaying) {
-      setIsPlaying(false);
-      return;
-    }
-    if (playStep === null || playStep >= STAGES.length) {
-      setPlayStep(1);
-      setSelectedId(STAGES[0].id);
-    }
-    setIsPlaying(true);
-  };
+  const isCurrent = (_order: number, id: string) => selectedId === id;
 
   const handleReset = () => {
-    setIsPlaying(false);
-    setPlayStep(null);
     setSelectedId(null);
   };
 
   const handleSelectNode = (_order: number, id: string) => {
-    setIsPlaying(false);
-    setSelectedId(id);
+    setSelectedId((prev) => (prev === id ? null : id));
   };
 
   const handleStepNav = (delta: -1 | 1) => {
-    setIsPlaying(false);
     const currentOrder = selectedStage ? selectedStage.order : delta > 0 ? 0 : STAGES.length + 1;
     const nextOrder = Math.max(1, Math.min(STAGES.length, currentOrder + delta));
     const target = STAGES.find((s) => s.order === nextOrder);
     if (target) {
       setSelectedId(target.id);
-      if (playStep !== null && playStep < nextOrder) {
-        setPlayStep(nextOrder);
-      }
     }
   };
 
   return (
     <div className="w-full">
       <div className="grid grid-cols-1 gap-6 lg:h-[720px] lg:grid-cols-12">
-        {/* LEFT: Top-to-Bottom Architecture Diagram */}
-        <div className="surface-outer flex flex-col p-5 md:p-7 lg:col-span-7 lg:h-full lg:min-h-0">
-          {/* Header Row */}
-          <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <span
-                className="font-mono-num rounded-full px-3 py-1 text-xs font-semibold"
-                style={{
-                  backgroundColor: 'var(--color-brand-claude-soft)',
-                  color: 'var(--color-brand-claude)',
-                }}
-              >
-                Claude Code
-              </span>
-              <span className="text-xs font-medium" style={{ color: 'var(--color-text-muted)' }}>
-                {playStep === null ? '完整架构' : `播放 ${playStep} / ${STAGES.length}`}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleTogglePlay}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors"
-                style={{
-                  backgroundColor: isPlaying
-                    ? 'var(--color-brand-claude-soft)'
-                    : 'var(--color-brand-claude)',
-                  color: isPlaying ? 'var(--color-brand-claude)' : '#FFFFFF',
-                }}
-              >
-                {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                <span>{isPlaying ? '暂停' : '播放'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleReset}
-                title="恢复初始状态"
-                aria-label="恢复初始状态"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors"
-                style={{
-                  backgroundColor: 'var(--color-bg-surface)',
-                  color: 'var(--color-text-secondary)',
-                }}
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {/* SVG Canvas */}
+        {/* LEFT: Clean 3-Band Context & Compaction Anatomy Diagram */}
+        <div className="surface-outer flex flex-col p-5 md:p-6 lg:col-span-7 lg:h-full lg:min-h-0">
           <div className="relative flex flex-1 min-h-0 items-center justify-center">
             <ClaudeCodeContextSvg
-              isVisible={isVisible}
+              isVisible={ALWAYS_VISIBLE}
               isCurrent={isCurrent}
               onSelectNode={handleSelectNode}
-            />
-            <DiagramLegend
-              accentColor="var(--color-brand-claude)"
-              dashedLabel="缓存编辑 / 归因"
-              className="hidden sm:flex sm:absolute sm:bottom-1 sm:right-1"
             />
           </div>
         </div>
 
-        {/* RIGHT: Architecture Overview OR Selected Node Details */}
+        {/* RIGHT: Architecture Overview OR Selected Card Details */}
         <div className="flex min-w-0 flex-col p-6 lg:col-span-5 lg:h-full lg:min-h-0">
           {selectedStage ? (
             <motion.div
@@ -471,6 +514,17 @@ export function ClaudeCodeContextView() {
                   >
                     {selectedStage.label}
                   </span>
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    className="rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors"
+                    style={{
+                      backgroundColor: 'var(--color-bg-subtle)',
+                      color: 'var(--color-text-secondary)',
+                    }}
+                  >
+                    返回总览
+                  </button>
                 </div>
 
                 <div>
@@ -481,101 +535,215 @@ export function ClaudeCodeContextView() {
                     <GlossaryText text={selectedStage.title} />
                   </h3>
                   <p
-                    className="mt-2 text-sm leading-relaxed"
+                    className="mt-1.5 text-sm leading-relaxed"
                     style={{ color: 'var(--color-text-secondary)' }}
                   >
-                    <GlossaryText text={selectedStage.summary} />
+                    <GlossaryText text={selectedStage.lead} />
                   </p>
                 </div>
 
-                <div className="space-y-2">
+                {selectedStage.twoCol && (
                   <div
-                    className="text-[11px] font-semibold uppercase tracking-wider"
-                    style={{ color: 'var(--color-text-muted)' }}
+                    className="rounded-xl p-3"
+                    style={{ backgroundColor: 'var(--color-bg-subtle)' }}
                   >
-                    关键机制
+                    <div
+                      className="mb-2 text-[11px] font-semibold"
+                      style={{ color: 'var(--color-text-muted)' }}
+                    >
+                      {selectedStage.twoCol.title}
+                    </div>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {[selectedStage.twoCol.left, selectedStage.twoCol.right].map((col) => (
+                        <div
+                          key={col.badge}
+                          className="rounded-lg p-2.5"
+                          style={{
+                            backgroundColor: col.highlight
+                              ? 'var(--color-brand-claude-soft)'
+                              : 'var(--color-bg-nested)',
+                          }}
+                        >
+                          <div
+                            className="text-[11px] font-semibold"
+                            style={{
+                              color: col.highlight
+                                ? 'var(--color-brand-claude)'
+                                : 'var(--color-text-secondary)',
+                            }}
+                          >
+                            {col.badge}
+                          </div>
+                          <div
+                            className="mt-1 text-[12.5px] font-semibold"
+                            style={{ color: 'var(--color-text-primary)' }}
+                          >
+                            {col.heading}
+                          </div>
+                          <p
+                            className="mt-1 text-[11.5px] leading-relaxed"
+                            style={{ color: 'var(--color-text-secondary)' }}
+                          >
+                            <GlossaryText text={col.desc} />
+                          </p>
+                        </div>
+                      ))}
+                    </div>
                   </div>
+                )}
+
+                {selectedStage.strip && (
+                  <div
+                    className="rounded-xl p-3"
+                    style={{ backgroundColor: 'var(--color-bg-subtle)' }}
+                  >
+                    <div
+                      className="mb-2 text-[11px] font-semibold"
+                      style={{ color: 'var(--color-text-muted)' }}
+                    >
+                      {selectedStage.strip.title}
+                    </div>
+                    <div className="space-y-1.5">
+                      {selectedStage.strip.items.map((item) => (
+                        <div
+                          key={item.label}
+                          className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 rounded-lg px-2.5 py-1.5"
+                          style={{
+                            backgroundColor: item.highlight
+                              ? 'var(--color-brand-claude-soft)'
+                              : 'var(--color-bg-nested)',
+                          }}
+                        >
+                          <span
+                            className="text-[12px] font-semibold"
+                            style={{
+                              color: item.highlight
+                                ? 'var(--color-brand-claude)'
+                                : 'var(--color-text-primary)',
+                            }}
+                          >
+                            {item.label}
+                          </span>
+                          <span
+                            className="text-[11px]"
+                            style={{ color: 'var(--color-text-secondary)' }}
+                          >
+                            {item.sub}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    <p
+                      className="mt-2 text-[11.5px] leading-relaxed"
+                      style={{ color: 'var(--color-text-muted)' }}
+                    >
+                      <GlossaryText text={selectedStage.strip.note} />
+                    </p>
+                  </div>
+                )}
+
+                {selectedStage.paths && selectedStage.paths.length > 0 && (
+                  <div className="space-y-2">
+                    {selectedStage.paths.map((path) => (
+                      <div
+                        key={path.badge}
+                        className="rounded-xl px-3.5 py-3"
+                        style={{
+                          backgroundColor: path.highlight
+                            ? 'var(--color-brand-claude-soft)'
+                            : 'var(--color-bg-subtle)',
+                        }}
+                      >
+                        <div
+                          className="text-[11px] font-semibold"
+                          style={{
+                            color: path.highlight
+                              ? 'var(--color-brand-claude)'
+                              : 'var(--color-text-muted)',
+                          }}
+                        >
+                          {path.badge}
+                        </div>
+                        <div
+                          className="mt-1 text-[13px] font-semibold"
+                          style={{ color: 'var(--color-text-primary)' }}
+                        >
+                          <GlossaryText text={path.title} />
+                        </div>
+                        <p
+                          className="mt-1 text-[12px] leading-relaxed"
+                          style={{ color: 'var(--color-text-secondary)' }}
+                        >
+                          <GlossaryText text={path.detail} />
+                        </p>
+                        {path.example && (
+                          <p
+                            className="mt-2 rounded-lg px-2.5 py-1.5 text-[11.5px] leading-relaxed"
+                            style={{
+                              backgroundColor: 'var(--color-bg-surface)',
+                              color: 'var(--color-text-secondary)',
+                            }}
+                          >
+                            <GlossaryText text={path.example} />
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {selectedStage.points.length > 0 && (
                   <ul className="space-y-2">
-                    {selectedStage.keyPoints.map((pt, i) => (
+                    {selectedStage.points.map((pt, i) => (
                       <li
-                        key={i}
-                        className="rounded-xl px-3.5 py-3 text-[12.5px] leading-relaxed"
+                        key={pt.heading}
+                        className="rounded-xl px-3.5 py-2.5 text-[12.5px] leading-relaxed"
                         style={{
                           backgroundColor: 'var(--color-bg-subtle)',
                           color: 'var(--color-text-primary)',
                         }}
                       >
                         <div className="flex items-center gap-2 font-semibold">
-                          <span
-                            className="font-mono-num text-[11px] font-bold"
-                            style={{ color: 'var(--color-brand-claude)' }}
-                          >
-                            0{i + 1}
-                          </span>
+                          {selectedStage.points.length > 1 && (
+                            <span
+                              className="font-mono-num text-[11px] font-bold"
+                              style={{ color: 'var(--color-brand-claude)' }}
+                            >
+                              0{i + 1}
+                            </span>
+                          )}
                           <span>
                             <GlossaryText text={pt.heading} />
                           </span>
                         </div>
                         <p
-                          className="mt-1.5 text-[12.5px] leading-relaxed"
+                          className="mt-1 text-[12.5px] leading-relaxed"
                           style={{ color: 'var(--color-text-secondary)' }}
                         >
-                          <GlossaryText text={pt.body} />
+                          <GlossaryText text={pt.summary} />
                         </p>
-                        {pt.slots && pt.slots.length > 0 && (
-                          <div className="mt-2.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                            {pt.slots.map((slot) => (
-                              <div
-                                key={slot.label}
-                                className="rounded-lg px-2.5 py-1.5"
-                                style={{ backgroundColor: 'var(--color-bg-nested)' }}
-                              >
-                                <div
-                                  className="font-mono-num text-[11px] font-semibold"
-                                  style={{ color: 'var(--color-text-primary)' }}
-                                >
-                                  {slot.label}
-                                </div>
-                                <div
-                                  className="mt-0.5 text-[11px] leading-snug"
-                                  style={{ color: 'var(--color-text-secondary)' }}
-                                >
-                                  {slot.desc}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
+                        {pt.example && (
+                          <p
+                            className="mt-1.5 rounded-lg px-2.5 py-1.5 text-[11.5px] leading-relaxed"
+                            style={{
+                              backgroundColor: 'var(--color-bg-nested)',
+                              color: 'var(--color-text-secondary)',
+                            }}
+                          >
+                            <GlossaryText text={pt.example} />
+                          </p>
                         )}
                       </li>
                     ))}
                   </ul>
-                </div>
+                )}
 
-                <div className="min-w-0">
-                  <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                    <span
-                      className="shrink-0 whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider"
-                      style={{ color: 'var(--color-text-muted)' }}
-                    >
-                      核心源码
-                    </span>
-                    <span
-                      className="font-mono-num min-w-0 break-all text-[11px]"
-                      style={{ color: 'var(--color-text-muted)' }}
-                    >
-                      {selectedStage.file}
-                    </span>
-                  </div>
-                  <pre
-                    className="font-mono-num max-w-full overflow-x-auto whitespace-pre-wrap break-words rounded-xl px-3.5 py-2.5 text-[12px] leading-relaxed"
-                    style={{
-                      backgroundColor: 'var(--color-bg-subtle)',
-                      color: 'var(--color-text-primary)',
-                    }}
-                  >
-                    <code>{selectedStage.codeSnippet}</code>
-                  </pre>
-                </div>
+                <SourceDetailsFold
+                  accentColor="var(--color-brand-claude)"
+                  items={selectedStage.sourceDetails}
+                  file={selectedStage.file}
+                  codeSnippet={selectedStage.codeSnippet}
+                />
               </div>
 
               {/* Footer Stepper */}
@@ -658,7 +826,7 @@ export function ClaudeCodeContextView() {
                     <GlossaryText text={ARCHITECTURE_OVERVIEW.headline} />
                   </h3>
                   <p
-                    className="mt-2 text-sm leading-relaxed"
+                    className="mt-1.5 text-sm leading-relaxed"
                     style={{ color: 'var(--color-text-secondary)' }}
                   >
                     <GlossaryText text={ARCHITECTURE_OVERVIEW.summary} />
@@ -696,33 +864,17 @@ export function ClaudeCodeContextView() {
                   ))}
                 </div>
 
-                <div>
-                  <div
-                    className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider"
-                    style={{ color: 'var(--color-text-muted)' }}
-                  >
-                    核心源码入口
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {ARCHITECTURE_OVERVIEW.sourceFiles.map((file) => (
-                      <span
-                        key={file}
-                        className="font-mono-num rounded-md px-2 py-0.5 text-[11px]"
-                        style={{
-                          backgroundColor: 'var(--color-bg-subtle)',
-                          color: 'var(--color-text-secondary)',
-                        }}
-                      >
-                        {file}
-                      </span>
-                    ))}
-                  </div>
-                </div>
+                <SourceDetailsFold
+                  accentColor="var(--color-brand-claude)"
+                  items={ARCHITECTURE_OVERVIEW.sourceDetails}
+                  file={ARCHITECTURE_OVERVIEW.sourceFiles}
+                  codeSnippet={ARCHITECTURE_OVERVIEW.codeSnippet}
+                />
               </div>
 
               <div className="mt-5 flex shrink-0 items-center justify-between pt-4">
                 <span className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
-                  点击左侧任意节点查看源码细节
+                  点击左侧任意模块查看原理
                 </span>
                 <button
                   type="button"
@@ -733,7 +885,7 @@ export function ClaudeCodeContextView() {
                     color: 'var(--color-text-primary)',
                   }}
                 >
-                  <span>从第 1 步开始</span>
+                  <span>从第 1 块开始</span>
                   <ChevronRight className="h-3.5 w-3.5" />
                 </button>
               </div>

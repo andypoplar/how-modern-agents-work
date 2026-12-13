@@ -1055,6 +1055,196 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
       'Claude Code 拒绝把整套系统写死成 Plan-and-Execute 流程图（改由模型在 ReAct 循环内按需进出 Plan 模式）；DeepSeek Harness 默认同样跑 ReAct，但因为主循环本身是插件，需要时可整块替换。',
     related: ['react-pattern'],
   },
+  {
+    id: 'lstm',
+    term: 'LSTM（长短期记忆网络）',
+    aliases: ['LSTM'],
+    category: 'general',
+    oneLiner: '对经典 RNN 的门控改进架构，通过遗忘门、输入门、输出门动态控制历史保留与新词写入比例。',
+    mechanism:
+      '相比普通 RNN 每步无差别覆盖隐状态，LSTM 新增一条细胞状态通路并用三个门控（遗忘门决定丢弃多少旧信息、输入门决定写入多少新词、输出门决定暴露多少给当前步）显著缓解了中短距离梯度消失。但它依然是固定维度向量且必须按时间步串行计算，超长距离仍会衰减且无法充分利用 GPU 并行。',
+    inProject:
+      '详见 L1《从 RNN 到 Transformer》第 01 节；因为 LSTM 仍受限于串行链与固定容量，最终在 2017 年被 Transformer 自注意力取代。',
+    related: ['hidden-state', 'self-attention'],
+  },
+  {
+    id: 'hidden-state',
+    term: '隐状态向量（Hidden State）',
+    aliases: ['隐状态向量', '隐状态'],
+    category: 'general',
+    oneLiner: 'RNN 在逐词读取序列时维护的一个固定维度向量，用来承载到当前位置为止的全部历史摘要。',
+    mechanism:
+      '每读入第 t 个词向量 xₜ，RNN 按 hₜ = tanh(W·hₜ₋₁ + U·xₜ) 将上一步的隐状态向量 hₜ₋₁ 与当前词向量混合，覆盖更新为新的 hₜ。因为向量维度（如 512 维）在建模时已固定，句子拉长后早期信息不可避免地被后续词稀释覆盖。',
+    inProject:
+      '详见 L1《从 RNN 到 Transformer》第 01 节交互演进图；Transformer 正是抛弃了这种固定维度递推向量，改用自注意力保留全句词向量。',
+    related: ['self-attention'],
+  },
+  {
+    id: 'self-attention',
+    term: 'Self-Attention（自注意力机制）',
+    aliases: ['Self-Attention', '自注意力'],
+    category: 'general',
+    oneLiner: '让句子里每个 Token 一步直接计算与所有其他 Token 的关联权重，并按权重聚合上下文信息的矩阵运算。',
+    mechanism:
+      '同一词向量分别乘以 Wq / Wk / Wv 投影出 Query（找谁）、Key（被谁找）、Value（交出什么）；计算 softmax(QKᵀ / √d) 得到注意力权重，再对 V 加权求和。所有位置可一次矩阵乘法并行算完，彻底打破 RNN 的串行瓶颈。',
+    inProject:
+      '详见 L1《从 RNN 到 Transformer》的 8 步前向推演机；也是 02 上下文工程中 KV Cache 前缀匹配与成本优化的底层物理来源。',
+    related: ['rope', 'kv-cache', 'flash-attention'],
+  },
+  {
+    id: 'bpe-tokenization',
+    term: 'Byte-level BPE（字节级子词分词）',
+    aliases: ['Byte-level BPE', '子词 BPE', 'BPE'],
+    category: 'general',
+    oneLiner: 'BPE 全称 Byte Pair Encoding（字节对编码），按语料词频反复合并高频相邻字节对，生成介于字符与整词之间的子词词表。',
+    mechanism:
+      '最初是 1994 年的数据压缩算法：扫描语料不断把最常相邻出现的字符/字节对合并成新符号。相比按字符切（序列过长、无语义）与按整词切（词表百万级、遇新词报错），子词 BPE 把高频词保为整词、低频词拆成词根（如 tokenization → token + ization），空格合并到后一词开头保证无损还原；底层预置 256 个原始字节兜底，生僻字（如「龘」→ [0xE9, 0xBE, 0x98]）退化为 UTF-8 字节永不报错。',
+    inProject: '详见 L1《从 RNN 到 Transformer》第 02 节 Step 1 分词推演。',
+    related: ['self-attention'],
+  },
+  {
+    id: 'rope',
+    term: 'RoPE（旋转位置编码）',
+    aliases: ['RoPE', '旋转位置编码'],
+    category: 'general',
+    oneLiner: '不把位置向量加到词向量上，而是按座位号旋转 Q 和 K，使注意力点积只取决于两词相对距离。',
+    mechanism:
+      '将 Q、K 的每对维度按角度 mθ 做二维旋转（V 保持不动）。计算 Q_m · K_n 时绝对位置偏移自动抵消，只剩相对距离 m − n。搭配频率缩放（如 YaRN），使模型能稳定外推到 128K~1M 长上下文。',
+    inProject: '详见上篇 L1 第 03 节 RoPE 旋转盘交互对比。',
+    related: ['self-attention', 'flash-attention'],
+  },
+  {
+    id: 'decoder-only',
+    term: 'Decoder-only（仅解码器架构）',
+    aliases: ['Decoder-only'],
+    category: 'general',
+    oneLiner: '砍掉原始 Transformer 的 Encoder 与 Cross-Attention，只保留带因果掩码的 Decoder 统一堆叠的架构路线。',
+    mechanism:
+      '将注意力矩阵右上角设为 -∞，确保每个词只看左侧历史词，天然适配自回归逐词生成与 KV Cache。全部参数集中在单一结构中，在大规模预训练下展现出最强的通用涌现能力。',
+    inProject: 'GPT、Claude、Gemini、DeepSeek、LLaMA、Qwen 全部采用此架构，详见上篇 L1 第 04 节。',
+    related: ['self-attention', 'kv-cache'],
+  },
+  {
+    id: 'scaling-laws',
+    term: 'Scaling Laws（规模法则）',
+    aliases: ['Scaling Laws', '规模法则'],
+    category: 'general',
+    oneLiner: '模型交叉熵 Loss 随参数量 N、数据量 D 与计算量 C 呈平滑幂律下降，且效果可提前预测的经验规律。',
+    mechanism:
+      '算力估算约 C ≈ 6ND。2022 年 Chinchilla 修正指出训练算力最优配比约为 20 Token/参数；而 2024 年后为了压低线上推理成本，小尺寸模型（如 8B）常故意喂入 10T+ Token 过训练。',
+    inProject: '详见上篇 L2《训练力学、规模法则与 GPT 演进》与 L4 Test-Time Scaling 第二条曲线。',
+    related: ['chinchilla', 'test-time-compute'],
+  },
+  {
+    id: 'chinchilla',
+    term: 'Chinchilla 法则',
+    aliases: ['Chinchilla'],
+    category: 'general',
+    oneLiner: 'DeepMind 在 2022 年提出的训练算力最优配比结论：数据 Token 数应约为模型参数量的 20 倍。',
+    mechanism:
+      '证明早期大模型（如 GPT-3 175B 仅喂 300B Token）严重欠训练；在同等算力下，70B 参数 × 1.4T Token 的 Chinchilla 显著击败更大但数据不足的模型。',
+    inProject: '详见上篇 L2 第 02 节 Chinchilla 算力配比盘。',
+    related: ['scaling-laws'],
+  },
+  {
+    id: 'in-context-learning',
+    term: 'In-Context Learning（上下文学习 / ICL）',
+    aliases: ['In-Context Learning', 'ICL', '上下文学习'],
+    category: 'general',
+    oneLiner: '不更新模型任何权重，仅在 Prompt 里给出少量示例，让模型在单次前向计算中即时推断并执行新任务。',
+    mechanism:
+      'GPT-3（175B）规模下突然涌现的标志性能力。零训练启动、改 Prompt 秒级生效，但示例会持续占用上下文窗口与输入 Token 成本。',
+    inProject: '详见上篇 L2 第 03 节 GPT-1/2/3 范式三连跳。',
+    related: ['scaling-laws'],
+  },
+  {
+    id: 'rlhf',
+    term: 'RLHF（人类反馈强化学习）',
+    aliases: ['RLHF'],
+    category: 'general',
+    oneLiner: '用“SFT 监督微调 → 奖励模型排序打分 → PPO 带 KL 约束强化学习”三步让基座模型对齐人类意图。',
+    mechanism:
+      '基座模型只会续写文本。SFT 教会一问一答格式，Reward Model 把人类对候选回答的排序泛化为打分器，PPO 借助打分持续优化生成策略，同时用冻结参考模型的 KL 惩罚防止讨好作弊（Reward Hacking）。',
+    inProject: '详见上篇 L3 第 01 节 RLHF 三步流水线。',
+    related: ['dpo', 'grpo', 'rlvr'],
+  },
+  {
+    id: 'dpo',
+    term: 'DPO（直接偏好优化）',
+    aliases: ['DPO'],
+    category: 'general',
+    oneLiner: '通过数学推导消去独立奖励模型与 Critic，直接在“好回答/差回答”偏好对上做分类式微调的轻量对齐算法。',
+    mechanism:
+      '显存需求从 PPO 的 4 个模型减半至 2 个模型（策略 + 冻结参考），无需在线采样且训练高度稳定，大幅推动了 2023–2024 年开源对话模型爆发。',
+    inProject: '详见上篇 L3 第 02 节 PPO vs DPO vs GRPO 显存槽位消融图。',
+    related: ['rlhf', 'grpo'],
+  },
+  {
+    id: 'grpo',
+    term: 'GRPO（组相对策略优化）',
+    aliases: ['GRPO'],
+    category: 'general',
+    oneLiner: '对同一问题采样一组回答并用组内平均分代替独立 Critic 价值网络，大幅节省显存的在线强化学习算法。',
+    mechanism:
+      '由 DeepSeek 提出并用于 DeepSeek-R1。砍掉与主模型等大的 Critic 网络，搭配代码单测或数学标准答案等确定性验证器（RLVR），让大规模推理强化学习在合理算力内跑通。',
+    inProject: '详见上篇 L3 第 02 节与 L4 第 02 节推理缩放图解。',
+    related: ['rlhf', 'dpo', 'rlvr'],
+  },
+  {
+    id: 'flash-attention',
+    term: 'FlashAttention',
+    aliases: ['FlashAttention'],
+    category: 'general',
+    oneLiner: 'IO 感知的精确注意力算法，通过 GPU 片上 SRAM 分块融合与在线 Softmax 将显存占用从 O(N²) 降到 O(N)。',
+    mechanism:
+      '标准实现把完整的 N×N 注意力矩阵反复写回慢速 HBM 显存，长序列极易 OOM；FlashAttention 全程在极速片上 SRAM 分块算完再写回最终输出，数学上零近似且提速 2~4 倍。',
+    inProject: '详见上篇 L3 第 03 节 GPU HBM vs SRAM 分块搬运图解。',
+    related: ['self-attention', 'rope'],
+  },
+  {
+    id: 'sparse-moe',
+    term: 'Sparse MoE（稀疏混合专家）',
+    aliases: ['Sparse MoE', 'MoE'],
+    category: 'general',
+    oneLiner: '将超大前馈网络拆分为多个专家子网，每个 Token 经路由器仅激活共享专家与少数 Top-K 专家的条件计算架构。',
+    mechanism:
+      '解耦“模型知识容量（总参数）”与“单步计算开销（激活参数）”。例如 DeepSeek-V3 总参 671B 但每 Token 仅激活 37B，并采用无辅助损失动态偏置维持专家负载均衡。',
+    inProject: '详见上篇 L4 第 01 节 MoE 路由网关。',
+    related: ['mla', 'kv-cache'],
+  },
+  {
+    id: 'mla',
+    term: 'MLA（多头潜在注意力）',
+    aliases: ['MLA', 'Multi-head Latent Attention'],
+    category: 'general',
+    oneLiner: '先将 K 和 V 联合压缩为低秩潜在向量再存入 KV Cache，兼顾极低显存占用与完整表达能力的注意力结构。',
+    mechanism:
+      '相比 MHA 全量存 K/V 和 GQA 减少头数共享，DeepSeek-V2/V3 提出的 MLA 将单 Token KV 缓存体积压缩超 90%，并借矩阵吸收在推理期高效还原计算，极大提升长上下文吞吐。',
+    inProject: '详见上篇 L4 第 01 节 MHA → GQA → MLA 压缩对比。',
+    related: ['kv-cache', 'sparse-moe'],
+  },
+  {
+    id: 'rlvr',
+    term: 'RLVR（可验证奖励强化学习）',
+    aliases: ['RLVR'],
+    category: 'general',
+    oneLiner: '用单元测试通过率、数学最终答案验算等客观 0/1 自动裁判替代主观人工打分的强化学习范式。',
+    mechanism:
+      '避免了奖励模型被讨好作弊的问题；模型在海量试错中自发涌现出分解问题、验证边界条件、发现错误主动回溯等深度推理能力。',
+    inProject: 'OpenAI o1/o3 与 DeepSeek-R1 的核心后训练引擎，详见上篇 L4 第 02 节。',
+    related: ['grpo', 'test-time-compute'],
+  },
+  {
+    id: 'test-time-compute',
+    term: 'Test-Time Compute（测试时推理缩放）',
+    aliases: ['Test-Time Compute', 'Test-Time Scaling'],
+    category: 'general',
+    oneLiner: '在推理回答前动态分配更多内部思考 Token 预算做探索、验算与自我纠错，以推理算力换取高难问题准确率跃升。',
+    mechanism:
+      '构成独立于预训练堆参的“第二条 Scaling 曲线”，让模型从直觉快答（System 1）进化到深度推演（System 2），并延伸至多轮工具交互的 Agentic Scaling。',
+    inProject: '详见上篇 L4 第 02 节思考预算拨盘。',
+    related: ['rlvr', 'scaling-laws'],
+  },
 ];
 
 export const GLOSSARY_BY_ID: Record<string, GlossaryTerm> = Object.fromEntries(

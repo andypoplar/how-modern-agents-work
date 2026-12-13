@@ -25,18 +25,29 @@
 
 ---
 
-## 🏛️ 架构地图：00 基座 + 七大核心柱子 {#architecture-pillars}
+## 🏛️ 架构地图：上篇 LLM 演进史（L1–L4）+ 下篇 Agent 七大柱子（00–07） {#architecture-pillars}
+
+### 上篇 · 大模型历史与底层原理（2017–2026）
+
+| 编号 | 模块 | 交互图解装置 | 覆盖核心里程碑 | 状态 |
+| :---: | :--- | :--- | :--- | :---: |
+| **L1** | **从 RNN 到 Transformer** | 串行衰减对比 + 7 步推演机 + RoPE 旋转盘 + 掩码矩阵 | RNN 局限 · BPE · Q/K/V · KV Cache · RoPE · Decoder-only 胜出 | ✅ 已完成 |
+| **L2** | **训练力学、规模法则与 GPT** | 四步闭环 + Temperature 实时滑块 + Chinchilla 算力天平 | 前向 Loss · Backprop · Scaling Laws · GPT-1/2/3 与三大局限 | ✅ 已完成 |
+| **L3** | **对齐革命、开源与长上下文** | RLHF 三步流 + PPO/DPO/GRPO 显存消融 + SRAM 分块图 | InstructGPT / ChatGPT · DPO · FlashAttention · LLaMA / 原生多模态 | ✅ 已完成 |
+| **L4** | **稀疏提效、推理时代与 Agent** | MoE 路由 + MLA 压缩 + 思考预算拨盘 + 十年全景时间轴 | Sparse MoE · GQA/MLA · o1 / DeepSeek-R1 (GRPO/RLVR) · MCP 衔接 | ✅ 已完成 |
+
+### 下篇 · 现代 Agent 工程架构（Claude Code × DeepSeek Harness）
 
 | 编号 | 模块 | 交互演进形式 | 双方案源码对照焦点 | 状态 |
 | :---: | :--- | :--- | :--- | :---: |
-| **00** | **架构哲学基座** | 双内核装配台 | CC 单机一体化 · DSH Cordis「一切皆插件」与可逆副作用 | 🚧 规划完成 |
+| **00** | **架构哲学基座** | 双内核装配台 | CC 单机一体化 · DSH Cordis「一切皆插件」与可逆副作用 | ✅ 已完成 |
 | **01** | **执行引擎与状态持久化** | 双引擎过程解剖台 | CC 双层生成器 & 流式抢跑 & 错误扣留 · DSH 三态机 & 事件溯源 Surface & 三域事件 | ✅ 已完成 |
-| **02** | **上下文工程与成本控制** | 水位警报 + KV Cache 热力图 + 五道压缩闸 | CC 五级压缩 & 静态前缀锁 · DSH 溢写 (Spill) + 防死循环 Guard | 🚧 规划完成 |
-| **03** | **工具系统与扩展编排** | 串行调用 vs PTC 赛跑 + Seam 切换器 | CC 并发工具管道 · DSH 三角能力 Seam + PTC 沙箱编排 + MCP | 🚧 规划完成 |
-| **04** | **安全防线与可控执行 (HITL)** | 高危命令安检流水线与沙盒防线 | CC 权限分类器 & Hook · DSH OS 沙箱 & `guard()` 一票否决 | 🚧 规划完成 |
-| **05** | **记忆、知识检索与技能** | 双层索引档案柜 + 技能卡槽热插拔 | CC `MEMORY.md` 封闭分类与新鲜度告警 · DSH SQLite FTS5 跨会话检索 + Skills / Preset | 🚧 规划完成 |
-| **06** | **多 Agent 协作与长任务编排** | 父子上下文分叉树 + 依赖 DAG 推进板 | CC Subagent / Worktree / Teams · DSH Fork/Spawn & 桥接 CC/Codex | 🚧 规划完成 |
-| **07** | **可观测性、测试与评测** | Span 瀑布流 + 隐私脱敏闸 + 无密钥快照回放 | CC 隐私脱敏边界 · DSH OTel 遥测 + 无 API Key 录屏确定性回放 + 100% 覆盖门禁 | 🚧 规划完成 |
+| **02** | **上下文工程与成本控制** | 水位警报 + KV Cache 热力图 + 五道压缩闸 | CC 五级压缩 & 静态前缀锁 · DSH 溢写 (Spill) + 防死循环 Guard | ✅ 已完成 |
+| **03** | **工具系统与扩展编排** | 串行调用 vs PTC 赛跑 + Seam 切换器 | CC 并发工具管道 · DSH 三角能力 Seam + PTC 沙箱编排 + MCP | ✅ 已完成 |
+| **04** | **安全防线与可控执行 (HITL)** | 高危命令安检流水线与沙盒防线 | CC 权限分类器 & Hook · DSH OS 沙箱 & `guard()` 一票否决 | ✅ 已完成 |
+| **05** | **记忆、知识检索与技能** | 双层索引档案柜 + 技能卡槽热插拔 | CC `MEMORY.md` 封闭分类与新鲜度告警 · DSH SQLite FTS5 跨会话检索 + Skills / Preset | ✅ 已完成 |
+| **06** | **多 Agent 协作与长任务编排** | 父子上下文分叉树 + 依赖 DAG 推进板 | CC Subagent / Worktree / Teams · DSH Fork/Spawn & 桥接 CC/Codex | ✅ 已完成 |
+| **07** | **可观测性、测试与评测** | Span 瀑布流 + 隐私脱敏闸 + 无密钥快照回放 | CC 隐私脱敏边界 · DSH OTel 遥测 + 无 API Key 录屏确定性回放 + 100% 覆盖门禁 | ✅ 已完成 |
 
 ---
 

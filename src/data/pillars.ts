@@ -57,10 +57,101 @@ export const STEP_TONE_META: Record<StepTone, { colorVar: string; softVar: strin
 };
 
 /**
- * Single Source of Truth for 00 Foundation + 01~07 Seven Core Pillars
+ * Part 1: LLM History & Underlying Principles (2017–2026)
+ * From RNN & Transformer mechanics through Training, RLHF/DPO, MoE/MLA & Reasoning into Agents.
+ */
+export const LLM_PILLARS: PillarMeta[] = [
+  {
+    id: 'l01',
+    code: 'L1',
+    slug: 'llm-transformer',
+    track: 'llm',
+    era: '2017–2019',
+    title: '从 RNN 到 Transformer：注意力全解剖',
+    subtitle: 'RNN Bottleneck → Transformer 8-Step Mechanics',
+    summary: '拆解 RNN 固定隐状态的串行瓶颈，用真实数值逐步推演 BPE、RoPE、Q/K/V、全词表采样与 Decoder-only 胜出原因。',
+    topics: ['RNN 串行瓶颈', 'Transformer 8 步推演', 'RoPE 与 Decoder-only'],
+    question: '为什么 Transformer 能一次矩阵运算替代 RNN 的逐词传递，并最终收敛到 Decoder-only 架构？',
+    mechanismName: '8 步前向步进机 + RoPE 旋转盘 + 掩码矩阵对照',
+    narrativeMode: 'walkthrough',
+    supportedVariants: ['all'],
+    status: 'live',
+    highlights: [
+      'RNN 固定隐状态导致梯度消失与无法利用 GPU 并行，LSTM 未能改变串行依赖本质',
+      '以 "it was tired" 完整拆解 BPE、Embedding、位置编码、Q/K/V 点积、Softmax、加权 V 与 KV Cache',
+      '对比绝对位置与 RoPE 相对旋转编码，以及 Encoder-only (BERT) / Encoder-Decoder (T5) / Decoder-only (GPT) 三条路线',
+    ],
+  },
+  {
+    id: 'l02',
+    code: 'L2',
+    slug: 'llm-training-scaling',
+    track: 'llm',
+    era: '2018–2022',
+    title: '训练力学、规模法则与 GPT 演进',
+    subtitle: 'Training Loop, Scaling Laws & GPT-1 → GPT-3',
+    summary: '图解前向 Loss、Temperature 采样、反向传播与梯度下降闭环，透视 Chinchilla 规模法则与 GPT-1/2/3 的涌现与局限。',
+    topics: ['前向 Loss 与 Temperature', 'Scaling Laws 与 Chinchilla', 'GPT-1/2/3 与三大局限'],
+    question: '预测下一个词为什么能学出知识与推理？参数与数据该如何配比？GPT-3 又暴露了什么根本问题？',
+    mechanismName: 'Temperature 实时采样台 + Chinchilla 算力天平',
+    narrativeMode: 'escalation',
+    supportedVariants: ['all'],
+    status: 'live',
+    highlights: [
+      '前向传播、交叉熵 Loss (-log P)、反向传播链式求导与梯度下降更新的完整单步闭环',
+      'Temperature 调节 logits 分布尖锐度，以及 Scaling Laws 幂律与 Chinchilla 20× 数据配比',
+      'GPT-1 (Fine-tune) → GPT-2 (Zero-Shot) → GPT-3 (Few-Shot ICL) 范式跃迁，暴露对齐、指令遵循与知识截止三大问题',
+    ],
+  },
+  {
+    id: 'l03',
+    code: 'L3',
+    slug: 'llm-alignment-open',
+    track: 'llm',
+    era: '2022–2024',
+    title: '对齐革命、开源崛起与长上下文',
+    subtitle: 'RLHF → DPO, FlashAttention & Multimodal Era',
+    summary: '拆解 SFT → 奖励模型 → PPO 如何把续写模型变成 ChatGPT，对比 DPO 消融演进、FlashAttention 显存突破与开源多模态格局。',
+    topics: ['RLHF 三步对齐', 'PPO vs DPO vs GRPO', 'FlashAttention 与开源多模态'],
+    question: '如何让只会续写的基座模型听懂人类指令？长上下文显存墙又是怎么被打破的？',
+    mechanismName: '三段式对齐流水线 + 显存槽位消融 + SRAM 分块图',
+    narrativeMode: 'comparison',
+    supportedVariants: ['all'],
+    status: 'live',
+    highlights: [
+      'InstructGPT / ChatGPT：SFT 教格式 → Reward Model 学排序 → PPO 带 KL 约束强化优化',
+      '后训练轻量化：DPO 去掉奖励模型直接在偏好对上优化，开源模型 (LLaMA / Qwen / Mistral) 追平闭源',
+      'FlashAttention 通过 GPU SRAM 分块融合把注意力显存从 O(N²) 压到 O(N)，支撑 128K+ 与原生多模态',
+    ],
+  },
+  {
+    id: 'l04',
+    code: 'L4',
+    slug: 'llm-reasoning-agentic',
+    track: 'llm',
+    era: '2024–2026',
+    title: '稀疏提效、推理时代与通往 Agent',
+    subtitle: 'MoE & MLA, Test-Time Compute → Modern Agents',
+    summary: '图解 Sparse MoE 与 MLA 压缩如何打破算力显存墙，剖析 o1 / DeepSeek-R1 的推理缩放与工具调用如何催生现代 Agent。',
+    topics: ['Sparse MoE 与 GQA/MLA', '推理缩放与 RLVR (o1/R1)', '2017–2026 十年演进全景'],
+    question: '预训练趋近瓶颈后，大模型靠哪三条主线继续跃升，并一步步长成今天能自主执行任务的 Agent？',
+    mechanismName: 'MoE 路由网关 + 推理预算拨盘 + 十年演进时间轴',
+    narrativeMode: 'walkthrough',
+    supportedVariants: ['all'],
+    status: 'live',
+    highlights: [
+      '架构提效：Sparse MoE（DeepSeek-V3 671B 总参仅激活 37B）+ 注意力 KV 压缩（MHA → GQA → MLA）',
+      '第二条缩放曲线：Test-Time Compute 与 RLVR/GRPO（o1 / o3 / DeepSeek-R1），模型学会反思、回溯与验算',
+      '从对话到行动：Native Tool Calling + MCP 标准化 + Agentic RL，无缝衔接下篇 00~07 现代 Agent 工程架构',
+    ],
+  },
+];
+
+/**
+ * Part 2: 00 Foundation + 01~07 Seven Core Agent Architecture Pillars
  * Focused on Claude Code × DeepSeek Harness
  */
-export const PILLARS: PillarMeta[] = [
+export const AGENT_PILLARS: PillarMeta[] = [
   {
     id: 'p00',
     code: '00',
@@ -106,7 +197,7 @@ export const PILLARS: PillarMeta[] = [
     title: '上下文工程与成本控制',
     subtitle: 'Context Engineering & Cost Control',
     summary: '窗口有限、调用昂贵，看如何压缩历史、守住缓存命中率并防止费用失控。',
-    topics: ['KV 缓存前缀保护', '分级压缩与落盘', '预算上限与防空转'],
+    topics: ['KV 缓存前缀保护', '分级压缩与存盘', '预算上限与防空转'],
     question: '窗口有限且调用成本高，如何在保留关键上下文的前提下维持 KV Cache 命中率？',
     mechanismName: '上下文用量监控 + KV 缓存分析 + 5 级压缩',
     narrativeMode: 'escalation',
@@ -214,3 +305,6 @@ export const PILLARS: PillarMeta[] = [
     ],
   },
 ];
+
+/** Single Source of Truth combining LLM Foundations (L1–L4) and Agent Architecture (00–07) */
+export const PILLARS: PillarMeta[] = [...LLM_PILLARS, ...AGENT_PILLARS];

@@ -1,13 +1,32 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'motion/react';
-import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { DeepSeekContextSvg } from './DeepSeekContextSvg';
-import { DiagramLegend } from '@/components/theater/DiagramLegend';
 import { GlossaryText } from '@/components/glossary/GlossaryText';
+import { SourceDetailsFold, type SourceDetailItem } from '@/components/theater/SourceDetailsFold';
 
-interface StageKeyPoint {
+interface StagePoint {
   heading: string;
-  body: string;
+  summary: string;
+  example?: string;
+}
+
+interface StageTwoCol {
+  title: string;
+  left: { badge: string; heading: string; desc: string; highlight?: boolean };
+  right: { badge: string; heading: string; desc: string; highlight?: boolean };
+}
+
+interface StageStripItem {
+  label: string;
+  sub: string;
+  highlight?: boolean;
+}
+
+interface StageStrip {
+  title: string;
+  items: StageStripItem[];
+  note: string;
 }
 
 interface ContextStage {
@@ -15,405 +34,466 @@ interface ContextStage {
   order: number;
   label: string;
   title: string;
+  lead: string;
+  twoCol?: StageTwoCol;
+  strip?: StageStrip;
+  points: StagePoint[];
+  sourceDetails: SourceDetailItem[];
   file: string;
-  summary: string;
-  keyPoints: StageKeyPoint[];
   codeSnippet: string;
 }
 
 const STAGES: ContextStage[] = [
   {
-    id: 'system-prefix',
+    id: 'dsh-tools',
     order: 1,
-    label: '01 · System Prompt 前缀锁',
-    title: 'Node 0 系统提示词锁死不动，中途插件变更以末尾增量系统消息追加',
-    file: 'packages/core/system-prompt/src/admission.ts:87-194 · index.ts:488-827 · packages/context/',
-    summary:
-      '插件生态允许会话中途加载技能或卸载插件，若直接改写开头的系统提示词会瞬间打碎整条 KV Cache；core/system-prompt 与 packages/context/ 通过“首轮锁死 + 末尾原生 system 补丁 + 持久上下文分离 + 压缩时折叠”协同保住缓存。',
-    keyPoints: [
+    label: '首轮锁死 1/2 · tools[] 工具定义',
+    title: '按显式顺序固定工具列表，并与当前步执行快照保持严格一致',
+    lead: 'DeepSeek 服务端自动按字节前缀复用 KV Cache，因此工具列表的顺序和声明必须保持稳定，同时严防热重载造成「给模型看的工具」和「稍后执行的工具」不一致。',
+    points: [
       {
-        heading: 'append 与 rebuild 双模式准入',
-        body: 'assembleSystemAdmission() 将当前装配出的段落与 Session 投影出的已提交状态（SectionAdmissions）逐项比对：正常对话期仅产出 kind: "append" 增量 system/message 写到历史末尾，绝不回改 Node 0；只有当会话重置或 /compact 标记 state.needsRebuild 时，才调用 rebuildSystemPrompt() 折叠所有活跃段并清掉历史补丁与 retired 声明。',
+        heading: '显式 toolOrder 固定顺序，防插件加载顺序飘移打碎缓存',
+        summary: '通过配置项 toolOrder（带唯一 <unlisted-tools> 占位）固定面向模型的工具顺序，不会因为插件启动先后变动而把前面的工具定义前缀打乱。',
       },
       {
-        heading: '尾部补丁 4 重生效保障与协议降级',
-        body: '为确保第 10 轮末尾补丁稳定覆盖顶部的 Node 0，官方设计了 4 重保障：① 依赖长上下文 U 型注意力的近因效应；② 刻意使用原生 role: "system" 指令层级（不伪装为 user 角色）；③ 附带显式 replacement / retirement 声明写清废止与替代关系；④ 按模型协议自动适配——支持历史中途系统消息的协议标 systemPromptUpdate: "in-history" 留尾保缓存，只认顶部单一 system 字段的协议由适配器序列化时自动转换或合并回顶部，宁可牺牲部分缓存也确保指令 100% 生效。',
-      },
-      {
-        heading: '动态环境隔离与独立 packages/context/ 持久上下文组',
-        body: '工作目录 cwd、时间等易变信息强制走 ctx.systemPrompt.context()，明确禁止在系统提示词模板中插值 {{cwd}}。非工具类的模型可见上下文则独立为 packages/context/ 插件组：默认挂载 agent-instructions 加载 AGENTS.md / CLAUDE.md 并在文件编辑后自动刷新，按需启用 time-context、file-reference（@file）、session-reference 与 tmux-context，全部以持久 user 消息写入 Session Log（可回放、可压缩），不污染顶部系统前缀。',
+        heading: '原生工具池与 PTC 沙箱模式一键切换，同一步内快照锁定',
+        summary: '原生模式把可见工具逐个声明给模型；PTC 模式下只声明 run_code 入口把大量工具定义移进沙箱绑定；每一步开始时按 ToolStep 冻结本步工具快照，重试也复用同一份声明。',
       },
     ],
+    sourceDetails: [
+      {
+        heading: 'ToolRuntime 自动注册与 toolOrder 校验',
+        detail:
+          'packages/core/system-prompt 中 toolOrder 加载时强制校验恰好含一个 "<unlisted-tools>" 且无重复项；每步 assemble(context) 按 context.toolStep 渲染该步绑定的工具 schema，工具的使用说明（guidance）与工具注册绑定，工具被限制隐藏时自动消失。',
+      },
+    ],
+    file: 'packages/core/system-prompt/README.zh.md · packages/core/tools/',
     codeSnippet:
-      'assembleSystemAdmission(committed, sections) // 运行期: kind="append" 尾部补丁 | 压缩后: kind="rebuild" 折叠重建',
+      'toolOrder: ["read", "edit", "<unlisted-tools>"] // 按本步 ToolStep 快照固定工具声明',
   },
   {
-    id: 'timeout-policy',
+    id: 'system-prefix',
     order: 2,
-    label: '02 · 超时策略 timeout-policy',
-    title: '挂在 tools/execute 上执行协作式超时，阻止长挂工具拖垮轮次',
-    file: 'packages/guard/timeout-policy/src/index.ts:25-76',
-    summary:
-      '作为独立 Cordis 插件挂载在工具执行链上，在单次工具卡死拖垮整轮会话之前及时止损，并将超时转化为模型可理解的结构化错误信号。',
-    keyPoints: [
+    label: '首轮锁死 2/2 · 第 0 条 system',
+    title: '开场把所有插件的系统提示词段按序写进第 0 条，会话期间锁死绝不回改',
+    lead: '自动前缀缓存从第 0 个字节开始逐字比对：只要最顶部的系统提示词改了一个标点，后面几万 Token 的对话缓存就会瞬间报废。',
+    points: [
       {
-        heading: '显式 opt-in 协作式截止',
-        body: '仅对在工具定义里显式声明了 timeoutMs 的工具生效，未声明的工具直接 next() 放行。通过 using d = deadline(exec.signal, timeoutMs, TOOL_TIMEOUT) 派生带作用域的协作式 AbortSignal，退出作用域自动清理定时器，绝不强行 Promise.race 遗留失控后台任务。',
+        heading: '按插件分段注册、按 order 排序，首轮合并写入第 0 条',
+        summary: '每个插件用 ctx.systemPrompt.section() 注册各自的一小段提示词；第 1 轮全部排好写进会话第 0 条 system/message，从此受保护不轻易回改。',
       },
       {
-        heading: '结构化 TOOL_TIMEOUT 反馈',
-        body: '工具因信号中止退出后，插件校验 timeoutOf(d.signal, TOOL_TIMEOUT) 确认是本策略触发的到期，随后返回 isError: true 且 error.code = "TOOL_TIMEOUT" 的模型可见结果，让模型明确知道超时阈值并改换更窄的命令或参数。',
+        heading: '明令禁止在系统提示词模板里写 {{cwd}} 等易变变量',
+        summary: '工作目录、当前时间这类会中途变化的信息严禁塞进第 0 条模板（写了会在加载或组装前直接报错失败），彻底杜绝「切个目录就打穿开头前缀缓存」。',
       },
     ],
+    sourceDetails: [
+      {
+        heading: '第 0 条保护与禁止 {{cwd}} 约束',
+        detail:
+          'packages/core/system-prompt/src/admission.ts：开场将各活跃段按 order 与 name 排序写入 Surface 节点 0；README 明确规定循环不注册内置 {{cwd}} 变量，工作目录由 working-directory 服务走独立上下文通道注入。',
+      },
+    ],
+    file: 'packages/core/system-prompt/src/admission.ts · README.zh.md',
     codeSnippet:
-      'using d = deadline(exec.signal, timeoutMs, TOOL_TIMEOUT) // 到期返回 { isError: true, error: { code: "TOOL_TIMEOUT" } }',
+      'ctx.systemPrompt.section({ name, order, text, replacement, retirement }) // 首轮写入 Node 0 锁死',
+  },
+  {
+    id: 'context-plugins',
+    order: 3,
+    label: '末尾追加 1/2 · 对话与独立上下文',
+    title: '工作区文档、时间与 @file 引用抽成独立插件组，以持久消息写入日志不碰第 0 条',
+    lead: '非工具类的模型可见上下文不再硬塞进系统提示词，而是拆为可按需启停的独立插件，像普通对话一样向后追加。',
+    points: [
+      {
+        heading: '默认自动加载 AGENTS.md / CLAUDE.md，文件改动后自动刷新',
+        summary: 'agent-instructions 插件负责读取工作区指令并监听编辑变化；time-context、file-reference（@file）、session-reference 与 tmux-context 按需挂载。',
+      },
+      {
+        heading: '作为持久用户消息入日志：可回放、可压缩、不污染顶部前缀',
+        summary: '因为以持久消息追加在对话流中（没变化就不重复发），不仅能被后续压缩正常浓缩，还能 100% 离线确定性回放，同时保证第 0 条系统前缀一字节不动。',
+      },
+    ],
+    sourceDetails: [
+      {
+        heading: 'packages/context/ 持久上下文插件组',
+        detail:
+          '包含 agent-instructions、time-context、file-reference、file-reference-local、session-reference、tmux-context 等独立 Cordis 插件；高频动态环境走 ctx.systemPrompt.context() 变为 <system-reminder> 追加在末尾。',
+      },
+    ],
+    file: 'packages/context/ · packages/core/system-prompt/',
+    codeSnippet:
+      'packages/context/{agent-instructions, time-context, file-reference, tmux-context} → 持久消息入日志',
+  },
+  {
+    id: 'system-patch',
+    order: 4,
+    label: '末尾追加 2/2 · 末尾 system 补丁',
+    title: '第 10 轮插件热重载或卸载时，绝不回改第 0 条，只在末尾追加原生 system 补丁',
+    lead: '这是 DeepSeek Harness 独有的缓存保卫解法：平时变更追在末尾保住前 9 轮缓存，直到发生 /compact 压缩时顺手合并重整回干净的第 0 条。',
+    strip: {
+      title: '系统提示词如何兼顾「插件随时热插拔」与「前缀缓存不断」',
+      items: [
+        { label: '第 1 轮开场', sub: '所有活跃段写死进第 0 条 system/message', highlight: true },
+        { label: '第 10 轮插件变更/卸载', sub: '不碰第 0 条，在对话末尾追加带替代/作废声明的原生 system 补丁', highlight: true },
+        { label: '触发 /compact 后', sub: '反正要重开前缀，顺手清掉零散补丁，把当前活跃段重整写回新第 0 条' },
+      ],
+      note: '前面第 0 条到第 9 轮的几万 Token 前缀一字节未动，服务端自动前缀缓存直接 100% 命中。',
+    },
+    points: [
+      {
+        heading: '为什么追加在末尾的补丁能稳稳盖过顶部的第 0 条？',
+        summary: '靠四重保障：① 紧贴当前提问（近因效应权重极高）；② 刻意用原生 role: "system"（不伪装成 user 消息丢失权限）；③ 附带明文 replacement / retirement 声明；④ 遇只认顶部单一 system 字段的模型协议时，适配器自动转换或合并回顶部确保规则 100% 生效。',
+      },
+    ],
+    sourceDetails: [
+      {
+        heading: 'append 与 rebuild 双模式准入 + 协议降级',
+        detail:
+          'assembleSystemAdmission() 对比当前段与会话投影 SectionAdmissions：正常对话期产出 kind: "append" 尾部补丁；压缩后置位 state.needsRebuild 调用 rebuildSystemPrompt() 折叠重整；支持中途系统消息的模型适配器标 systemPromptUpdate: "in-history"。',
+      },
+    ],
+    file: 'packages/core/system-prompt/src/admission.ts · packages/llm/llm/README.zh.md',
+    codeSnippet:
+      'assembleSystemAdmission(committed, sections) // 运行期: kind="append" | 压缩后: kind="rebuild"',
   },
   {
     id: 'spill-policy',
-    order: 3,
-    label: '03 · 入库前落盘 spill-policy',
-    title: '超预算输出在入库前先落盘，扣净提示开销后二分保留头 50% + 尾 50%',
-    file: 'packages/spill/spill-policy/src/index.ts:49-157 · retention.ts:27-104',
-    summary:
-      '挂载在 tools/post-execute 链前端（prepend: true）的入口防线：在超长工具输出写进 Session Log 之前就完成落盘和截断，既防单条输出撑爆窗口，又对既有 KV Cache 零损伤。',
-    keyPoints: [
+    order: 5,
+    label: '工具期 1/3 · 入库前存盘（spill-policy）',
+    title: '超预算工具输出还没进日志前就先拦截存盘，留头 50% 和尾 50%',
+    lead: '挂在工具执行后链条最前端的源头防线：把 5 万行编译日志拦在入库之前，既不撑爆窗口，也不碰前面任何缓存前缀。',
+    strip: {
+      title: '一道算术题看懂裁剪规则（假设上限 10,000 Token，Bash 吐出 50,000 Token）',
+      items: [
+        { label: '① 先扣提示语预算', sub: '扣除省略符与磁盘路径提示占的 100 Token → 剩 9,900' },
+        { label: '② 头尾各留一半', sub: '留前 4,950 + [...] + 后 4,950（同时保住开头环境与末尾报错）', highlight: true },
+        { label: '③ 完整全文存磁盘', sub: '附带路径提示，模型想查中间内容直接用 read / grep 回查' },
+      ],
+      note: 'read 工具本身豁免防递归存盘；代码编排（PTC）拿到完整原始值，只对写进日志的模型副本截断。',
+    },
+    points: [
       {
-        heading: '先扣提示语预算，再二分留头尾 50%',
-        body: '用 estimateContent 叠加模型图片定价器（imageRequestPricing）计算整条结果是否超过 maxInlineTokens。超限时先将全文写入 spillStore 磁盘文件，再从预算中扣除省略符（[...]）和最坏情况 footer 提示本身占用的 Token，剩余额度由 retainContent() / fitText() 二分查找精确切出头 50% 与尾 50%（自动避开 UTF-16 代理对，防止截断多字节字符）。',
-      },
-      {
-        heading: '多模态回查与 read / PTC 路径豁免',
-        body: '结果中若含图片，落盘文本会在对应位置写入可读附件路径与分辨率，提示模型按需调用 read_image 查看；纯文本超长输出则引导模型用 read(offset, limit) 或 grep 按需回查。read 工具本身直接豁免防递归溢写；PTC 沙箱调用保留完整原始 value，仅对写入日志的展示副本走 tools/ptc-dispatch-log 独立落盘。',
-      },
-      {
-        heading: '故障安全降级不丢数据',
-        body: '若运行环境未挂载 spillStore 或当前模型缺少图片 Token 计算器，插件捕获异常记录 warn 日志并原样保留内联内容，绝不因落盘失败导致已成功执行的工具结果丢失。',
+        heading: '图文共享同一预算，存盘失败安全降级不丢数据',
+        summary: '含图片的结果会叠加视觉 Token 一起计预算并在占位文本里标出只读路径；若环境未配磁盘存储或计算异常，记录告警并原样保留内联内容。',
       },
     ],
+    sourceDetails: [
+      {
+        heading: 'tools/post-execute 前置拦截与二分切片',
+        detail:
+          '以 { prepend: true } 挂在 tools/post-execute：按 estimateContent + imageRequestPricing 测算是否超 maxInlineTokens；全文写入 spillStore 后，retainContent() / fitText() 二分查找精确切出头尾各半，并自动避开 UTF-16 代理对。',
+      },
+    ],
+    file: 'packages/spill/spill-policy/src/index.ts · retention.ts',
     codeSnippet:
-      'ctx.on("tools/post-execute", ..., { prepend: true }) // 扣除 notice 开销 → retainContent(head 50% + tail 50%)',
+      'ctx.on("tools/post-execute", ..., { prepend: true }) // 扣提示开销 → retainContent(头 50% + 尾 50%)',
+  },
+  {
+    id: 'timeout-policy',
+    order: 6,
+    label: '工具期 2/3 · 慢工具定时中止（timeout-policy）',
+    title: '只对声明了时限的工具装协作式闹钟，到期取消并返回清晰报错',
+    lead: '挂在工具执行链上的独立守卫插件，防止单个网页抓取或慢接口无限卡死拖垮整轮会话。',
+    points: [
+      {
+        heading: '只管声明了 timeoutMs 的工具，不乱掐长命令',
+        summary: '只有工具定义里明确声明了超时时间（如网页抓取默认 30 秒）才会启动计时；未声明时限的读文件、编辑或通用命令直接放行。',
+      },
+      {
+        heading: '发送取消信号而非粗暴丢弃，让模型立刻换方案',
+        summary: '到期时通过派生取消信号通知工具平稳停止（不留失控后台任务），随后返回带超时时间的标准错误给模型，让模型自动换更窄的查询或参数。',
+      },
+    ],
+    sourceDetails: [
+      {
+        heading: '协作式 deadline 与信号还原',
+        detail:
+          '挂载在 tools/execute：用 using d = deadline(exec.signal, timeoutMs, TOOL_TIMEOUT) 临时替换 exec.signal 并在 finally 还原上游信号；若 timeoutOf(d.signal, TOOL_TIMEOUT) 确认是本策略到期，返回 { isError: true, error: { info: { code: "TOOL_TIMEOUT" } } }。',
+      },
+    ],
+    file: 'packages/guard/timeout-policy/src/index.ts',
+    codeSnippet:
+      'using d = deadline(exec.signal, timeoutMs, TOOL_TIMEOUT) // 到期返回 TOOL_TIMEOUT',
   },
   {
     id: 'repeat-guard',
-    order: 4,
-    label: '04 · 重复调用提醒 repeat-tool-reminder',
-    title: '按深度排序参数匹配连续 3/5/8 次重复调用，注入两档软纠偏提醒',
-    file: 'packages/guard/repeat-tool-reminder/src/index.ts:35-65, 104-245',
-    summary:
-      '挂在 tools/post-execute 上的防死循环保护插件：只观察与补充提示，从不拦截或改写工具结果，阻止模型在无效重复调用上持续空耗 Token 预算。',
-    keyPoints: [
+    order: 7,
+    label: '工具期 3/3 · 重复调用提醒（repeat-tool-reminder）',
+    title: '连续 3 / 5 / 8 次用相同参数调同一工具时温和提醒，防模型原地空转',
+    lead: '只观察和追加提示，绝不粗暴拦截报错；既能叫停无效死循环，又不误伤正常的等待轮询。',
+    points: [
       {
-        heading: '深度键排序规范化匹配（连拒绝调用也计入）',
-        body: '通过 sortJsonValue() 对参数 JSON 递归按键排序再序列化生成 chain key，即便两次调用 JSON 字段顺序不同也能精准判重。仅追踪模型直接发起的调用（忽略嵌套子调用）；由于权限拒绝也会流经 post-execute，反复撞墙重试被拒工具同样会被立刻捕获。',
+        heading: '按键排序判重，换参数字段顺序也能认出',
+        summary: '把工具参数 JSON 递归按键排序再比对，字段顺序不同也能识别为重复；反复重试被权限拒绝的调用也会一并计入。',
       },
       {
-        heading: '两档渐进软提醒（默认 3 / 5 / 8 次）',
-        body: '达到首档阈值（第 3 次）时通过 additionalContexts 注入温和通用提示（GENTLE_REMINDER）；达到第 5、8 次时升级为具名工具、连续次数与参数预览（截断至 argumentsPreviewChars = 500 字符防止大参数本身撑爆上下文）的详细提醒（detailedReminder），并标明 source.kind = "repeat-tool-reminder" 防冒充用户输入。',
+        heading: '两档渐进提醒（第 3 次温和 → 第 5 / 8 次亮出详情）',
+        summary: '第 3 次先温和建议换思路；第 5、8 次升级为点名工具、连续次数与参数预览（限 500 字符防参数自身撑爆上下文），并打上专用来源标签防冒充用户输入。',
       },
       {
-        heading: '用户插话重置与两类豁免策略',
-        body: '在 agent/pre-step 监测到新用户消息时自动清空计数链；restartCountAfter（如 wait_agent、job_output、ask_user_question）在成功执行后重置计数但失败照算；exclude（如 todo_write、team_task_update、update_goal）对链条完全透明，既不计数也不重置，防止穿插进度更新掩盖真实的死循环。',
+        heading: '防误伤正常等待 + 防穿插记待办绕过检测',
+        summary: '等待子代理或询问用户成功后自动清零计数；记待办类工具对计数透明（既不加也不清零），防止穿插记笔记躲避检测。',
+        example: '例：grep("login") → todo_write → grep("login") → todo_write → grep("login")，todo_write 不清零计数，照样抓出连续 3 次重复。',
       },
     ],
+    sourceDetails: [
+      {
+        heading: 'sortJsonValue 与三类过滤配置',
+        detail:
+          'thresholds 默认 [3, 5, 8]，argumentsPreviewChars 默认 500；restartCountAfter（wait_agent、job_output、ask_user_question）成功即清零、失败照算；exclude（todo_write、team_task_update、update_goal）完全透明；agent/pre-step 收到新用户消息时自动清空计数链。',
+      },
+    ],
+    file: 'packages/guard/repeat-tool-reminder/src/index.ts',
     codeSnippet:
-      'thresholds: [3, 5, 8] // 3: GENTLE_REMINDER | 5,8: detailedReminder(preview 500 chars) → additionalContexts',
+      'thresholds: [3, 5, 8] // 3: 温和提醒 | 5,8: 具名与参数预览(≤500字) → additionalContexts',
   },
   {
     id: 'pressure-gate',
-    order: 5,
-    label: '05 · 水位压力门控',
-    title: '双上限公式主动监测步进压力，同时接管模型切换与超窗错误重试',
-    file: 'packages/llm/token-meter/src/index.ts · packages/compaction/compaction-basic/src/config.ts · index.ts:191-285',
-    summary:
-      'compaction-basic 依托统一的回放感知计量服务 ctx.tokenMeter，并通过 agent/pre-step 与 agent/request-error 两个 Waterfall 中间件，把常规水位减压、跨模型切窗保护与事后超窗自愈收口到统一压力门控中。',
-    keyPoints: [
+    order: 8,
+    label: '容量门控 · 统一计量与切模型保护',
+    title: '用双上限公式统一测算容量，同时接管切换小模型和超窗报错重试',
+    lead: '平时不紧张时不碰历史（护住缓存）；把步前测压、大模型切小模型前的预压缩与超窗报错自愈统一收口在这里。',
+    strip: {
+      title: '触发减压的主动容量线（取两者较小值）',
+      items: [
+        { label: '窗口 × 80%', sub: '例如 1M 窗口在 800K 触发', highlight: true },
+        { label: '窗口 − 输出预留 − 65,536', sub: '例如 200K 窗口（8K 输出）在 128K 触发', highlight: true },
+      ],
+      note: '由独立计量服务 ctx.tokenMeter 回放持久日志算清总用量与逐条用量，不调模型、全系统（压缩 / 界面 / 遥测）共用同一口径。',
+    },
+    points: [
       {
-        heading: '回放感知统一计量（ctx.tokenMeter）与双上限公式',
-        body: 'ctx.tokenMeter.measure(session, requestHeader?) 通过回放持久会话日志投影统一计算 totalTokens、surfaceTokens 与逐节点 nodes[].tokens（零模型调用、确定性，供压缩、占用 UI 与遥测共用；叠加图片定价，且仅在请求 envelope 完全一致 headerEquals 时复用服务端 usage）。主动压力线为 floor(min(W × 0.8, W - O - 65,536))，兼顾 80% 比例上限与输出 O + 65,536 Token 缓冲。',
+        heading: '切换小模型前先压窗，失败就回退不丢用户输入',
+        summary: '检测到切换模型时，趁当前步还没写入启动记录先按新窗口测压并压缩；如果实在装不下，保留原模型路由并报错，绝不丢弃用户刚发的指令。',
       },
       {
-        heading: '模型热切换前置压窗（保队列输入）',
-        body: '在 agent/pre-step 检测到模型路由变化（switchedHeader）时，趁当前步尚未写入 step/start、队列输入仍可回退之前，强制以 requireBelowThreshold = true 跑压窗；若新模型窗口装不下且压缩失败，抛出 MODEL_SWITCH_COMPACTION_FAILED 并保留原模型路由，绝不丢弃用户指令。',
-      },
-      {
-        heading: '超窗错误自愈与 replaceGeneration 进度校验',
-        body: '在 agent/request-error 拦截 CONTEXT_WINDOW_EXCEEDED 后记录压缩前的 surface.replaceGeneration 并按 maxOverflowRetries 限次重试：即便第二阶段摘要报错，只要第一阶段零费用裁剪已经推进了 replaceGeneration，仍视为有效减压进展并返回 { kind: "retry" }；一旦收到正常 assistant/message 或退回 idle 即清零重试计数。',
+        heading: '超窗报错后核验压缩进展，有效就自动重试',
+        summary: '收到超窗报错后先走免费裁剪再走摘要；只要活跃视图版本号向前推进了（说明确实腾出空间），立刻重试请求，恢复正常回复后清零重试计数。',
       },
     ],
+    sourceDetails: [
+      {
+        heading: 'ctx.tokenMeter 与 replaceGeneration 校验',
+        detail:
+          'ctx.tokenMeter.measure(session, requestHeader?) 零模型调用输出 totalTokens / surfaceTokens / nodes[].tokens（仅 headerEquals 一致时复用服务端 usage）；switchedHeader 切窗失败抛 MODEL_SWITCH_COMPACTION_FAILED；超窗校验 surface.replaceGeneration > prevGen 即返回 { kind: "retry" }。',
+      },
+    ],
+    file: 'packages/llm/token-meter/src/index.ts · packages/compaction/compaction-basic/src/index.ts',
     codeSnippet:
-      'thresholdTokens = Math.floor(Math.min(W * 0.8, W - O - 65_536)) // 超窗校验: surface.replaceGeneration > prevGen',
+      'thresholdTokens = Math.floor(Math.min(W * 0.8, W - O - 65_536)) // 超窗校验: replaceGeneration++',
   },
   {
     id: 'tool-pruner',
-    order: 6,
-    label: '06 · 工具结果裁剪 tool-result-pruner',
-    title: '零模型费先行减压：按 Unicode 码点将 >8,192 的旧结果剪为 4,096 + 1,024',
-    file: 'packages/compaction/compaction-tool-result-pruner/src/config.ts:10-13 · index.ts:68-183',
-    summary:
-      '当水位触发门控或发生 CONTEXT_WINDOW_EXCEEDED 时，在动用大模型生成摘要前先由本插件做一轮确定性本地裁剪；若裁剪后重算水位已跌回阈值以下，直接省掉摘要模型调用。',
-    keyPoints: [
+    order: 9,
+    label: '免费减压 1/2 · 免费裁剪旧工具',
+    title: '临近上限先免费把超 8 千字的旧工具输出剪成前 4K + 后 1K，达标即免调摘要',
+    lead: '平时不紧张一动不动（绝不提前破缓存）；一旦触达容量线，先不花钱把当前桌面上的长工具输出各剪一刀。',
+    strip: {
+      title: '零费用裁剪规则（只扫当前发给模型的活跃工具结果）',
+      items: [
+        { label: '触发单条线', sub: '纯文本超 8,192 字符（按 Unicode 码点算，不切碎 emoji）' },
+        { label: '裁剪后保留', sub: '前 4,096 字 + 省略标记 + 后 1,024 字（总长约 5,150 字，不会反复重剪）', highlight: true },
+        { label: '直接收益', sub: '剪完重测若已低于容量线，直接跳过昂贵的大模型摘要！', highlight: true },
+      ],
+      note: '与入库前存盘不同，这里不另建临时文件：隔了多轮后模型若真需要中间某几行，直接重调 read / grep 读最新磁盘文件即可。',
+    },
+    points: [
       {
-        heading: '按 Unicode 码点留头留尾（保留富媒体块）',
-        body: '遍历当前稳定快照 session.surface.nodes 中的 tool/result，按 Array.from(text) Unicode 码点数（非 UTF-16 单元，杜绝切碎代理对）计量：超过 thresholdChars = 8,192 码点即剪裁为 headChars = 4,096 头部 + PRUNE_MARKER + tailChars = 1,024 尾部，非文本内容块按原顺序完整保留。',
-      },
-      {
-        heading: '影子计价协议、不可变替换与恢复策略区别',
-        body: '每替换一条旧结果前，先同步紧邻追加一条 compaction/prune 影子计价事件记录 shadowedTokenCount（便于纯投影消费者精确扣除释放量），再追加携带 surfaceOp: { op: "replace", startSeq: seq, endSeq: seq } 与 sourceEventSeqs: [seq] 的冻结新 tool/result；裁剪后重算若跌回压力线以下即免调摘要模型。与 spill-policy 另存临时文件供路径回查不同，pruner 不另写新文件——若相隔多轮仍需原文，直接让模型重调 read / grep 读取磁盘最新内容即可。',
+        heading: '只替换模型视图，底层原始日志一字不删',
+        summary: '每剪一条先记一条省下多少 Token 的计价记录，再在日志末尾追加替换后的精简版本；图片等非文本块原样保留。',
       },
     ],
+    sourceDetails: [
+      {
+        heading: 'Unicode 码点裁剪与影子计价事件',
+        detail:
+          'DEFAULTS = { thresholdChars: 8192, headChars: 4096, tailChars: 1024 }；仅扫描 session.surface.nodes 中的 tool/result，按 Array.from(text) 计量；先追加 compaction/prune 记录 shadowedTokenCount，再追加带 surfaceOp: { op: "replace", startSeq: seq, endSeq: seq } 的冻结新消息。',
+      },
+    ],
+    file: 'packages/compaction/compaction-tool-result-pruner/src/index.ts',
     codeSnippet:
-      'DEFAULTS = { thresholdChars: 8192, headChars: 4096, tailChars: 1024 } // compaction/prune + Surface replace(seq, seq)',
+      'DEFAULTS = { thresholdChars: 8192, headChars: 4096, tailChars: 1024 } // compaction/prune + Surface replace',
   },
   {
     id: 'image-offload',
-    order: 7,
-    label: '07 · 图片卸载 compaction-image-offload',
-    title: '专项拦截 IMAGE_OFFLOAD_REQUIRED，按时间卸载最老图片且不扣重试预算',
-    file: 'packages/compaction/compaction-image-offload/src/index.ts:14-41',
-    summary:
-      '多模态对话中遇到图片数量或视觉 Token 超限时，由独立插件在 agent/request-error 链上精准处理，避免把珍贵的纯文本推理历史误压缩掉。',
-    keyPoints: [
+    order: 10,
+    label: '免费减压 2/2 · 按序卸载旧图片',
+    title: '图片超限时只按时间卸掉最老的 K 张图，不误删纯文本推理历史',
+    lead: '多模态对话里图片体积超标时，由独立插件精准卸载旧图片并换上路径占位符，且不扣正常错误重试配额。',
+    points: [
       {
-        heading: '精准匹配多模态错误码',
-        body: '仅当 failure.code === IMAGE_OFFLOAD_REQUIRED_CODE 且服务端返回了明确的 offloadImages 卸载数量提示时才接管处理，其余错误直接 next() 交给后续错误处理中间件。',
+        heading: '精准接管图片超限报错，其余错误原样放行',
+        summary: '只有模型返回明确的「需卸载图片」错误码和卸载张数 K 时才出手，避免把珍贵的纯文本推理过程误压缩掉。',
       },
       {
-        heading: '替换为路径占位、零预算重试与缓存边界',
-        body: '向 Session Log 追加一条 image/offload 决策事件，按时间顺序将最老的 K 张输入图片替换为带附件 ID 与只读路径的占位文本（底层日志仍保留原记录，模型需要时可调用 read_image 回查），随即返回 { kind: "retry" } 立即重试且不消耗常规重试配额；该次重试的 KV Cache 止于第一张被替换图片之前，之后恢复复用。',
+        heading: '换成可回查的路径占位符，立即零配额重试',
+        summary: '按时间从最早的消息挑出 K 张图，追加卸载记录把它们替换成带附件 ID 与只读路径的占位文本（模型想再看可调 read_image），随即立刻重试且不扣常规重试次数。',
       },
     ],
+    sourceDetails: [
+      {
+        heading: 'agent/request-error 拦截与缓存影响范围',
+        detail:
+          '匹配 failure.code === IMAGE_OFFLOAD_REQUIRED_CODE 及 offloadImages 数量，追加 image/offload 决策事件并返回 { kind: "retry" }；该次重试的 KV Cache 止于第一张被替换图片之前，之后恢复复用。',
+      },
+    ],
+    file: 'packages/compaction/compaction-image-offload/src/index.ts',
     codeSnippet:
-      'if (failure.code !== IMAGE_OFFLOAD_REQUIRED_CODE) return next(); // append("image/offload") → 零预算重试',
+      'if (failure.code !== IMAGE_OFFLOAD_REQUIRED_CODE) return next(); // append("image/offload") → 零配额重试',
   },
   {
     id: 'compaction-basic',
-    order: 8,
-    label: '08 · 前缀缓存复用摘要 compaction-basic',
-    title: '原样回放前缀复用热 KV Cache，配持久锁、配对校验与旧大模型代写',
-    file: 'packages/compaction/compaction-basic/src/region.ts:118-245 · summarizer.ts:30-198 · answered-route.ts',
-    summary:
-      '零费用裁剪仍无法解除水位压力时由本引擎生成检查点摘要；核心工程亮点在于让“摘要请求本身”也命中热 KV Cache，并以事务化持久锁与跨模型路由彻底消除并发与切窗死锁。',
-    keyPoints: [
+    order: 11,
+    label: '兜底摘要 · 复用热缓存生成摘要',
+    title: '原样回放会话前缀让摘要请求自己命中热缓存，且支持旧大模型代写',
+    lead: '免费裁剪后仍超限时才调模型生成摘要；四项工程设计同时解决了费用、防失忆、跨模型切窗与并发锁死。',
+    twoCol: {
+      title: '摘要请求如何省掉几万 Token 的重算费用',
+      left: {
+        badge: '常规写法',
+        heading: '另起“你是摘要助手”新请求',
+        desc: '换了系统提示词和格式，刚才聊出来的 10 万字完全吃不到 KV Cache，必须按原价从头重算一遍。',
+      },
+      right: {
+        badge: 'DeepSeek 写法',
+        heading: '原样回放前缀，末尾追加一句指令',
+        desc: '第 0 条系统提示词 + 工具定义 + 历史原文逐字节一致，直接命中热 KV Cache，只为末尾几十字指令和新摘要付费。',
+        highlight: true,
+      },
+    },
+    points: [
       {
-        heading: '护住第 0 条系统头 + 留最近 16% 原文且不劈开工具对',
-        body: 'selectCompactableRange() 永远跳过 Node 0 系统提示词；再从对话最末尾往前倒推，把最新约 (窗口 W − 输出预留 O) × 16% 的消息一字不改保留原文（超窗应急时传 retainTokens = 0 放开压缩区），防止刚压完就失忆；若算出的切口正好落在某次 tool_call 与对应 tool/result 之间，toolPairingBalancedBefore/After 会将切口往回退，确保整组工具调用完整成对不触发 API 400。',
+        heading: '护住第 0 条，留近期 16% 原文且绝不劈开工具对',
+        summary: '永远不压第 0 条系统提示词；默认一字不改保留最近约 16% 有效容量的原文（例如 200K 窗口留近 30K）防刚压完就失忆；若切口落在工具调用和结果之间，自动退回边界防报 400。',
       },
       {
-        heading: '原样回放会话前缀，让摘要调用直接命中热 KV Cache',
-        body: 'summarizeWithLlm() 刻意不构造独立摘要系统提示词，而是将原会话的 system、tools 与待压缩消息前缀一字不差地原样回放，仅在末尾追加一条带 COMPACTION_INSTRUCTION 的 user 消息——因此只有末尾指令是新输入，整段历史直接命中热 KV Cache；输出以 <compacted-summary> 包裹并拒收图片块，连续多次压缩时要求合并保留既有摘要中的有效事实。',
-      },
-      {
-        heading: '事务持久锁 + 稳定性双检 + 旧模型代写（compactionAnsweredRoute）',
-        body: '发起摘要前先同步写入 compaction/start 持久锁（进程崩溃后由 session/end-seed 自动失效防永久死锁）；摘要返回后先执行 assertStable 确认并发期间视图未漂移，再提交 Surface replace 并写入 compaction/end。摘要路由默认读取 compactionAnsweredRoute 投影（上一次成功应答的模型），实现从 1M 大模型切到 64K 小模型时先由旧大模型代写摘要。',
+        heading: '1M 切 64K 时由旧大模型代写，并先写持久锁防崩溃死锁',
+        summary: '会话投影始终记着「上一个成功回答的模型」，切小模型装不下时先让 1M 旧模型压完再交接；动手前先写持久锁防手动和自动压缩冲突，崩溃重启后自动作废旧锁不死锁。',
       },
     ],
+    sourceDetails: [
+      {
+        heading: '选区边界、工具配对与跨模型路由',
+        detail:
+          'selectCompactableRange() 跳过 Node 0，留 (W - O) × 16% 原文（超窗应急时 retainTokens = 0），经 toolPairingBalancedBefore / After 防劈开工具对；先写 compaction/start 持久锁（重启遇更新的 session/end-seed 自动过期），返回后经 assertStable 提交 Surface replace 与 compaction/end；默认读取 compactionAnsweredRoute 投影委托旧模型代写。',
+      },
+    ],
+    file: 'packages/compaction/compaction-basic/src/region.ts · summarizer.ts · answered-route.ts',
     codeSnippet:
       'summarizeWithLlm([...replayedPrefix, COMPACTION_INSTRUCTION]) // compaction/start → Surface replace → compaction/end',
   },
   {
     id: 'surface-spine',
-    order: 9,
-    label: '09 · Session Log & Surface',
-    title: '不可变 Append-only 日志与表层序号投影：跨插件协同的唯一数据契约',
-    file: 'packages/core/session-store/src/surface.ts · packages/core/session/src/surface.ts',
-    summary:
-      '与集中式主循环传局部变量不同，DeepSeek 分布在不同生命周期的 5 道防线全部依托右侧的不可变 Session Log 与 Surface 实现零耦合协同与无损历史保留。',
-    keyPoints: [
+    order: 12,
+    label: '协同底座 · 只追加会话日志与双视图',
+    title: '旧历史一字不改，所有插件只往日志末尾追加替换标记与持久锁，实现零耦合协同',
+    lead: 'DeepSeek 的上下文防线分散在不同生命周期钩子上，互不直接调用——唯一连接它们的，就是底部这份只追加日志与活跃视图序号表。',
+    points: [
       {
-        heading: '旧行永不改写，所有压缩只追加 Surface replace',
-        body: '底层 .jsonl.zstd 严格 Append-only；无论是系统提示词尾部补丁、tool-result-pruner 单条裁剪、image/offload 图片卸载还是 compaction-basic 区间摘要，都只往日志末尾追加新事件并附带 surfaceOp: { op: "replace", startSeq, endSeq } 改写轻量序号数组 surface.nodes。',
+        heading: '旧记录永久保留，压缩只改「模型该读哪些序号」',
+        summary: '无论是系统提示词补丁、单条工具裁剪、图片卸载还是区间摘要，都只往日志末尾追加新记录并附带替换范围，不删改历史旧行。',
       },
       {
-        heading: '一源双视图：模型省 Token、前端留完整原文',
-        body: '每次发请求前由 session.deriveMessages() 按当前 surface.nodes 派生压缩后的消息列表并增量冻结；前端 UI 与审计检索则按追加流读取原始事件，压缩前的完整日志与工具输出一字不丢。',
+        heading: '同一份日志同时服务模型和前端',
+        summary: '发给模型时按最新活跃序号列表拼出精简消息省 Token；前端界面和历史审计则读取完整追加流，压缩前的原文和工具输出一字不丢。',
       },
       {
-        heading: '跨插件状态同步契约',
-        body: '单调递增的 surface.replaceGeneration 用于验证前序裁剪是否已产生有效减压进展；compaction/start 与 compaction/end 构成跨进程持久锁；compactionAnsweredRoute 与 systemSections 投影则为摘要路由与系统提示词折叠提供确定性数据依据。',
+        heading: '跨插件靠日志投影与版本号同步状态',
+        summary: '递增版本号用于确认前一步裁剪是否真腾出了空间，持久锁协调自动与手动压缩，回答路由投影则为切小模型代写摘要提供依据。',
       },
     ],
+    sourceDetails: [
+      {
+        heading: 'Surface replace 与跨插件数据契约',
+        detail:
+          '底层 .jsonl.zstd 严格 Append-only；surfaceOp: { op: "replace", startSeq, endSeq } 更新轻量序号数组 surface.nodes 并递增 surface.replaceGeneration；session.deriveMessages() 派生模型消息并增量冻结；compaction/start、compactionAnsweredRoute 与 systemSections 投影全部由同一条日志确定性派生。',
+      },
+    ],
+    file: 'packages/core/session-store/src/surface.ts · packages/core/session/src/surface.ts',
     codeSnippet:
       'session.append(eventType, payload, { surfaceOp: { op: "replace", startSeq, endSeq } }) // replaceGeneration++',
   },
 ];
 
 const ARCHITECTURE_OVERVIEW = {
-  headline: 'Cordis 5 道生命周期插件防线 + 不可变 Session Log / Surface',
+  headline: '首条锁死与末尾补丁 × 工具期源头守卫 × 分级减压 × 只追加日志底座',
   summary:
-    'DeepSeek Harness 不在主循环里写死集中式压缩流水线，而是按请求装配、工具执行、入库前、事前步进与错误恢复等生命周期挂载 5 组独立 Cordis 插件，统一依托不可变 Session Log 与 Surface 协同控制窗口水位与 KV Cache 命中率。',
+    'DeepSeek Harness 不把压缩写死在主循环里，而是按自身插件化架构拆为 4 层：自动前缀缓存靠「第 0 条锁死 + 末尾补丁」，工具返回进日志前先止血防空转，超容量先免费裁剪再回放热缓存做摘要，所有插件全靠底部只追加日志零耦合协同。',
   pillars: [
     {
       index: '01',
-      title: '入口止血与系统前缀锁死',
+      title: '第 0 条锁死 + 变更追在末尾（自动前缀缓存）',
       detail:
-        'Node 0 系统提示词一经写入即锁死，会话中途变更以末尾 system/message 补丁追加；超预算工具输出在 tools/post-execute 经 spill-policy 落盘并二分留头尾 50%，配合 timeout-policy 与 repeat-tool-reminder 在入库前就消除无效膨胀。',
+        '无需手动打缓存断点：tools 与第 0 条 system 开场写死不动，工作区文档与时间走独立持久消息插件，中途插件增删只在末尾追加原生 system 补丁，等 /compact 再合并重整。',
     },
     {
       index: '02',
-      title: '零模型费优先的梯度减压',
+      title: '工具执行期先源头止血，对旧前缀缓存零损伤',
       detail:
-        '触达水位门控 floor(min(W × 0.8, W - O - 65536)) 或 CONTEXT_WINDOW_EXCEEDED 时，优先运行零费用的 tool-result-pruner（>8,192 码点剪为 4,096 + 1,024）与多模态 image-offload，只有在水位仍不达标时才进入大模型摘要。',
+        '三个工具钩子插件在结果入库前就截住风险：spill-policy 留头尾各半存磁盘，timeout-policy 协作中止慢工具，repeat-tool-reminder 对连续 3/5/8 次重复调用温和纠偏。',
     },
     {
       index: '03',
-      title: '热缓存回放摘要与跨模型代写',
+      title: '达容量线先免费减压，兜底摘要也吃满热缓存，全靠日志双视图协同',
       detail:
-        'compaction-basic 原样回放会话前缀（system + tools + history）并在末尾追加摘要指令，让摘要请求本身直接命中热 KV Cache；同时写入 compaction/start 持久锁、校验工具配对，并借助 compactionAnsweredRoute 支持切小模型时由旧大模型代写。',
+        'tokenMeter 统一测压触发后，先免费剪旧工具（4K+1K）或卸旧图，仍不够再原样回放前缀吃热缓存写摘要（1M 切 64K 由旧模型代写）；所有操作仅追加替换标记，旧原文永不删改。',
     },
   ],
-  sourceFiles: [
-    'packages/core/system-prompt/src/admission.ts',
-    'packages/spill/spill-policy/src/index.ts',
-    'packages/compaction/compaction-tool-result-pruner/src/index.ts',
-    'packages/compaction/compaction-basic/src/summarizer.ts',
-    'packages/guard/repeat-tool-reminder/src/index.ts',
+  sourceDetails: [
+    {
+      heading: '四层对应的 Cordis 插件与核心包路径',
+      detail:
+        '前缀锁与独立上下文：packages/core/system-prompt/、packages/context/；工具期守卫与存盘：packages/spill/spill-policy、packages/guard/timeout-policy、repeat-tool-reminder；计量与减压：packages/llm/token-meter、packages/compaction/compaction-tool-result-pruner、compaction-image-offload、compaction-basic；日志底座：packages/core/session-store/、packages/core/session/。',
+    },
   ],
+  sourceFiles:
+    'packages/core/system-prompt · packages/context · packages/spill · packages/guard · packages/compaction',
+  codeSnippet:
+    '[tools+第0条锁死 | 对话+上下文 | 末尾补丁] → 工具期3守卫 → 门控/免费裁剪/热缓存摘要 → 只追加日志双视图',
 };
 
+const ALWAYS_VISIBLE = () => true;
+
 export function DeepSeekContextView() {
-  const [playStep, setPlayStep] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
 
   const selectedStage = selectedId ? STAGES.find((s) => s.id === selectedId) ?? null : null;
 
-  const isVisible = useCallback(
-    (order: number) => (playStep === null ? true : playStep >= order),
-    [playStep],
-  );
-
-  const isCurrent = useCallback(
-    (order: number, id: string) => {
-      if (selectedId !== null) return selectedId === id;
-      if (playStep !== null) return playStep === order;
-      return false;
-    },
-    [selectedId, playStep],
-  );
-
-  useEffect(() => {
-    if (!isPlaying) return;
-    if (playStep !== null && playStep >= STAGES.length) {
-      setIsPlaying(false);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      setPlayStep((prev) => {
-        const next = prev === null ? 1 : Math.min(prev + 1, STAGES.length);
-        const stage = STAGES.find((s) => s.order === next);
-        if (stage) setSelectedId(stage.id);
-        return next;
-      });
-    }, 1500);
-    return () => window.clearTimeout(timer);
-  }, [isPlaying, playStep]);
-
-  const handleTogglePlay = () => {
-    if (isPlaying) {
-      setIsPlaying(false);
-      return;
-    }
-    if (playStep === null || playStep >= STAGES.length) {
-      setPlayStep(1);
-      setSelectedId(STAGES[0].id);
-    }
-    setIsPlaying(true);
-  };
+  const isCurrent = (_order: number, id: string) => selectedId === id;
 
   const handleReset = () => {
-    setIsPlaying(false);
-    setPlayStep(null);
     setSelectedId(null);
   };
 
   const handleSelectNode = (_order: number, id: string) => {
-    setIsPlaying(false);
-    setSelectedId(id);
+    setSelectedId((prev) => (prev === id ? null : id));
   };
 
   const handleStepNav = (delta: -1 | 1) => {
-    setIsPlaying(false);
     const currentOrder = selectedStage ? selectedStage.order : delta > 0 ? 0 : STAGES.length + 1;
     const nextOrder = Math.max(1, Math.min(STAGES.length, currentOrder + delta));
     const target = STAGES.find((s) => s.order === nextOrder);
     if (target) {
       setSelectedId(target.id);
-      if (playStep !== null && playStep < nextOrder) {
-        setPlayStep(nextOrder);
-      }
     }
   };
 
   return (
     <div className="w-full">
       <div className="grid grid-cols-1 gap-6 lg:h-[720px] lg:grid-cols-12">
-        {/* LEFT: Top-to-Bottom Architecture Diagram */}
-        <div className="surface-outer flex flex-col p-5 md:p-7 lg:col-span-7 lg:h-full lg:min-h-0">
-          {/* Header Row */}
-          <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <span
-                className="font-mono-num rounded-full px-3 py-1 text-xs font-semibold"
-                style={{
-                  backgroundColor: 'var(--color-brand-deepseek-soft)',
-                  color: 'var(--color-brand-deepseek)',
-                }}
-              >
-                DeepSeek Harness
-              </span>
-              <span className="text-xs font-medium" style={{ color: 'var(--color-text-muted)' }}>
-                {playStep === null ? '完整架构' : `播放 ${playStep} / ${STAGES.length}`}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleTogglePlay}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors"
-                style={{
-                  backgroundColor: isPlaying
-                    ? 'var(--color-brand-deepseek-soft)'
-                    : 'var(--color-brand-deepseek)',
-                  color: isPlaying ? 'var(--color-brand-deepseek)' : '#FFFFFF',
-                }}
-              >
-                {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                <span>{isPlaying ? '暂停' : '播放'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleReset}
-                title="恢复初始状态"
-                aria-label="恢复初始状态"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors"
-                style={{
-                  backgroundColor: 'var(--color-bg-surface)',
-                  color: 'var(--color-text-secondary)',
-                }}
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {/* SVG Canvas */}
+        {/* LEFT: Native 4-Band DeepSeek Context Architecture Diagram */}
+        <div className="surface-outer flex flex-col p-5 md:p-6 lg:col-span-7 lg:h-full lg:min-h-0">
           <div className="relative flex flex-1 min-h-0 items-center justify-center">
             <DeepSeekContextSvg
-              isVisible={isVisible}
+              isVisible={ALWAYS_VISIBLE}
               isCurrent={isCurrent}
               onSelectNode={handleSelectNode}
-            />
-            <DiagramLegend
-              accentColor="var(--color-brand-deepseek)"
-              dashedLabel="日志追加 / Surface"
-              className="hidden sm:flex sm:absolute sm:bottom-1 sm:right-1"
             />
           </div>
         </div>
 
-        {/* RIGHT: Architecture Overview OR Selected Node Details */}
+        {/* RIGHT: Architecture Overview OR Selected Card Details */}
         <div className="flex min-w-0 flex-col p-6 lg:col-span-5 lg:h-full lg:min-h-0">
           {selectedStage ? (
             <motion.div
@@ -434,6 +514,17 @@ export function DeepSeekContextView() {
                   >
                     {selectedStage.label}
                   </span>
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    className="rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors"
+                    style={{
+                      backgroundColor: 'var(--color-bg-subtle)',
+                      color: 'var(--color-text-secondary)',
+                    }}
+                  >
+                    返回总览
+                  </button>
                 </div>
 
                 <div>
@@ -444,77 +535,163 @@ export function DeepSeekContextView() {
                     <GlossaryText text={selectedStage.title} />
                   </h3>
                   <p
-                    className="mt-2 text-sm leading-relaxed"
+                    className="mt-1.5 text-sm leading-relaxed"
                     style={{ color: 'var(--color-text-secondary)' }}
                   >
-                    <GlossaryText text={selectedStage.summary} />
+                    <GlossaryText text={selectedStage.lead} />
                   </p>
                 </div>
 
-                <div className="space-y-2">
+                {selectedStage.twoCol && (
                   <div
-                    className="text-[11px] font-semibold uppercase tracking-wider"
-                    style={{ color: 'var(--color-text-muted)' }}
+                    className="rounded-xl p-3"
+                    style={{ backgroundColor: 'var(--color-bg-subtle)' }}
                   >
-                    关键机制
+                    <div
+                      className="mb-2 text-[11px] font-semibold"
+                      style={{ color: 'var(--color-text-muted)' }}
+                    >
+                      {selectedStage.twoCol.title}
+                    </div>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {[selectedStage.twoCol.left, selectedStage.twoCol.right].map((col) => (
+                        <div
+                          key={col.badge}
+                          className="rounded-lg p-2.5"
+                          style={{
+                            backgroundColor: col.highlight
+                              ? 'var(--color-brand-deepseek-soft)'
+                              : 'var(--color-bg-nested)',
+                          }}
+                        >
+                          <div
+                            className="text-[11px] font-semibold"
+                            style={{
+                              color: col.highlight
+                                ? 'var(--color-brand-deepseek)'
+                                : 'var(--color-text-secondary)',
+                            }}
+                          >
+                            {col.badge}
+                          </div>
+                          <div
+                            className="mt-1 text-[12.5px] font-semibold"
+                            style={{ color: 'var(--color-text-primary)' }}
+                          >
+                            {col.heading}
+                          </div>
+                          <p
+                            className="mt-1 text-[11.5px] leading-relaxed"
+                            style={{ color: 'var(--color-text-secondary)' }}
+                          >
+                            <GlossaryText text={col.desc} />
+                          </p>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                  <ul className="space-y-2">
-                    {selectedStage.keyPoints.map((pt, i) => (
-                      <li
-                        key={i}
-                        className="rounded-xl px-3.5 py-3 text-[12.5px] leading-relaxed"
-                        style={{
-                          backgroundColor: 'var(--color-bg-subtle)',
-                          color: 'var(--color-text-primary)',
-                        }}
-                      >
-                        <div className="flex items-center gap-2 font-semibold">
+                )}
+
+                {selectedStage.strip && (
+                  <div
+                    className="rounded-xl p-3"
+                    style={{ backgroundColor: 'var(--color-bg-subtle)' }}
+                  >
+                    <div
+                      className="mb-2 text-[11px] font-semibold"
+                      style={{ color: 'var(--color-text-muted)' }}
+                    >
+                      {selectedStage.strip.title}
+                    </div>
+                    <div className="space-y-1.5">
+                      {selectedStage.strip.items.map((item) => (
+                        <div
+                          key={item.label}
+                          className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 rounded-lg px-2.5 py-1.5"
+                          style={{
+                            backgroundColor: item.highlight
+                              ? 'var(--color-brand-deepseek-soft)'
+                              : 'var(--color-bg-nested)',
+                          }}
+                        >
+                          <span
+                            className="text-[12px] font-semibold"
+                            style={{
+                              color: item.highlight
+                                ? 'var(--color-brand-deepseek)'
+                                : 'var(--color-text-primary)',
+                            }}
+                          >
+                            {item.label}
+                          </span>
+                          <span
+                            className="text-[11px]"
+                            style={{ color: 'var(--color-text-secondary)' }}
+                          >
+                            {item.sub}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    <p
+                      className="mt-2 text-[11.5px] leading-relaxed"
+                      style={{ color: 'var(--color-text-muted)' }}
+                    >
+                      <GlossaryText text={selectedStage.strip.note} />
+                    </p>
+                  </div>
+                )}
+
+                <ul className="space-y-2">
+                  {selectedStage.points.map((pt, i) => (
+                    <li
+                      key={pt.heading}
+                      className="rounded-xl px-3.5 py-2.5 text-[12.5px] leading-relaxed"
+                      style={{
+                        backgroundColor: 'var(--color-bg-subtle)',
+                        color: 'var(--color-text-primary)',
+                      }}
+                    >
+                      <div className="flex items-center gap-2 font-semibold">
+                        {selectedStage.points.length > 1 && (
                           <span
                             className="font-mono-num text-[11px] font-bold"
                             style={{ color: 'var(--color-brand-deepseek)' }}
                           >
                             0{i + 1}
                           </span>
-                          <span>
-                            <GlossaryText text={pt.heading} />
-                          </span>
-                        </div>
+                        )}
+                        <span>
+                          <GlossaryText text={pt.heading} />
+                        </span>
+                      </div>
+                      <p
+                        className="mt-1 text-[12.5px] leading-relaxed"
+                        style={{ color: 'var(--color-text-secondary)' }}
+                      >
+                        <GlossaryText text={pt.summary} />
+                      </p>
+                      {pt.example && (
                         <p
-                          className="mt-1.5 text-[12.5px] leading-relaxed"
-                          style={{ color: 'var(--color-text-secondary)' }}
+                          className="mt-1.5 rounded-lg px-2.5 py-1.5 text-[11.5px] leading-relaxed"
+                          style={{
+                            backgroundColor: 'var(--color-bg-nested)',
+                            color: 'var(--color-text-secondary)',
+                          }}
                         >
-                          <GlossaryText text={pt.body} />
+                          <GlossaryText text={pt.example} />
                         </p>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
 
-                <div className="min-w-0">
-                  <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                    <span
-                      className="shrink-0 whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider"
-                      style={{ color: 'var(--color-text-muted)' }}
-                    >
-                      核心源码
-                    </span>
-                    <span
-                      className="font-mono-num min-w-0 break-all text-[11px]"
-                      style={{ color: 'var(--color-text-muted)' }}
-                    >
-                      {selectedStage.file}
-                    </span>
-                  </div>
-                  <pre
-                    className="font-mono-num max-w-full overflow-x-auto whitespace-pre-wrap break-words rounded-xl px-3.5 py-2.5 text-[12px] leading-relaxed"
-                    style={{
-                      backgroundColor: 'var(--color-bg-subtle)',
-                      color: 'var(--color-text-primary)',
-                    }}
-                  >
-                    <code>{selectedStage.codeSnippet}</code>
-                  </pre>
-                </div>
+                <SourceDetailsFold
+                  accentColor="var(--color-brand-deepseek)"
+                  items={selectedStage.sourceDetails}
+                  file={selectedStage.file}
+                  codeSnippet={selectedStage.codeSnippet}
+                />
               </div>
 
               {/* Footer Stepper */}
@@ -597,7 +774,7 @@ export function DeepSeekContextView() {
                     <GlossaryText text={ARCHITECTURE_OVERVIEW.headline} />
                   </h3>
                   <p
-                    className="mt-2 text-sm leading-relaxed"
+                    className="mt-1.5 text-sm leading-relaxed"
                     style={{ color: 'var(--color-text-secondary)' }}
                   >
                     <GlossaryText text={ARCHITECTURE_OVERVIEW.summary} />
@@ -635,33 +812,17 @@ export function DeepSeekContextView() {
                   ))}
                 </div>
 
-                <div>
-                  <div
-                    className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider"
-                    style={{ color: 'var(--color-text-muted)' }}
-                  >
-                    核心源码入口
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {ARCHITECTURE_OVERVIEW.sourceFiles.map((file) => (
-                      <span
-                        key={file}
-                        className="font-mono-num rounded-md px-2 py-0.5 text-[11px]"
-                        style={{
-                          backgroundColor: 'var(--color-bg-subtle)',
-                          color: 'var(--color-text-secondary)',
-                        }}
-                      >
-                        {file}
-                      </span>
-                    ))}
-                  </div>
-                </div>
+                <SourceDetailsFold
+                  accentColor="var(--color-brand-deepseek)"
+                  items={ARCHITECTURE_OVERVIEW.sourceDetails}
+                  file={ARCHITECTURE_OVERVIEW.sourceFiles}
+                  codeSnippet={ARCHITECTURE_OVERVIEW.codeSnippet}
+                />
               </div>
 
               <div className="mt-5 flex shrink-0 items-center justify-between pt-4">
                 <span className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
-                  点击左侧任意节点查看源码细节
+                  点击左侧任意模块查看原理
                 </span>
                 <button
                   type="button"
@@ -672,7 +833,7 @@ export function DeepSeekContextView() {
                     color: 'var(--color-text-primary)',
                   }}
                 >
-                  <span>从第 1 步开始</span>
+                  <span>从第 1 块开始</span>
                   <ChevronRight className="h-3.5 w-3.5" />
                 </button>
               </div>

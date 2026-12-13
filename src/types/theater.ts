@@ -18,6 +18,10 @@ export type SystemVariant = 'all' | 'claude-code' | 'deepseek-harness';
 
 export type PillarStatus = 'planned' | 'in-progress' | 'live';
 
+export type PillarTrack = 'llm' | 'agent';
+
+export type SemanticTone = 'neutral' | 'claude' | 'deepseek' | 'signal' | 'accent' | 'success' | 'warning';
+
 export interface SourceAnchor {
   system: Exclude<SystemVariant, 'all'>;
   label: string;
@@ -47,11 +51,18 @@ export interface QAPoint {
   example?: string;
 }
 
+export interface TradeoffColumn {
+  label: string;
+  tone?: Exclude<SemanticTone, 'neutral'>;
+  points: QAPoint[];
+}
+
 export interface TradeoffQA {
   question: string;
   summary?: string;
   claudeCode?: QAPoint[];
   deepseekHarness?: QAPoint[];
+  columns?: TradeoffColumn[];
   answer?: string;
 }
 
@@ -64,7 +75,7 @@ export interface ComparisonRow {
 export interface ElevatorPoint {
   label: string;
   text: string;
-  tone?: 'neutral' | 'claude' | 'deepseek';
+  tone?: SemanticTone;
 }
 
 export interface InterviewBrief {
@@ -72,6 +83,8 @@ export interface InterviewBrief {
   elevatorPoints?: ElevatorPoint[];
   tradeoffs: TradeoffQA[];
   comparison?: ComparisonRow[];
+  comparisonTitle?: string;
+  comparisonHeaders?: [string, string, string];
 }
 
 export interface StageProps {
@@ -88,6 +101,8 @@ export interface PillarMeta {
   id: string;
   code: string;
   slug: string;
+  track?: PillarTrack;
+  era?: string;
   title: string;
   subtitle: string;
   /** Plain one-sentence explanation of what this module covers (shown first on homepage cards) */

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ChevronLeft, ChevronRight, Moon, Sun } from 'lucide-react';
-import { STEP_TONE_META, SYSTEM_LABELS } from '@/data/pillars';
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Moon, Sun } from 'lucide-react';
+import { PILLARS, STEP_TONE_META, SYSTEM_LABELS } from '@/data/pillars';
 import { useTheme } from '@/context/ThemeContext';
 import type { SystemVariant, TheaterModule } from '@/types/theater';
 import { InterviewSection } from './InterviewSection';
@@ -32,11 +32,16 @@ export function TheaterShell({ module }: TheaterShellProps) {
     setActIndex(0);
     setActiveVariant(meta.supportedVariants[0] ?? 'all');
     setSandboxState(module.defaultSandboxState ?? {});
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, [meta.id, meta.supportedVariants, module.defaultSandboxState]);
 
   const currentAct = acts[actIndex] ?? acts[0];
   const toneInfo = STEP_TONE_META[currentAct.tone];
   const isSingleCanvas = acts.length <= 1;
+
+  const pillarIdx = PILLARS.findIndex((p) => p.slug === meta.slug);
+  const prevPillar = pillarIdx > 0 ? PILLARS[pillarIdx - 1] : null;
+  const nextPillar = pillarIdx >= 0 && pillarIdx < PILLARS.length - 1 ? PILLARS[pillarIdx + 1] : null;
 
   const handleNext = useCallback(() => {
     setActIndex((i) => Math.min(i + 1, acts.length - 1));
@@ -125,43 +130,57 @@ export function TheaterShell({ module }: TheaterShellProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Borderless Pill Tab Track (Active pill adopts Claude Orange / DeepSeek Blue) */}
-            <div
-              role="tablist"
-              aria-label="切换架构视角"
-              className="flex items-center rounded-full p-1"
-              style={{ backgroundColor: 'var(--color-tab-track)' }}
-            >
-              {meta.supportedVariants.map((variant) => {
-                const info = SYSTEM_LABELS[variant];
-                const isSelected = activeVariant === variant;
-                const activeBg =
-                  variant === 'claude-code'
-                    ? 'var(--color-brand-claude)'
-                    : variant === 'deepseek-harness'
-                      ? 'var(--color-brand-deepseek)'
-                      : 'var(--color-tab-active-bg)';
-                const activeColor =
-                  variant === 'all' ? 'var(--color-tab-active-text)' : '#ffffff';
+            {meta.era && (
+              <span
+                className="font-mono-num rounded-full px-3 py-1 text-[11px] font-semibold"
+                style={{
+                  backgroundColor: 'var(--color-accent-soft)',
+                  color: 'var(--color-accent)',
+                }}
+              >
+                {meta.era}
+              </span>
+            )}
 
-                return (
-                  <button
-                    key={variant}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    onClick={() => setActiveVariant(variant)}
-                    className="rounded-full px-3.5 py-1 text-xs font-medium transition-colors"
-                    style={{
-                      backgroundColor: isSelected ? activeBg : 'transparent',
-                      color: isSelected ? activeColor : 'var(--color-text-secondary)',
-                    }}
-                  >
-                    {info.name}
-                  </button>
-                );
-              })}
-            </div>
+            {/* Borderless Pill Tab Track (Only shown for multi-variant comparison modules) */}
+            {meta.supportedVariants.length > 1 && (
+              <div
+                role="tablist"
+                aria-label="切换架构视角"
+                className="flex items-center rounded-full p-1"
+                style={{ backgroundColor: 'var(--color-tab-track)' }}
+              >
+                {meta.supportedVariants.map((variant) => {
+                  const info = SYSTEM_LABELS[variant];
+                  const isSelected = activeVariant === variant;
+                  const activeBg =
+                    variant === 'claude-code'
+                      ? 'var(--color-brand-claude)'
+                      : variant === 'deepseek-harness'
+                        ? 'var(--color-brand-deepseek)'
+                        : 'var(--color-tab-active-bg)';
+                  const activeColor =
+                    variant === 'all' ? 'var(--color-tab-active-text)' : '#ffffff';
+
+                  return (
+                    <button
+                      key={variant}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      onClick={() => setActiveVariant(variant)}
+                      className="rounded-full px-3.5 py-1 text-xs font-medium transition-colors"
+                      style={{
+                        backgroundColor: isSelected ? activeBg : 'transparent',
+                        color: isSelected ? activeColor : 'var(--color-text-secondary)',
+                      }}
+                    >
+                      {info.name}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             <button
               type="button"
@@ -243,6 +262,64 @@ export function TheaterShell({ module }: TheaterShellProps) {
 
           {/* Chapter Interview Q&A Placed Naturally Below */}
           <InterviewSection meta={meta} brief={interviewBrief} />
+
+          {/* Sequential Prev / Next Chapter Navigation (L1 → L4 → 00 → 07) */}
+          {(prevPillar || nextPillar) && (
+            <nav
+              aria-label="上一章与下一章导航"
+              className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2"
+            >
+              {prevPillar ? (
+                <Link
+                  to={`/pillar/${prevPillar.slug}`}
+                  className="surface-card-link group flex items-center justify-between gap-3 px-5 py-4"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+                      style={{
+                        backgroundColor: 'var(--color-bg-nested)',
+                        color: 'var(--color-text-secondary)',
+                      }}
+                    >
+                      <ArrowLeft size={14} />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-medium" style={{ color: 'var(--color-text-muted)' }}>
+                        上一章 · {prevPillar.code}
+                      </div>
+                      <div className="truncate text-sm font-bold">{prevPillar.title}</div>
+                    </div>
+                  </div>
+                </Link>
+              ) : (
+                <div className="hidden sm:block" />
+              )}
+
+              {nextPillar && (
+                <Link
+                  to={`/pillar/${nextPillar.slug}`}
+                  className="surface-card-link group flex items-center justify-between gap-3 px-5 py-4 sm:justify-end"
+                >
+                  <div className="min-w-0 sm:text-right">
+                    <div className="text-[11px] font-medium" style={{ color: 'var(--color-text-muted)' }}>
+                      下一章 · {nextPillar.code}
+                    </div>
+                    <div className="truncate text-sm font-bold">{nextPillar.title}</div>
+                  </div>
+                  <span
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+                    style={{
+                      backgroundColor: 'var(--color-bg-nested)',
+                      color: 'var(--color-text-secondary)',
+                    }}
+                  >
+                    <ArrowRight size={14} />
+                  </span>
+                </Link>
+              )}
+            </nav>
+          )}
         </div>
 
         {/* Minimal Bottom-Right Step Switcher (only for multi-act modules) */}

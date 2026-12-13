@@ -1,5 +1,9 @@
 import { PILLARS } from '@/data/pillars';
 import { createBlueprintStage } from '@/components/theater/BlueprintPreviewStage';
+import { l01TransformerModule } from '@/theaters/l01-transformer';
+import { l02TrainingScalingModule } from '@/theaters/l02-training-scaling';
+import { l03AlignmentOpenModule } from '@/theaters/l03-alignment-open';
+import { l04ReasoningAgenticModule } from '@/theaters/l04-reasoning-agentic';
 import { p00FoundationModule } from '@/theaters/p00-foundation';
 import { p01ExecutionStateModule } from '@/theaters/p01-execution-state';
 import { p02ContextCostModule } from '@/theaters/p02-context-cost';
@@ -118,6 +122,10 @@ function buildBlueprintModule(meta: PillarMeta): TheaterModule {
  * As each pillar is built inside `src/theaters/pXX-slug/`, register it here.
  */
 const CUSTOM_THEATERS: Partial<Record<string, TheaterModule>> = {
+  'llm-transformer': l01TransformerModule,
+  'llm-training-scaling': l02TrainingScalingModule,
+  'llm-alignment-open': l03AlignmentOpenModule,
+  'llm-reasoning-agentic': l04ReasoningAgenticModule,
   foundation: p00FoundationModule,
   'execution-state': p01ExecutionStateModule,
   'context-cost': p02ContextCostModule,

@@ -1,6 +1,16 @@
 import { ChevronDown, MessageSquareQuote, Scale, Sparkles } from 'lucide-react';
-import type { InterviewBrief, PillarMeta, QAPoint } from '@/types/theater';
+import type { InterviewBrief, PillarMeta, QAPoint, SemanticTone } from '@/types/theater';
 import { GlossaryText } from '@/components/glossary/GlossaryText';
+
+const TONE_STYLE: Record<SemanticTone, { color: string; soft: string }> = {
+  neutral: { color: 'var(--color-text-primary)', soft: 'var(--color-bg-surface)' },
+  claude: { color: 'var(--color-brand-claude)', soft: 'var(--color-brand-claude-soft)' },
+  deepseek: { color: 'var(--color-brand-deepseek)', soft: 'var(--color-brand-deepseek-soft)' },
+  signal: { color: 'var(--color-signal)', soft: 'var(--color-signal-soft)' },
+  accent: { color: 'var(--color-accent)', soft: 'var(--color-accent-soft)' },
+  success: { color: 'var(--color-success)', soft: 'var(--color-success-soft)' },
+  warning: { color: 'var(--color-warning)', soft: 'var(--color-warning-soft)' },
+};
 
 interface InterviewSectionProps {
   meta: PillarMeta;
@@ -117,19 +127,9 @@ export function InterviewSection({ meta, brief }: InterviewSectionProps) {
           {brief.elevatorPoints && brief.elevatorPoints.length > 0 ? (
             <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
               {brief.elevatorPoints.map((pt, idx) => {
-                const badgeBg =
-                  pt.tone === 'claude'
-                    ? 'var(--color-brand-claude-soft)'
-                    : pt.tone === 'deepseek'
-                      ? 'var(--color-brand-deepseek-soft)'
-                      : 'var(--color-bg-surface)';
-                const badgeColor =
-                  pt.tone === 'claude'
-                    ? 'var(--color-brand-claude)'
-                    : pt.tone === 'deepseek'
-                      ? 'var(--color-brand-deepseek)'
-                      : 'var(--color-text-primary)';
-                const spanClass = pt.tone === 'neutral' || !pt.tone ? 'md:col-span-2' : '';
+                const tone = pt.tone ?? 'neutral';
+                const { color: badgeColor, soft: badgeBg } = TONE_STYLE[tone];
+                const spanClass = tone === 'neutral' ? 'md:col-span-2' : '';
                 return (
                   <div
                     key={idx}
@@ -167,7 +167,9 @@ export function InterviewSection({ meta, brief }: InterviewSectionProps) {
           </div>
           <div className="space-y-2.5">
             {brief.tradeoffs.map((item, idx) => {
+              const hasGenericColumns = item.columns && item.columns.length > 0;
               const hasColumns =
+                hasGenericColumns ||
                 (item.claudeCode && item.claudeCode.length > 0) ||
                 (item.deepseekHarness && item.deepseekHarness.length > 0);
 
@@ -213,7 +215,26 @@ export function InterviewSection({ meta, brief }: InterviewSectionProps) {
                       </div>
                     )}
 
-                    {hasColumns ? (
+                    {hasGenericColumns ? (
+                      <div
+                        className={`grid grid-cols-1 gap-3 ${
+                          item.columns!.length > 1 ? 'md:grid-cols-2' : ''
+                        }`}
+                      >
+                        {item.columns!.map((col, colIdx) => {
+                          const style = TONE_STYLE[col.tone ?? 'signal'];
+                          return (
+                            <FrameworkColumn
+                              key={colIdx}
+                              label={col.label}
+                              brandColor={style.color}
+                              brandSoft={style.soft}
+                              points={col.points}
+                            />
+                          );
+                        })}
+                      </div>
+                    ) : hasColumns ? (
                       <div
                         className={`grid grid-cols-1 gap-3 ${
                           item.claudeCode?.length && item.deepseekHarness?.length
@@ -264,20 +285,36 @@ export function InterviewSection({ meta, brief }: InterviewSectionProps) {
           <div>
             <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider">
               <Scale size={14} style={{ color: 'var(--color-success)' }} />
-              <span style={{ color: 'var(--color-text-secondary)' }}>源码级实现对照</span>
+              <span style={{ color: 'var(--color-text-secondary)' }}>
+                {brief.comparisonTitle ?? '源码级实现对照'}
+              </span>
             </div>
             <div className="surface-outer overflow-x-auto p-2">
               <table className="w-full border-collapse text-left text-xs md:text-sm">
                 <thead>
                   <tr>
                     <th className="px-4 py-3 font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
-                      维度
+                      {brief.comparisonHeaders?.[0] ?? '维度'}
                     </th>
-                    <th className="px-4 py-3 font-semibold" style={{ color: 'var(--color-brand-claude)' }}>
-                      Claude Code
+                    <th
+                      className="px-4 py-3 font-semibold"
+                      style={{
+                        color: brief.comparisonHeaders
+                          ? 'var(--color-accent)'
+                          : 'var(--color-brand-claude)',
+                      }}
+                    >
+                      {brief.comparisonHeaders?.[1] ?? 'Claude Code'}
                     </th>
-                    <th className="px-4 py-3 font-semibold" style={{ color: 'var(--color-brand-deepseek)' }}>
-                      DeepSeek Harness
+                    <th
+                      className="px-4 py-3 font-semibold"
+                      style={{
+                        color: brief.comparisonHeaders
+                          ? 'var(--color-signal)'
+                          : 'var(--color-brand-deepseek)',
+                      }}
+                    >
+                      {brief.comparisonHeaders?.[2] ?? 'DeepSeek Harness'}
                     </th>
                   </tr>
                 </thead>

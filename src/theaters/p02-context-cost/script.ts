@@ -2,238 +2,186 @@ import type { InterviewBrief } from '@/types/theater';
 
 export const P02_INTERVIEW_BRIEF: InterviewBrief = {
   elevatorPitch:
-    '两家上下文工程在组织形态上走向两条典型路线：Claude Code 是“集中式请求前总闸”，在每轮调模型前将 5 级渐进压缩一口气收口于 query() 顶部并叠加 4 层 Prompt Cache 防线，换取跨层间的最紧密协同；DeepSeek Harness 是“分布式全生命周期防线”，用 Cordis 把系统前缀锁、入库前落盘、防空转守卫、零费用裁剪与热缓存回放摘要拆到各自生命周期钩子上，统一依托不可变 Session Log 与 Surface 协同，换取平台级可插拔扩展性。',
+    '两家上下文工程的目标完全一致——不打碎前缀缓存、先用免费本地手段腾空间、实在不够再调模型摘要；但组织形态走出了两条路线：Claude Code 按 tools → system → messages 排布并显式打两处 cache_control，在每轮发请求前跑集中式 5 级压缩；DeepSeek Harness 依托自动前缀缓存锁死第 0 条系统提示词、把插件变更追在末尾，把存盘、防空转、免费裁剪与热缓存回放摘要拆到独立生命周期插件上，全靠只追加日志零耦合协同。',
+  elevatorPoints: [
+    {
+      label: '一句话总括',
+      text: '上下文工程的核心是「带着缓存约束控体积」：先按稳定性排好请求前缀，再用零模型费的存盘和裁剪省空间，严禁随手改写旧历史打碎 KV Cache，实在不够再调模型做摘要。',
+      tone: 'neutral',
+    },
+    {
+      label: 'Claude Code · 显式双断点 + 请求前 5 级压缩',
+      text: '切开 system 静态/动态段并显式打两处 cache_control（① 锁基础前缀、② 随最新消息后移），配合 DANGEROUS_ 护栏、只开不关锁定与哈希归因；发前按价格走 L1~L5 渐进压缩。',
+      tone: 'claude',
+    },
+    {
+      label: 'DeepSeek Harness · 自动缓存锁第 0 条 + 生命周期插件',
+      text: '无需手动打断点，首轮写死第 0 条 system、插件变更追在末尾；工具入库前存盘留头尾各半，触线先免费剪旧结果；摘要原样回放前缀吃满热缓存，全靠只追加日志双视图协同。',
+      tone: 'deepseek',
+    },
+    {
+      label: '选型收尾',
+      text: '单一产品深度打磨选集中式流水线，层间联动最直接；多插件热插拔、多模型频繁切换选分布式生命周期插件 + 回放前缀复用热缓存。',
+      tone: 'neutral',
+    },
+  ],
   tradeoffs: [
     {
-      question: '1. 做上下文压缩时，如何保证关键信息不丢失？两家各自是怎么做的？',
+      question: '1. 为什么上下文压缩稍不注意就会“省了窗口、反而让调用费用翻倍”？两家怎么护住 KV Cache？',
       summary:
-        '核心原则是把防丢拆成“压前保原文、压中守结构、压后保连续”三段：不能只靠一句“请总结对话”赌模型记忆，必须靠落盘回查、刚性结构或原文保护托底。',
+        '服务端前缀缓存（KV Cache）按「tools → system → messages」逐字节前缀匹配：只要靠前位置改了 1 个字节或请求头中途翻变，后面几万 Token 的缓存会立刻作废并按原价重算。',
       claudeCode: [
         {
-          title: '压前保原文：超大结果落盘 + 读时投影',
-          detail:
-            '超 50,000 字符的工具输出先存磁盘，对话中只留 2KB 预览与文件路径，模型随时可用 Read 回查；Context Collapse 走读时投影视图，底层原始消息数组不被改写，支持安全回退。',
+          title: '请求排布：前静态后动态 + 显式双 cache_control 断点',
+          bullets: [
+            { label: '断点 ① 锁底座', text: '打在 system 静态段末尾，把 tools[] + 通用核心指令（50K~100K）锁进缓存，新会话或 /clear 也能直接复用' },
+            { label: '断点 ② 追历史', text: 'Claude 显式缓存不会自动存历史，必须每轮把 ② 挪到最新非思考消息末尾复用前序对话（后台查询打在倒数第二条防污染主链）' },
+            { label: '易变内容后移', text: 'CLAUDE.md 与当前日期放 messages[0]，记忆、技能和延迟工具用 <system-reminder> 追在末尾，不碰顶部 system' },
+          ],
+          example: '例：第 1 轮在 msg1 末尾打 ②；第 20 轮把 ② 挪到 msg20 末尾 → 前 19 轮直接命中第 19 轮 ② 的 1 折缓存，只按原价算 msg20。',
         },
         {
-          title: '压中锁槽位：9 段摘要模板 + 10 段会话笔记',
-          detail:
-            '5b 全量摘要先写 <analysis> 草稿再按 9 个固定槽位填 <summary>：第 6 槽原字保留所有用户请求与安全禁令，第 7~9 槽锁住待办、当前工作，并要求下一步附带最近原话引用防任务漂移；5a Session Memory Compact 锁死 10 个固定槽位标题与斜体指令，尾部保留 10K~40K 原文并校验不劈开工具配对与 thinking 块。',
-        },
-        {
-          title: '压后主动回注工作现场',
-          detail:
-            '摘要完成后立即按预算回注最近读过的前 5 个文件（单文件 ≤5K Token）、已激活技能（≤25K）、活跃 Plan 状态，并重新通告延迟工具与 MCP 指令，防止模型忘记手头代码。',
+          title: '四道运行防线：代码护栏 + 只开不关锁定 + 持续重发 + 哈希归因',
+          bullets: [
+            { label: 'DANGEROUS_ 护栏', text: '常规提示词段每会话只算一次；必须每轮重算的段强制调用 DANGEROUS_ 前缀接口并注明理由，在代码评审阶段标红' },
+            { label: '只开不关锁定', text: '1h TTL 与 4 个 Beta 请求头（AFK/fast-mode/cache-editing/thinking-clear）一经启用就锁死至 /clear 或 /compact，防灰度开关关闭打碎 50K~70K 缓存' },
+            { label: '热删持续重发', text: '热缓存下发 cache_edits 让服务端就地删旧工具，并用 pinCacheEdits 钉在原消息位置每轮持续携带；另靠发前/回包哈希比对自动归因断裂根因' },
+          ],
+          example: '例：第 12 轮发「删工具 #1~#5」指令并钉在消息[12]，第 13~15 轮必须原位继续带着发，否则前缀字节对不上整段缓存立刻断裂。',
         },
       ],
       deepseekHarness: [
         {
-          title: '入口与卸载保留可回查路径',
-          detail:
-            'spill-policy 入库前二分留头 50% + 尾 50%，全文落盘附 read/grep 路径；image-offload 卸载老图时换成带附件 ID 与只读路径的占位文本（支持 read_image 回查）；tool-result-pruner 留 4,096 头 + 1,024 尾，不删磁盘原文件。',
+          title: '日常运行：自动前缀缓存 + 第 0 条 system 锁死 + 末尾补丁',
+          bullets: [
+            { label: '绝不回改第 0 条', text: '服务端自动按前缀命中缓存（无需手动打断点）；开场写死第 0 条 system，中途插件增删只在对话末尾追加原生 role: "system" 补丁' },
+            { label: '四重保障生效', text: '靠近因效应 + 原生 system 权限 + 显式替代/作废声明；遇只认顶部单一 system 的协议由适配器自动合并，等 /compact 再顺手重整第 0 条' },
+            { label: '踢出动态环境', text: '模板严禁写 {{cwd}}（写了直接组装报错），工作目录、时间与 AGENTS.md 全部走独立持久消息插件，不污染第 0 条前缀' },
+          ],
+          example: '例：第 10 轮装了新插件，绝不回改第 0 条，只在末尾追加原生 system 补丁保住前 9 轮缓存；直到触发 /compact 时再顺手合并回全新的第 0 条。',
         },
         {
-          title: '第 0 条系统规则永不压缩 + 留最近 16% 原文不劈开工具对',
-          detail:
-            'compaction-basic 永远跳过第 0 条系统提示词；从对话最末尾往前倒推，把最新约 (窗口 − 输出预留) × 16% 的消息一字不改保留原文防止刚压完就失忆；若切口正好落在一次 tool_call 和 tool/result 之间，toolPairingBalancedBefore/After 会把切口往回挪，确保整组工具调用不被劈成两半导致 API 报 400。',
-        },
-        {
-          title: '多次压缩合并有效前提 + 底层日志一字不改',
-          detail:
-            '第 2、3 次压缩遇到旧 <compacted-summary> 时，指令明文要求挑出其中依然成立的事实合并进新摘要、淘汰过期结论；且底层 Append-only Session Log 永不改旧行，仅通过 Surface replace 切换模型视图，原始历史永久可回溯。',
+          title: '摘要时刻：原样回放会话前缀，让摘要请求自己吃满热缓存',
+          bullets: [
+            { label: '反直觉回放', text: '不另起「你是摘要助手」新请求，而是把第 0 条 system + tools + 待压缩历史一字不差原样回放，仅在末尾加一句摘要指令' },
+            { label: '只为增量付费', text: '前面几万字与刚才对话逐字节一致，直接命中热 KV Cache，只按原价计算末尾几十个字指令和新生成的摘要' },
+          ],
+          example: '例：常规另起摘要系统提示词会让 10 万字缓存全失按原价重算；原样回放前缀则直接吃满热缓存，省下整段历史重算费。',
         },
       ],
     },
     {
-      question: '2. 为什么说上下文压缩很容易“省了窗口、却把账单打爆”？两家分别是怎么护住 KV Cache 的？',
+      question: '2. 为什么要做多层渐进压缩，而不是快满时直接调一次大模型做摘要？超大输出怎么治？',
       summary:
-        '服务端 KV Cache 按 tools → system → messages 逐字节前缀匹配：只要前缀中任意 1 个字节改动、删减或请求头翻转，该位置之后的整段缓存就会失效并触发全量 Prefill 重算。',
+        '直接调模型全量摘要有三大成本：额外摘要费用、等待延迟、以及重写历史清零前缀缓存；两家都坚持「入库前先拦大输出 → 零模型费本地裁剪优先 → 实在不够才调模型摘要」。',
       claudeCode: [
         {
-          title: '静态/动态切分 + Section 级缓存警示',
-          detail:
-            '用 SYSTEM_PROMPT_DYNAMIC_BOUNDARY 切开静态全局前缀与动态尾部，把 CLAUDE.md 和当前日期放到 messages[0] 避免污染 system；每轮重算的段必须走显式带警示前缀的 DANGEROUS_uncachedSystemPromptSection。',
+          title: '前 4 级本地 / 低成本拦截（尽量不走到 L5 全量摘要）',
+          bullets: [
+            { label: 'L1 超 50K 存盘', text: '单条大输出写入磁盘，上下文只留路径与 2KB 预览，并持久化替换记录确保跨轮占位字节完全一致' },
+            { label: 'L2 ~ L3 免费清理', text: 'Snip 按模型选 ID 或 /force-snip 标记剥离（释放量扣除后续阈值）；Microcompact 按冷热走本地替换或 cache_edits，API 原生清理强设一次至少清 140K 回本' },
+            { label: 'L4 区间暂存折叠', text: '后台 ctx-agent 预先把早期连续消息压成 <collapsed> 放进暂存队列，平时 90% 一点点提交保细节、93% 主动抑制 L5，底层原文不改' },
+          ],
+          example: '例：L4 提前把第 4~11 条排查日志压成 1 条 <collapsed> 暂存；平时到 90% 按需提交几段就够用，真遇 PTL 超长才一次性全量提交。',
         },
         {
-          title: '会话级锁存 + 热缓存 API 定向删除',
-          detail:
-            '首轮锁存 1h TTL 资格与 4 个影响缓存键的 Beta Header 直至 /clear 或 /compact；活跃热缓存下 Microcompact 不改本地消息，改发 cache_edits 由服务端就地删旧工具结果。',
-        },
-        {
-          title: '两阶段哈希断裂归因闭环',
-          detail:
-            'promptCacheBreakDetection 发前记各段哈希、回包查 cache_read 骤降（>5% 且 >2,000 Token），自动归因为 TTL 过期、客户端字段变动还是服务端驱逐。',
+          title: '第 5 级优先复用笔记 + 请求超长（PTL）两步兜底',
+          bullets: [
+            { label: '5a 免调摘要模型', text: '真到全量压缩线时，先复用后台持续维护的本会话 summary.md，没有现成笔记才派子代理生成摘要' },
+            { label: 'PTL 两步自愈', text: '单轮突发大输出触发 Prompt-Too-Long（PTL）时先内部扣留报错，第一顺位一次性全量提交暂存折叠，仍不够再走 Reactive Compact' },
+          ],
         },
       ],
       deepseekHarness: [
         {
-          title: 'Node 0 系统提示词锁死 + 尾部追加补丁',
-          detail:
-            '第 0 条 system/message 首轮写入后永不修改；会话中途插件增删只在历史末尾追加带 replacement / retirement 声明的增量系统消息，前面的几万 Token 前缀一字节不动。',
+          title: '源头止血：工具进日志前先存盘 + 防死循环空转',
+          bullets: [
+            { label: '入库前留头尾各半', text: 'spill-policy 挂在工具返回进日志之前，扣净提示语预算后二分留头尾各 50%，全文存盘给 read/grep 路径，对旧前缀零缓存损伤' },
+            { label: '特例与防空转', text: 'read 豁免防递归存盘、PTC 拿完整原值；叠加协作式超时（TOOL_TIMEOUT）与 3/5/8 次重复调用提醒（穿透 todo_write）防原地空烧' },
+          ],
+          example: '例：单条上限 10,000 Token、Bash 吐出 50,000 Token → 先扣 100 提示语 → 留前 4,950（启动环境）+ 后 4,950（最终报错）。',
         },
         {
-          title: '动态环境踢出系统提示词',
-          detail:
-            '严禁在系统提示词模板中插值 {{cwd}}，工作目录、时间与工作区指令全部走 ctx.systemPrompt.context() 或 packages/context/ 独立持久消息通道。',
-        },
-        {
-          title: '摘要请求本身原样回放前缀复用热缓存',
-          detail:
-            'compaction-basic 不另起“你是摘要助手”的独立系统提示词，而是把原会话的 system、tools 和历史前缀原样回放、只在末尾追加一句摘要指令，让摘要调用直接命中热 KV Cache。',
+          title: '临近上限：先免费裁剪与卸图，达标直接省掉摘要',
+          bullets: [
+            { label: '零费用第一刀', text: '达 min(W×80%, W−O−65,536) 时，tool-result-pruner 按 Unicode 码点把当前活跃视图里超 8,192 字旧结果剪为 4,096 + 1,024' },
+            { label: '达标即免摘要', text: '剪完重测若已回落容量线以下直接省掉大模型摘要；图片超限由 image-offload 按序卸最老 K 张图且不扣重试预算' },
+          ],
         },
       ],
     },
     {
-      question: '3. 面对单条几十万字符的工具输出（如大型测试日志），两家如何避免瞬间撑爆上下文？',
+      question: '3. 做全量摘要压缩时，如何保证关键信息不丢失，又不把工具调用对劈散报 400？',
       summary:
-        '两家都禁止原始超大工具输出直接撑满对话历史，核心区别在于拦截时机、保留策略以及如何同时护住前缀缓存。',
+        '不能只靠一句「请总结对话」赌模型自由发挥，必须按「压前保原文 → 压中锁槽位/边界 → 压后恢复工作现场」三段式兜底。',
       claudeCode: [
         {
-          title: '50K 字符落盘 + 2KB 头部预览',
-          detail:
-            '第 1 级 applyToolResultBudget 以 DEFAULT_MAX_RESULT_SIZE_CHARS（50,000 字符）为默认线，超限时落盘至 {sessionId}/tool-results/，消息内仅留 <persisted-output> 路径与 2.0 KB 预览。',
+          title: '压中：两阶段草稿 + 9 槽固定模板（按「需求 · 排查 · 交接」3 组记）',
+          bullets: [
+            { label: '先分析再填空', text: '5b 子代理严禁调工具，先输出 <analysis> 逐条分析草稿再填 9 个固定槽位 <summary>，随后剥离草稿只留正式摘要（兼顾深度与体积）' },
+            { label: '9 槽分 3 组记', text: '① 需求与禁令（槽 1 原始请求 + 槽 6 全部用户原话与安全禁令）；② 技术与排查（槽 2 技术概念 + 槽 3 读写文件与代码段 + 槽 4 报错与修复 + 槽 5 排查进展）；③ 交接现场（槽 7 待办 + 槽 8 当前正在做 + 槽 9 下一步附原话引用防跑偏）' },
+            { label: '5a 笔记防劈散', text: '若走 5a 复用 10 槽本会话 summary.md（含标题/当前状态/文件函数/工作流/报错纠正等），尾部留 10K~40K 原文并自动挪切口，不劈散 tool_use/tool_result 与 thinking 块' },
+          ],
+          example: '例：用户曾强调「只改前端、不要动数据库迁移」，槽 6 会原字锁住这条禁令，槽 9 会附带最近原话引用，防止压完后模型擅自改库或跑偏。',
         },
         {
-          title: 'ContentReplacementState 保证跨轮字节一致',
-          detail:
-            '持久化记录每个已替换的 tool_use_id 决策，无论后续轮次还是 --resume 恢复会话，始终输出完全一致的占位文本，不会反复改写旧消息打碎 Prompt Cache。',
+          title: '压后：按严格 Token 预算立刻把当前工作现场补回来',
+          bullets: [
+            { label: '回注代码与技能', text: '摘要完成立刻从缓存回注最近读过的 5 个文件（单文件 ≤5K、总 ≤50K）、已激活技能（≤25K）以及活跃 Plan 状态，防模型忘记刚改过的文件' },
+            { label: '重发清单与隔离', text: '重新通告被压缩吃掉的延迟工具与 MCP 指令，并按主线程/子代理边界隔离清理，防子代理压缩误清主线程缓存' },
+          ],
         },
       ],
       deepseekHarness: [
         {
-          title: 'tools/post-execute 入库前落盘，零缓存损伤',
-          detail:
-            'spill-policy 在结果写入 Session Log 之前就先拦截落盘至 spillStore，完全不碰既有历史前缀；若含图片则按模型视觉定价计入同一预算并写入可读附件路径。',
+          title: '压中选区三道红线：保第 0 条、留近 16% 原文、绝不劈开工具对',
+          bullets: [
+            { label: '第 0 条永不压', text: 'selectCompactableRange() 永远跳过第 0 条系统提示词，全局角色与核心规则绝不被浓缩走样' },
+            { label: '尾部留 16% 原文', text: '从最新消息倒推一字不改保留约 (W − O) × 16% 原文（如 200K 窗口留近 30K），形成近因缓冲区防刚压完就失忆' },
+            { label: '配对边界校验', text: '允许切进 30 步超长单轮内部，但切口两端必须过 toolPairingBalanced 校验——若正好落在 tool_call 与 tool/result 之间，自动退回边界保证成对' },
+          ],
+          example: '例：切口算在第 18 步的 tool_call 和 tool/result 中间 → 校验触发，自动退回第 17 步结束处，绝不留下孤儿调用导致下轮 API 报 400。',
         },
         {
-          title: '扣净提示开销 + 二分留头 50% / 尾 50%',
-          detail:
-            '先从 maxInlineTokens 扣除省略符与最坏情况路径提示占用的 Token，再通过 fitText 二分截取头 50% + 尾 50%（避开 UTF-16 代理对），同时保住日志开头启动环境与末尾报错汇总；read 豁免溢写，PTC 路径保留完整原始值。',
-        },
-      ],
-    },
-    {
-      question: '4. 为什么要做多层渐进压缩，而不是等上下文快满了直接调一次大模型摘要？',
-      summary:
-        '直接调用大模型做全量摘要有三大高昂代价：额外摘要费用、高延迟、以及重建前缀导致既有缓存清零；两家都坚持“零模型费确定性裁剪优先”，只是编排方式一集中、一分布。',
-      claudeCode: [
-        {
-          title: '集中式 5 级递进总闸（代价由低到高）',
-          detail:
-            '在 query() 顶部一口气按顺序过关：Tool Result 预算裁剪（零费）→ History Snip（零费）→ Microcompact（冷替换/热 cache_edits，零摘要费）→ Context Collapse（读时投影，在 ~93% 抑制 Autocompact 防竞态）→ Autocompact（优先复用 summary.md 免调模型，连续失败 3 次熔断）。',
-        },
-        {
-          title: '413 Reactive Compact 事后兜底',
-          detail:
-            '若因估算误差或单轮突发大输出直接撞上 413 prompt_too_long，流式阶段先扣留错误，依次尝试 collapse 排水与 Reactive Compact 应急压缩后重试。',
-        },
-      ],
-      deepseekHarness: [
-        {
-          title: '分布式生命周期防线，按需逐层介入',
-          detail:
-            '入库前先由 spill-policy 拦住单条大输出、repeat-tool-reminder / timeout-policy 防止空转膨胀；平时水位不紧张时绝不提前动历史，护住 KV Cache。',
-        },
-        {
-          title: '触达水位先零费用裁剪，仍超标才调摘要',
-          detail:
-            '达到 floor(min(W×0.8, W-O-65536)) 或 CONTEXT_WINDOW_EXCEEDED 时，先跑零模型费的 tool-result-pruner（>8,192 码点剪为 4,096+1,024）或 image-offload（卸载老图），重测若已回落安全区即直接免调 compaction-basic。',
-        },
-      ],
-    },
-    {
-      question: '5. 从 1M 窗口大模型中途切换到 64K 小模型时，历史已经超窗连摘要都发不出去怎么办？',
-      summary:
-        '多模型切窗与极端超长历史都会引发“待压缩内容本身超过模型窗口上限”的死锁，两家基于自身产品定位给出了截然不同的工程解法。',
-      claudeCode: [
-        {
-          title: '摘要超限头部截断重试（最多 3 次）',
-          detail:
-            '当待摘要历史本身触发 Prompt-Too-Long 时，truncateHeadForPTLRetry() 按 API 轮次分组、从头部丢弃最旧轮次缩小摘要请求体积，最多重试 3 次。',
-        },
-        {
-          title: '连续失败 3 次熔断 + 单会话同模型建议',
-          detail:
-            '不同模型缓存空间不共享，Claude Code 默认聚焦单会话同模型运行；若连续 3 次自动压缩均失败则触发熔断跳过，避免死循环烧费。',
-        },
-      ],
-      deepseekHarness: [
-        {
-          title: 'compactionAnsweredRoute 委托旧大模型代写',
-          detail:
-            'Session 投影持续记录“上一次成功应答的模型路由”。切到 64K 小模型前，compaction-basic 在 agent/pre-step 按新模型容量测压，超标时先交由原本容纳得下历史的 1M 旧模型完成摘要，再无缝切换给小模型。',
-        },
-        {
-          title: '切窗失败回滚保护，队列输入不丢失',
-          detail:
-            '该压窗检查发生在写入 step/start 之前：若旧模型也无法压到目标窗口以下，直接抛出 MODEL_SWITCH_COMPACTION_FAILED 并保留原模型路由，用户输入安全退回队列不丢失。',
-        },
-      ],
-    },
-    {
-      question: '6. 不调用额外 API 怎么算准上下文水位？系统提示词补丁追加在末尾又怎么确保生效？',
-      summary:
-        '频繁调分词/计费接口会拖慢每一轮响应；两家都用“服务端精确 usage 为锚 + 本地增量估算”实现零延迟测压，并在动态规则生效上各有设计。',
-      claudeCode: [
-        {
-          title: 'tokenCountWithEstimation 尾部锚点估算',
-          detail:
-            '倒序找到最近一条含服务端精确 usage 的 assistant 消息（跳过同 message.id 分裂块）作为锚点，只对之后新增的少量尾部消息做启发式估算（普通文本 ÷4、密集 JSON ÷2），误差 <5% 且零网络开销。',
-        },
-        {
-          title: '静态边界 + <system-reminder> XML 通道',
-          detail:
-            '动态增量信息（记忆预取、技能列表、工具发现）统一包装为 <system-reminder> 附件追在消息流中，经 smooshSystemReminderSiblings 合并防多余轮次边界，同时默认输出限 8K、截断才升 64K 节省服务端槽位。',
-        },
-      ],
-      deepseekHarness: [
-        {
-          title: 'ctx.tokenMeter 日志投影统一计价',
-          detail:
-            '通过回放持久会话日志投影输出确定性 totalTokens、surfaceTokens 与逐节点计价，叠加视觉图片定价，且仅在请求 envelope 完全一致（headerEquals）时复用服务端 usage，让压缩、UI 与遥测共享同一口径。',
-        },
-        {
-          title: '尾部 system 补丁 4 重保障与协议自动降级',
-          detail:
-            '靠 U 型注意力近因效应 + 原生 role: "system" 指令层级 + 显式 replacement/retirement 声明生效；支持历史中途 system 的适配器标 systemPromptUpdate: "in-history" 留尾保缓存，只认顶部单一 system 的协议则由适配器合并回顶部确保必生效。',
+          title: '多轮续写合并事实 + 底层只追加日志原文永不删',
+          bullets: [
+            { label: '合并保留旧事实', text: '第 2、3 次压缩遇旧 <compacted-summary> 时，指令要求把仍成立的事实合并进新摘要、淘汰过期结论，并拒收图片块' },
+            { label: '底层原文零丢失', text: '只追加日志旧行一字不改，仅追加替换标记更新模型活跃视图；模型省 Token，前端界面与历史审计始终保留 100% 原始记录' },
+          ],
         },
       ],
     },
   ],
   comparison: [
     {
-      dimension: '水位计量与上下文注入',
-      claudeCode: 'tokenCountWithEstimation 锚定 usage 估算尾部；CLAUDE.md 置 messages[0] + <system-reminder> + 8K→64K 槽位节流',
-      deepseekHarness: 'ctx.tokenMeter 日志投影统一计价（headerEquals 复用 usage）；packages/context/ 独立插件组持久入日志',
+      dimension: '用量计量与上下文注入',
+      claudeCode: '锚定最近一次服务端 usage + 估算新增尾部（误差 <5%）；CLAUDE.md 置 messages[0] + <system-reminder> 附件',
+      deepseekHarness: '独立计量服务回放日志统一算清总用量与逐条用量（全系统同口径）；工作区指令与时间走独立持久消息插件',
     },
     {
-      dimension: '系统提示词与前缀缓存保护',
-      claudeCode: 'SYSTEM_PROMPT_DYNAMIC_BOUNDARY 切分静态/动态段 + 1h TTL 与 Beta Header 会话锁存 + 哈希断裂归因',
-      deepseekHarness: 'Node 0 system/message 首轮锁死，会话中途改写/卸载以末尾增量系统消息追加，/compact 时折叠',
+      dimension: '系统提示词与前缀缓存',
+      claudeCode: '静态/动态切分 + 显式双 cache_control ①/② + DANGEROUS_ 护栏 + 只开不关锁定 + 哈希归因',
+      deepseekHarness: '服务端自动前缀缓存：第 0 条系统提示词写死不动，插件变更追在末尾，等 /compact 顺手重整',
     },
     {
-      dimension: '超大工具输出治理',
-      claudeCode: 'applyToolResultBudget（>50K 落盘 + 2KB 预览 + ContentReplacementState 决定性一致）',
-      deepseekHarness: 'spill-policy 在 tools/post-execute 入库前落盘，fitText 二分留头 50% + 尾 50%（read 豁免）',
+      dimension: '超大工具输出存盘',
+      claudeCode: '超 50,000 字符存磁盘留 2KB 预览，持久化替换记录确保跨轮次占位字节完全一致',
+      deepseekHarness: '工具返回入库前拦截存盘，扣净提示开销后二分留头 50% + 尾 50%（read 豁免，PTC 拿原值）',
     },
     {
       dimension: '零模型费减压层',
-      claudeCode: 'History Snip + Microcompact（冷时间替换 / 热 cache_edits / 服务端 clear_at_least 140K）',
-      deepseekHarness: 'tool-result-pruner（>8,192 码点剪为 4,096 头 + 1,024 尾）+ image-offload（零预算重试）',
+      claudeCode: 'Snip 剪裁 + Microcompact（冷替换 / 热 cache_edits 持续重发 / API 至少清 140K）+ Context Collapse 局部折叠',
+      deepseekHarness: 'tool-result-pruner（>8,192 码点剪为 4,096 + 1,024）+ image-offload（按序卸最老图，零配额重试）',
     },
     {
-      dimension: '全量摘要与缓存复用',
-      claudeCode: 'Autocompact（13K 缓冲，优先 Session Memory Compact 复用 summary.md，3 次失败熔断）',
-      deepseekHarness: 'compaction-basic（留 16% 原文、compaction/start 持久锁、原样回放前缀复用热 KV Cache）',
+      dimension: '全量摘要与现场恢复',
+      claudeCode: '留 13K 缓冲，优先复用 summary.md，否则 9 段模板摘要（3 次失败熔断）；压后回注前 5 文件与技能',
+      deepseekHarness: '留近期 16% 原文且校验工具配对，原样回放前缀吃热缓存；1M 切 64K 由旧大模型代写摘要',
     },
     {
-      dimension: '压缩后恢复与跨模型切换',
-      claudeCode: '回注前 5 个文件（≤5K/个）与技能（≤25K）+ runPostCompactCleanup + 结转 Task Budget',
-      deepseekHarness: 'Surface replace 保留前端完整原文；compactionAnsweredRoute 委托旧大模型代写跨窗摘要',
-    },
-    {
-      dimension: '防空转与成本守卫',
-      claudeCode: 'QueryEngine 外层 maxBudgetUsd / maxTurns 硬顶 + 413 Reactive Compact 扣留自愈',
-      deepseekHarness: 'timeout-policy（协作式 AbortSignal → TOOL_TIMEOUT）+ repeat-tool-reminder（3/5/8 软提醒）',
+      dimension: '防空转与费用兜底',
+      claudeCode: '外层 maxBudgetUsd / maxTurns 硬顶 + 跨压缩结转任务预算 + 默认 8K 输出槽位截断升 64K + PTL 应急压缩',
+      deepseekHarness: '声明式协作超时（TOOL_TIMEOUT）+ 连续 3/5/8 次重复调用提醒（穿透 todo_write，豁免等待轮询）',
     },
   ],
 };
