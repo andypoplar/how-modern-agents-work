@@ -1511,9 +1511,20 @@ export function PositionRopeSvg({ offset }: { offset: 0 | 100 | 3500 }) {
     { label: '狗', rel: 2, color: 'var(--color-success)' },
   ];
   const isExtrapolateDanger = offset >= 3500;
-  const cx = 470;
-  const cy = 248;
-  const radius = 92;
+  const cx = 475;
+  const cy = 228;
+  const radius = 70;
+  const stepDeg = 30;
+  const rad0 = ((offset * stepDeg) * Math.PI) / 180;
+  const rad1 = (((offset + 1) * stepDeg) * Math.PI) / 180;
+  const radMid = (((offset + 0.5) * stepDeg) * Math.PI) / 180;
+  const wedgeR = 46;
+  const wx0 = cx + Math.cos(-rad0) * wedgeR;
+  const wy0 = cy + Math.sin(-rad0) * wedgeR;
+  const wx1 = cx + Math.cos(-rad1) * wedgeR;
+  const wy1 = cy + Math.sin(-rad1) * wedgeR;
+  const wmx = cx + Math.cos(-radMid) * 32;
+  const wmy = cy + Math.sin(-radMid) * 32;
 
   return (
     <svg
@@ -1531,23 +1542,27 @@ export function PositionRopeSvg({ offset }: { offset: 0 | 100 | 3500 }) {
         rx="16"
         fill={isExtrapolateDanger ? 'var(--color-danger-soft)' : 'var(--color-bg-nested)'}
       />
-      <text x="34" y="46" fill="var(--color-text-primary)" fontSize="13.5" fontWeight="700" fontFamily={FONT}>
-        原始绝对位置编码（加到词向量）
+      <text x="32" y="42" fill="var(--color-text-primary)" fontSize="13" fontWeight="700" fontFamily={FONT}>
+        原始绝对位置编码（固定座位表）
       </text>
-      <text x="34" y="68" fill="var(--color-text-secondary)" fontSize="11" fontFamily={FONT}>
-        模型记住的是「第几号槽位常出现什么词」
+      <rect x="32" y="52" width="262" height="24" rx="8" fill="var(--color-bg-surface)" />
+      <text x="42" y="68" fill="var(--color-text-secondary)" fontSize="9.8" fontWeight="600" fontFamily={FONT}>
+        介入时机：Step 4（进第 1 层前一次性加到词向量）
+      </text>
+      <text x="32" y="94" fill="var(--color-text-muted)" fontSize="10.2" fontFamily={FONT}>
+        每个座位号绑死一条固定位置向量 PE(pos)
       </text>
 
       {tokens.map((t, idx) => {
         const pos = offset + t.rel;
-        const y = 100 + idx * 72;
+        const y = 108 + idx * 72;
         return (
           <g key={t.label}>
-            <rect x="34" y={y} width="258" height="56" rx="12" fill="var(--color-bg-surface)" />
-            <rect x="44" y={y + 12} width="44" height="32" rx="8" fill={t.color} />
+            <rect x="32" y={y} width="262" height="60" rx="12" fill="var(--color-bg-surface)" />
+            <rect x="42" y={y + 14} width="38" height="32" rx="8" fill={t.color} />
             <text
-              x="66"
-              y={y + 33}
+              x="61"
+              y={y + 35}
               textAnchor="middle"
               fill={t.color === 'var(--color-success)' ? 'var(--color-bg-canvas)' : '#ffffff'}
               fontSize="13"
@@ -1556,51 +1571,58 @@ export function PositionRopeSvg({ offset }: { offset: 0 | 100 | 3500 }) {
             >
               {t.label}
             </text>
-            <text x="102" y={y + 24} fill="var(--color-text-primary)" fontSize="11.5" fontWeight="700" fontFamily={MONO}>
-              绝对座位 = {pos}
+            <text x="90" y={y + 26} fill="var(--color-text-primary)" fontSize="10.6" fontWeight="700" fontFamily={MONO}>
+              Emb("{t.label}") + 固定PE({pos})
             </text>
             <text
-              x="102"
-              y={y + 42}
+              x="90"
+              y={y + 45}
               fill={isExtrapolateDanger ? 'var(--color-danger)' : 'var(--color-text-muted)'}
-              fontSize="10.5"
+              fontSize="9.8"
               fontFamily={FONT}
             >
               {offset === 0
-                ? '训练常见位置，经验完全匹配'
+                ? '训练常见座位号，向量组合完全熟悉'
                 : offset === 100
-                  ? '需重新识别 pos 100+ 组合向量'
-                  : '超出 2048 训练窗，位置经验失配！'}
+                  ? '词义相同，但加了另一套固定数字'
+                  : '超出 2048 训练座位上限，失配/越界！'}
             </text>
           </g>
         );
       })}
 
-      <rect x="34" y="330" width="258" height="96" rx="12" fill="var(--color-bg-surface)" />
+      <rect x="32" y="330" width="262" height="98" rx="12" fill="var(--color-bg-surface)" />
       <text
-        x="48"
-        y="356"
+        x="44"
+        y="354"
         fill={isExtrapolateDanger ? 'var(--color-danger)' : 'var(--color-text-primary)'}
-        fontSize="12"
+        fontSize="11.2"
         fontWeight="700"
         fontFamily={FONT}
       >
-        {isExtrapolateDanger ? '外推崩溃（pos 3500 > 训练上限 2048）' : '位置经验与绝对编号强绑定'}
+        {isExtrapolateDanger ? '外推崩溃（pos 3500 > 训练上限 2048）' : '“固定”指每个座位号绑定死一条向量'}
       </text>
-      <text x="48" y="378" fill="var(--color-text-secondary)" fontSize="11" fontFamily={FONT}>
-        同一句「猫追狗」挪到文章后半段，加进去
+      <text x="44" y="375" fill="var(--color-text-secondary)" fontSize="10.2" fontFamily={FONT}>
+        无论是 sin/cos 固定表还是可学习座位表，
       </text>
-      <text x="48" y="396" fill="var(--color-text-secondary)" fontSize="11" fontFamily={FONT}>
-        的位置向量完全不同，长文外推极易掉点。
+      <text x="44" y="393" fill="var(--color-text-secondary)" fontSize="10.2" fontFamily={FONT}>
+        同一句「猫追狗」挪到后文，加进去的位置
+      </text>
+      <text x="44" y="411" fill="var(--color-text-secondary)" fontSize="10.2" fontFamily={FONT}>
+        数字彻底变样，超出训练长度就无法泛化。
       </text>
 
       {/* Right: RoPE Rotary Position Embedding */}
       <rect x="326" y="16" width="298" height="428" rx="16" fill="var(--color-accent-soft)" />
-      <text x="344" y="46" fill="var(--color-accent)" fontSize="13.5" fontWeight="700" fontFamily={FONT}>
-        RoPE 旋转位置编码（只旋转 Q 和 K）
+      <text x="342" y="42" fill="var(--color-accent)" fontSize="13" fontWeight="700" fontFamily={FONT}>
+        RoPE 旋转位置编码（相对角度差）
       </text>
-      <text x="344" y="68" fill="var(--color-text-secondary)" fontSize="11" fontFamily={FONT}>
-        点积只取决于角度差 Δ = m − n（相对距离）
+      <rect x="342" y="52" width="266" height="24" rx="8" fill="var(--color-bg-nested)" />
+      <text x="352" y="68" fill="var(--color-accent)" fontSize="9.6" fontWeight="700" fontFamily={FONT}>
+        介入时机：取消 Step 4 → 插在 Step 5→6 之间（每层）
+      </text>
+      <text x="342" y="94" fill="var(--color-text-secondary)" fontSize="9.8" fontFamily={FONT}>
+        Q/K 每 2 维配成 1 根指针，每往后 1 位旋转 30°（V 不转）
       </text>
 
       {/* Unit Circle Dial */}
@@ -1608,32 +1630,54 @@ export function PositionRopeSvg({ offset }: { offset: 0 | 100 | 3500 }) {
       <line x1={cx - radius} y1={cy} x2={cx + radius} y2={cy} stroke="var(--color-border-strong)" strokeWidth="1" strokeDasharray="3 3" />
       <line x1={cx} y1={cy - radius} x2={cx} y2={cy + radius} stroke="var(--color-border-strong)" strokeWidth="1" strokeDasharray="3 3" />
 
-      {/* 3 rotated vectors for 猫, 追, 狗 using exact m * 1.0 rad */}
+      {/* Highlighted Constant 30-degree Wedge Between 猫 and 追 */}
+      <path
+        d={`M ${cx} ${cy} L ${wx0} ${wy0} A ${wedgeR} ${wedgeR} 0 0 0 ${wx1} ${wy1} Z`}
+        fill="var(--color-accent)"
+        opacity="0.22"
+      />
+      <text
+        x={wmx}
+        y={wmy + 3}
+        textAnchor="middle"
+        fill="var(--color-accent)"
+        fontSize="9.2"
+        fontWeight="700"
+        fontFamily={MONO}
+      >
+        30°
+      </text>
+
+      {/* 3 rotated vectors for 猫, 追, 狗 using exact m * 30° */}
       {tokens.map((t) => {
-        const theta = (offset + t.rel) * 1.0;
-        const x2 = cx + Math.cos(-theta) * (radius - 14);
-        const y2 = cy + Math.sin(-theta) * (radius - 14);
-        const lx = cx + Math.cos(-theta) * (radius + 20);
-        const ly = cy + Math.sin(-theta) * (radius + 20);
+        const deg = (offset + t.rel) * stepDeg;
+        const rad = (deg * Math.PI) / 180;
+        const x2 = cx + Math.cos(-rad) * (radius - 10);
+        const y2 = cy + Math.sin(-rad) * (radius - 10);
+        const lx = cx + Math.cos(-rad) * (radius + 22);
+        const ly = cy + Math.sin(-rad) * (radius + 22);
         return (
           <g key={t.label}>
             <line x1={cx} y1={cy} x2={x2} y2={y2} stroke={t.color} strokeWidth="3" strokeLinecap="round" />
-            <circle cx={x2} cy={y2} r="4.5" fill={t.color} />
-            <text x={lx} y={ly + 4} textAnchor="middle" fill={t.color} fontSize="11" fontWeight="700" fontFamily={FONT}>
+            <circle cx={x2} cy={y2} r="4" fill={t.color} />
+            <text x={lx} y={ly + 4} textAnchor="middle" fill={t.color} fontSize="10.2" fontWeight="700" fontFamily={FONT}>
               {t.label}({offset + t.rel})
             </text>
           </g>
         );
       })}
-      <circle cx={cx} cy={cy} r="4" fill="var(--color-text-primary)" />
+      <circle cx={cx} cy={cy} r="3.5" fill="var(--color-text-primary)" />
 
       {/* Constant dot product readout */}
-      <rect x="342" y="362" width="266" height="64" rx="12" fill="var(--color-bg-nested)" />
-      <text x="354" y="385" fill="var(--color-success)" fontSize="10.8" fontWeight="700" fontFamily={MONO}>
-        追({offset + 1})·猫({offset}) = cos(1) = 0.54
+      <rect x="342" y="346" width="266" height="82" rx="12" fill="var(--color-bg-nested)" />
+      <text x="354" y="366" fill="var(--color-text-primary)" fontSize="10" fontWeight="700" fontFamily={FONT}>
+        Step 6 算点积：Q(追)·K(猫) = |Q||K|·cos(夹角)
       </text>
-      <text x="354" y="407" fill="var(--color-text-secondary)" fontSize="10.8" fontFamily={FONT}>
-        偏移 {offset} 完全抵消！V 不旋转保纯净语义。
+      <text x="354" y="388" fill="var(--color-success)" fontSize="10.4" fontWeight="700" fontFamily={MONO}>
+        夹角 = {(offset + 1) * stepDeg}° − {offset * stepDeg}° = 30°（恒定）
+      </text>
+      <text x="354" y="409" fill="var(--color-text-secondary)" fontSize="9.8" fontFamily={FONT}>
+        整句平移 +{offset} 位同步旋转，相减抵消；V 不旋保语义
       </text>
     </svg>
   );
@@ -1644,6 +1688,8 @@ export function PositionRopeSvg({ offset }: { offset: 0 | 100 | 3500 }) {
    ========================================================================== */
 export function ArchitectureSplitSvg({ arch }: { arch: ArchRouteId }) {
   const words = ['The', 'cat', 'is', 'tired'];
+  const srcWords = ['猫', '追', '狗'];
+  const tgtWords = ['The', 'cat', 'chases'];
   const titleMap: Record<ArchRouteId, { title: string; models: string; color: string; soft: string; verdict: string }> = {
     encoder: {
       title: 'Encoder-only（双向全通注意力）',
@@ -1653,18 +1699,18 @@ export function ArchitectureSplitSvg({ arch }: { arch: ArchRouteId }) {
       verdict: '每个词都能看左右全文，理解极强，但无法逐词自回归生成；今天主导 RAG 向量检索。',
     },
     'enc-dec': {
-      title: 'Encoder-Decoder（双向读 + Cross-Attention 写）',
+      title: 'Encoder-Decoder（左双向读原文 + 中间桥 + 右单向写译文）',
       models: '代表：原始 Transformer (2017) · T5 · BART',
       color: 'var(--color-warning)',
       soft: 'var(--color-warning-soft)',
-      verdict: '专为翻译/摘要设计，但参数拆成两半且含 Cross-Attention，超大规模扩展效率不如统一结构。',
+      verdict: '专为翻译/摘要设计，但参数拆成左右两套且多一层 Cross-Attention，扩展到千亿级不如统一结构划算。',
     },
     decoder: {
-      title: 'Decoder-only（因果掩码 · 只看左侧历史）',
+      title: 'Decoder-only（单向因果掩码 · 只看左侧历史）',
       models: '代表：GPT · Claude · Gemini · LLaMA · DeepSeek · Qwen',
       color: 'var(--color-accent)',
       soft: 'var(--color-accent-soft)',
-      verdict: '全部参数集中在单一架构里，天然适配 Next-Token 生成与 KV Cache，成为现代大模型唯一赢家。',
+      verdict: '全部参数集中在单一结构里，天然适配逐词生成与 KV Cache，成为现代大模型唯一赢家。',
     },
   };
   const info = titleMap[arch];
@@ -1676,142 +1722,343 @@ export function ArchitectureSplitSvg({ arch }: { arch: ArchRouteId }) {
       role="img"
       aria-label={`Transformer 三大架构变体对比：${info.title}`}
     >
+      <defs>
+        <marker id="l01-arch-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--color-accent)" />
+        </marker>
+        <marker id="l01-arch-sig" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--color-signal)" />
+        </marker>
+        <marker id="l01-arch-warn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--color-warning)" />
+        </marker>
+      </defs>
+
       <rect x="16" y="16" width="608" height="428" rx="16" fill="var(--color-bg-nested)" />
 
       {/* Header */}
-      <rect x="34" y="34" width="572" height="62" rx="12" fill={info.soft} />
-      <text x="50" y="59" fill={info.color} fontSize="14" fontWeight="700" fontFamily={FONT}>
+      <rect x="32" y="28" width="576" height="54" rx="12" fill={info.soft} />
+      <text x="48" y="51" fill={info.color} fontSize="13.2" fontWeight="700" fontFamily={FONT}>
         {info.title}
       </text>
-      <text x="50" y="81" fill="var(--color-text-secondary)" fontSize="11.5" fontFamily={MONO}>
+      <text x="48" y="71" fill="var(--color-text-secondary)" fontSize="10.8" fontFamily={MONO}>
         {info.models}
       </text>
 
-      {/* Left: 4x4 Visibility Mask Matrix */}
-      <text x="178" y="126" textAnchor="middle" fill="var(--color-text-primary)" fontSize="12" fontWeight="700" fontFamily={FONT}>
-        注意力可见性掩码矩阵（4×4）
-      </text>
-      {words.map((w, ci) => (
-        <text key={w} x={106 + ci * 56} y="150" textAnchor="middle" fill="var(--color-text-muted)" fontSize="11" fontFamily={MONO}>
-          {w}
-        </text>
-      ))}
-      {words.map((rowW, ri) => (
-        <g key={rowW}>
-          <text x="68" y={185 + ri * 46} textAnchor="end" fill="var(--color-text-secondary)" fontSize="11" fontFamily={MONO}>
-            {rowW}
+      {/* ENCODER-ONLY & DECODER-ONLY LAYOUT */}
+      {arch !== 'enc-dec' && (
+        <g>
+          {/* Left Card: 4x4 Visibility Matrix with Explicit Row/Col Axis Labels */}
+          <rect x="32" y="92" width="282" height="276" rx="14" fill="var(--color-bg-surface)" />
+          <text x="173" y="112" textAnchor="middle" fill="var(--color-text-primary)" fontSize="11.2" fontWeight="700" fontFamily={FONT}>
+            即 Step 6 的 Q·Kᵀ 分数矩阵（Softmax 前盖掩码）
           </text>
-          {words.map((_, ci) => {
-            const masked = arch === 'decoder' && ci > ri;
-            const halfMasked = arch === 'enc-dec' && ci > ri;
-            const cellFill = masked
-              ? 'var(--color-bg-surface)'
-              : halfMasked
-                ? 'var(--color-warning-soft)'
-                : info.color;
+          <text x="173" y="129" textAnchor="middle" fill="var(--color-text-muted)" fontSize="9.2" fontFamily={FONT}>
+            行 = 当前词 (Q) · 列 = 能看到的词 (K) →
+          </text>
+          {words.map((w, ci) => (
+            <text key={w} x={112 + ci * 48} y="147" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="10.2" fontWeight="600" fontFamily={MONO}>
+              {w}
+            </text>
+          ))}
+          {words.map((rowW, ri) => {
+            const isDemoRow = ri === 1; // highlight "cat" row as concrete example
             return (
-              <g key={ci}>
-                <rect
-                  x={80 + ci * 56}
-                  y={160 + ri * 46}
-                  width="50"
-                  height="38"
-                  rx="8"
-                  fill={cellFill}
-                  opacity={masked ? 1 : halfMasked ? 0.65 : 0.9}
-                />
+              <g key={rowW}>
                 <text
-                  x={105 + ci * 56}
-                  y={184 + ri * 46}
-                  textAnchor="middle"
-                  fill={masked ? 'var(--color-text-muted)' : halfMasked ? 'var(--color-warning)' : '#ffffff'}
-                  fontSize="11"
-                  fontWeight="700"
+                  x="84"
+                  y={176 + ri * 40}
+                  textAnchor="end"
+                  fill={isDemoRow ? info.color : 'var(--color-text-secondary)'}
+                  fontSize="10.2"
+                  fontWeight={isDemoRow ? '700' : '600'}
                   fontFamily={MONO}
                 >
-                  {masked ? '-∞' : halfMasked ? 'Enc' : '✓'}
+                  {rowW}
                 </text>
+                {words.map((_, ci) => {
+                  const masked = arch === 'decoder' && ci > ri;
+                  return (
+                    <g key={ci}>
+                      <rect
+                        x={90 + ci * 48}
+                        y={155 + ri * 40}
+                        width="43"
+                        height="33"
+                        rx="7"
+                        fill={masked ? 'var(--color-bg-nested)' : info.color}
+                        opacity={masked ? 1 : isDemoRow ? 1 : 0.72}
+                      />
+                      <text
+                        x={111.5 + ci * 48}
+                        y={176 + ri * 40}
+                        textAnchor="middle"
+                        fill={masked ? 'var(--color-text-muted)' : '#ffffff'}
+                        fontSize="10.5"
+                        fontWeight="700"
+                        fontFamily={MONO}
+                      >
+                        {masked ? '-∞' : '✓'}
+                      </text>
+                    </g>
+                  );
+                })}
               </g>
             );
           })}
-        </g>
-      ))}
 
-      {/* Right: Layer Block Structure */}
-      <rect x="330" y="114" width="276" height="232" rx="14" fill="var(--color-bg-surface)" />
-      <text x="468" y="140" textAnchor="middle" fill="var(--color-text-primary)" fontSize="12" fontWeight="700" fontFamily={FONT}>
-        单层 Block 内部结构
-      </text>
+          {/* Concrete Row Readout */}
+          <rect x="44" y="321" width="258" height="36" rx="9" fill={info.soft} />
+          <text x="54" y="337" fill={info.color} fontSize="9.6" fontWeight="700" fontFamily={FONT}>
+            {arch === 'encoder'
+              ? '例：看 "cat" 这一行 → 4 格全 ✓（前后都能看）'
+              : '例：看 "cat" 这一行 → 只见 The/cat，右侧 -∞ 屏蔽'}
+          </text>
+          <text x="54" y="351" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
+            {arch === 'encoder'
+              ? '理解词义最强，但训练时已知下文，无法逐词生成'
+              : 'Softmax(-∞) = 0，严格屏蔽右侧后续未来词'}
+          </text>
 
-      {arch === 'encoder' && (
-        <g>
-          <rect x="358" y="164" width="220" height="52" rx="10" fill="var(--color-signal-soft)" />
-          <text x="468" y="187" textAnchor="middle" fill="var(--color-signal)" fontSize="12" fontWeight="700" fontFamily={FONT}>
-            双向 Self-Attention
+          {/* Right Card: Visual Information Flow + Single Block */}
+          <rect x="326" y="92" width="282" height="276" rx="14" fill="var(--color-bg-surface)" />
+          <text x="467" y="113" textAnchor="middle" fill="var(--color-text-primary)" fontSize="11.5" fontWeight="700" fontFamily={FONT}>
+            词间信息流向与单层结构
           </text>
-          <text x="468" y="205" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="10.5" fontFamily={FONT}>
-            看全部词（左 + 右）
+
+          {/* Token Flow Strip */}
+          <rect x="340" y="124" width="254" height="62" rx="10" fill="var(--color-bg-nested)" />
+          {arch === 'encoder' ? (
+            <g>
+              {words.map((w, i) => (
+                <g key={w}>
+                  <rect x={352 + i * 60} y="135" width="46" height="24" rx="7" fill="var(--color-signal-soft)" />
+                  <text x={375 + i * 60} y="151" textAnchor="middle" fill="var(--color-signal)" fontSize="10" fontWeight="700" fontFamily={MONO}>
+                    {w}
+                  </text>
+                  {i < 3 && (
+                    <line
+                      x1={399 + i * 60}
+                      y1="147"
+                      x2={411 + i * 60}
+                      y2="147"
+                      stroke="var(--color-signal)"
+                      strokeWidth="1.6"
+                      markerStart="url(#l01-arch-sig)"
+                      markerEnd="url(#l01-arch-sig)"
+                    />
+                  )}
+                </g>
+              ))}
+              <text x="467" y="177" textAnchor="middle" fill="var(--color-signal)" fontSize="9.5" fontWeight="700" fontFamily={FONT}>
+                双向全通（↔）：任意两词左右互看
+              </text>
+            </g>
+          ) : (
+            <g>
+              {['The', 'cat', 'is', '?'].map((w, i) => (
+                <g key={w}>
+                  <rect
+                    x={352 + i * 60}
+                    y="135"
+                    width="46"
+                    height="24"
+                    rx="7"
+                    fill={i === 3 ? 'var(--color-accent)' : 'var(--color-accent-soft)'}
+                  />
+                  <text
+                    x={375 + i * 60}
+                    y="151"
+                    textAnchor="middle"
+                    fill={i === 3 ? '#ffffff' : 'var(--color-accent)'}
+                    fontSize="10"
+                    fontWeight="700"
+                    fontFamily={MONO}
+                  >
+                    {w}
+                  </text>
+                  {i < 3 && (
+                    <line
+                      x1={399 + i * 60}
+                      y1="147"
+                      x2={410 + i * 60}
+                      y2="147"
+                      stroke="var(--color-accent)"
+                      strokeWidth="1.6"
+                      markerEnd="url(#l01-arch-arr)"
+                    />
+                  )}
+                </g>
+              ))}
+              <text x="467" y="177" textAnchor="middle" fill="var(--color-accent)" fontSize="9.5" fontWeight="700" fontFamily={FONT}>
+                单向因果（→）：只看左侧前文，逐词往右预测
+              </text>
+            </g>
+          )}
+
+          {/* Flow Arrow Down */}
+          <line x1="467" y1="188" x2="467" y2="201" stroke={info.color} strokeWidth="1.8" markerEnd={arch === 'encoder' ? 'url(#l01-arch-sig)' : 'url(#l01-arch-arr)'} />
+
+          {/* Block Layer 1: Attention */}
+          <rect x="352" y="205" width="230" height="44" rx="10" fill={info.soft} />
+          <text x="467" y="224" textAnchor="middle" fill={info.color} fontSize="11.2" fontWeight="700" fontFamily={FONT}>
+            {arch === 'encoder' ? '双向 Self-Attention' : 'Masked Self-Attention（因果掩码）'}
           </text>
-          <rect x="358" y="232" width="220" height="44" rx="10" fill="var(--color-bg-nested)" />
-          <text x="468" y="259" textAnchor="middle" fill="var(--color-text-primary)" fontSize="12" fontWeight="600" fontFamily={FONT}>
-            FFN（前馈网络）
+          <text x="467" y="241" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.6" fontFamily={FONT}>
+            {arch === 'encoder' ? '全矩阵可见，提取双向深层语义' : '右上角设 -∞，仅汇总左侧历史词'}
           </text>
-          <rect x="358" y="292" width="220" height="36" rx="10" fill="var(--color-bg-nested)" />
-          <text x="468" y="314" textAnchor="middle" fill="var(--color-signal)" fontSize="11" fontWeight="600" fontFamily={MONO}>
-            → Pooling → 句向量（RAG）
+
+          <line x1="467" y1="251" x2="467" y2="263" stroke={info.color} strokeWidth="1.8" markerEnd={arch === 'encoder' ? 'url(#l01-arch-sig)' : 'url(#l01-arch-arr)'} />
+
+          {/* Block Layer 2: FFN */}
+          <rect x="352" y="267" width="230" height="36" rx="10" fill="var(--color-bg-nested)" />
+          <text x="467" y="289" textAnchor="middle" fill="var(--color-text-primary)" fontSize="11" fontWeight="700" fontFamily={FONT}>
+            FFN 前馈网（× N 层堆叠）
+          </text>
+
+          <line x1="467" y1="305" x2="467" y2="316" stroke={info.color} strokeWidth="1.8" markerEnd={arch === 'encoder' ? 'url(#l01-arch-sig)' : 'url(#l01-arch-arr)'} />
+
+          {/* Exit Box */}
+          <rect x="352" y="320" width="230" height="38" rx="10" fill={arch === 'encoder' ? 'var(--color-signal-soft)' : 'var(--color-success-soft)'} />
+          <text x="467" y="336" textAnchor="middle" fill={arch === 'encoder' ? 'var(--color-signal)' : 'var(--color-success)'} fontSize="10.2" fontWeight="700" fontFamily={FONT}>
+            {arch === 'encoder' ? '出口：Pooling → 整句向量' : '出口：取末位词 → 采样下一词'}
+          </text>
+          <text x="467" y="351" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+            {arch === 'encoder' ? '用于 RAG 语义检索、分类、实体抽取' : '无 Cross-Attention，极简统一最易堆大'}
           </text>
         </g>
       )}
 
+      {/* ENCODER-DECODER REAL TWO-TOWER SPLIT */}
       {arch === 'enc-dec' && (
         <g>
-          <rect x="358" y="154" width="220" height="44" rx="10" fill="var(--color-bg-nested)" />
-          <text x="468" y="180" textAnchor="middle" fill="var(--color-text-primary)" fontSize="11.5" fontWeight="700" fontFamily={FONT}>
-            Encoder 侧：双向读懂原文
+          {/* Left Tower: Encoder (Bidirectional on Source Chinese Sentence) */}
+          <rect x="32" y="92" width="236" height="276" rx="14" fill="var(--color-bg-surface)" />
+          <rect x="44" y="104" width="212" height="28" rx="8" fill="var(--color-signal-soft)" />
+          <text x="150" y="122" textAnchor="middle" fill="var(--color-signal)" fontSize="11" fontWeight="700" fontFamily={FONT}>
+            ① 左半边 Encoder（双向读原文）
           </text>
-          <rect x="358" y="208" width="220" height="52" rx="10" fill="var(--color-warning-soft)" />
-          <text x="468" y="231" textAnchor="middle" fill="var(--color-warning)" fontSize="11.5" fontWeight="700" fontFamily={FONT}>
-            Cross-Attention 桥接
+          <text x="150" y="149" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.8" fontFamily={FONT}>
+            输入中文原文「猫 追 狗」→ 全通 ✓
           </text>
-          <text x="468" y="249" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="10" fontFamily={MONO}>
-            Q=Decoder · K/V=Encoder
-          </text>
-          <rect x="358" y="270" width="220" height="56" rx="10" fill="var(--color-bg-nested)" />
-          <text x="468" y="294" textAnchor="middle" fill="var(--color-text-primary)" fontSize="11.5" fontWeight="700" fontFamily={FONT}>
-            Decoder 侧：Masked + FFN
-          </text>
-          <text x="468" y="313" textAnchor="middle" fill="var(--color-text-muted)" fontSize="10" fontFamily={FONT}>
-            两套参数，扩展不如统一结构划算
-          </text>
-        </g>
-      )}
 
-      {arch === 'decoder' && (
-        <g>
-          <rect x="358" y="160" width="220" height="56" rx="10" fill="var(--color-accent-soft)" />
-          <text x="468" y="185" textAnchor="middle" fill="var(--color-accent)" fontSize="12" fontWeight="700" fontFamily={FONT}>
-            Masked Self-Attention
+          {/* 3x3 Full Bidirectional Matrix */}
+          {srcWords.map((w, ci) => (
+            <text key={w} x={108 + ci * 46} y="169" textAnchor="middle" fill="var(--color-text-muted)" fontSize="10.5" fontWeight="600" fontFamily={FONT}>
+              {w}
+            </text>
+          ))}
+          {srcWords.map((rw, ri) => (
+            <g key={rw}>
+              <text x="76" y={197 + ri * 38} textAnchor="end" fill="var(--color-text-secondary)" fontSize="10.5" fontWeight="600" fontFamily={FONT}>
+                {rw}
+              </text>
+              {srcWords.map((_, ci) => (
+                <g key={ci}>
+                  <rect x={88 + ci * 46} y={178 + ri * 38} width="40" height="31" rx="7" fill="var(--color-signal)" opacity="0.88" />
+                  <text x={108 + ci * 46} y={198 + ri * 38} textAnchor="middle" fill="#ffffff" fontSize="10.5" fontWeight="700" fontFamily={MONO}>
+                    ✓
+                  </text>
+                </g>
+              ))}
+            </g>
+          ))}
+
+          <rect x="44" y="302" width="212" height="54" rx="9" fill="var(--color-bg-nested)" />
+          <text x="150" y="322" textAnchor="middle" fill="var(--color-text-primary)" fontSize="10" fontWeight="700" fontFamily={FONT}>
+            双向自注意力 + FFN
           </text>
-          <text x="468" y="204" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="10.5" fontFamily={FONT}>
-            右上角设 -∞，只看已生成的左侧词
+          <text x="150" y="340" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.4" fontFamily={FONT}>
+            完整读懂原文后，产出原文的 K 和 V
           </text>
-          <rect x="358" y="230" width="220" height="44" rx="10" fill="var(--color-bg-nested)" />
-          <text x="468" y="257" textAnchor="middle" fill="var(--color-text-primary)" fontSize="12" fontWeight="600" fontFamily={FONT}>
-            FFN（前馈网络）
+
+          {/* Center Bridge: Cross-Attention */}
+          <line x1="270" y1="226" x2="282" y2="226" stroke="var(--color-warning)" strokeWidth="2" markerEnd="url(#l01-arch-warn)" />
+          <rect x="286" y="164" width="68" height="126" rx="12" fill="var(--color-warning-soft)" />
+          <text x="320" y="191" textAnchor="middle" fill="var(--color-warning)" fontSize="10.5" fontWeight="700" fontFamily={FONT}>
+            ② 桥接
           </text>
-          <rect x="358" y="288" width="220" height="40" rx="10" fill="var(--color-success-soft)" />
-          <text x="468" y="312" textAnchor="middle" fill="var(--color-success)" fontSize="11" fontWeight="700" fontFamily={FONT}>
-            无 Cross-Attention · 极简统一最易堆大
+          <text x="320" y="211" textAnchor="middle" fill="var(--color-warning)" fontSize="9.8" fontWeight="700" fontFamily={MONO}>
+            Cross-
+          </text>
+          <text x="320" y="226" textAnchor="middle" fill="var(--color-warning)" fontSize="9.8" fontWeight="700" fontFamily={MONO}>
+            Attn
+          </text>
+          <text x="320" y="250" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.8" fontFamily={MONO}>
+            Q=译文
+          </text>
+          <text x="320" y="266" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.8" fontFamily={MONO}>
+            KV=原文
+          </text>
+          <line x1="356" y1="226" x2="368" y2="226" stroke="var(--color-warning)" strokeWidth="2" markerEnd="url(#l01-arch-warn)" />
+
+          {/* Right Tower: Decoder (Causal Masked on Target English Translation) */}
+          <rect x="372" y="92" width="236" height="276" rx="14" fill="var(--color-bg-surface)" />
+          <rect x="384" y="104" width="212" height="28" rx="8" fill="var(--color-accent-soft)" />
+          <text x="490" y="122" textAnchor="middle" fill="var(--color-accent)" fontSize="11" fontWeight="700" fontFamily={FONT}>
+            ③ 右半边 Decoder（单向写译文）
+          </text>
+          <text x="490" y="149" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.8" fontFamily={FONT}>
+            逐词生成「The cat chases」→ 右上角 -∞
+          </text>
+
+          {/* 3x3 Causal Masked Matrix */}
+          {tgtWords.map((w, ci) => (
+            <text key={w} x={456 + ci * 46} y="169" textAnchor="middle" fill="var(--color-text-muted)" fontSize="9.5" fontWeight="600" fontFamily={MONO}>
+              {w}
+            </text>
+          ))}
+          {tgtWords.map((rw, ri) => (
+            <g key={rw}>
+              <text x="428" y={197 + ri * 38} textAnchor="end" fill="var(--color-text-secondary)" fontSize="9.5" fontWeight="600" fontFamily={MONO}>
+                {rw}
+              </text>
+              {tgtWords.map((_, ci) => {
+                const masked = ci > ri;
+                return (
+                  <g key={ci}>
+                    <rect
+                      x={436 + ci * 46}
+                      y={178 + ri * 38}
+                      width="40"
+                      height="31"
+                      rx="7"
+                      fill={masked ? 'var(--color-bg-nested)' : 'var(--color-accent)'}
+                      opacity={masked ? 1 : 0.9}
+                    />
+                    <text
+                      x={456 + ci * 46}
+                      y={198 + ri * 38}
+                      textAnchor="middle"
+                      fill={masked ? 'var(--color-text-muted)' : '#ffffff'}
+                      fontSize="10.2"
+                      fontWeight="700"
+                      fontFamily={MONO}
+                    >
+                      {masked ? '-∞' : '✓'}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          ))}
+
+          <rect x="384" y="302" width="212" height="54" rx="9" fill="var(--color-bg-nested)" />
+          <text x="490" y="322" textAnchor="middle" fill="var(--color-text-primary)" fontSize="10" fontWeight="700" fontFamily={FONT}>
+            Masked 自注意力 + Cross-Attn + FFN
+          </text>
+          <text x="490" y="340" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.4" fontFamily={FONT}>
+            边按掩码逐词写译文，边回头查原文
           </text>
         </g>
       )}
 
       {/* Verdict Footer */}
-      <rect x="34" y="366" width="572" height="58" rx="12" fill="var(--color-bg-surface)" />
-      <text x="52" y="391" fill="var(--color-text-primary)" fontSize="12" fontWeight="700" fontFamily={FONT}>
+      <rect x="32" y="378" width="576" height="54" rx="12" fill="var(--color-bg-surface)" />
+      <text x="48" y="400" fill="var(--color-text-primary)" fontSize="11.5" fontWeight="700" fontFamily={FONT}>
         历史结论
       </text>
-      <text x="52" y="411" fill="var(--color-text-secondary)" fontSize="11.5" fontFamily={FONT}>
+      <text x="48" y="420" fill="var(--color-text-secondary)" fontSize="10.8" fontFamily={FONT}>
         {info.verdict}
       </text>
     </svg>
