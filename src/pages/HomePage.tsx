@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUpRight, Layers, Moon, Sun } from 'lucide-react';
 import { AGENT_PILLARS, LLM_PILLARS, SYSTEM_LABELS } from '@/data/pillars';
 import { useTheme } from '@/context/ThemeContext';
+import { prefetchTheaterBySlug } from '@/theaters/registry';
 import type { PillarMeta } from '@/types/theater';
 
 function PillarCard({ pillar, accentTone }: { pillar: PillarMeta; accentTone?: 'llm' | 'agent' }) {
@@ -10,6 +11,8 @@ function PillarCard({ pillar, accentTone }: { pillar: PillarMeta; accentTone?: '
   return (
     <Link
       to={`/pillar/${pillar.slug}`}
+      onMouseEnter={() => prefetchTheaterBySlug(pillar.slug)}
+      onFocus={() => prefetchTheaterBySlug(pillar.slug)}
       className="surface-card-link group flex flex-col justify-between p-6 hover:-translate-y-0.5"
     >
       <div>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Moon, Sun } from 'lucide-react';
 import { PILLARS, STEP_TONE_META, SYSTEM_LABELS } from '@/data/pillars';
 import { useTheme } from '@/context/ThemeContext';
+import { prefetchTheaterBySlug } from '@/theaters/registry';
 import type { SystemVariant, TheaterModule } from '@/types/theater';
 import { InterviewSection } from './InterviewSection';
 
@@ -276,6 +277,8 @@ export function TheaterShell({ module }: TheaterShellProps) {
               {prevPillar ? (
                 <Link
                   to={`/pillar/${prevPillar.slug}`}
+                  onMouseEnter={() => prefetchTheaterBySlug(prevPillar.slug)}
+                  onFocus={() => prefetchTheaterBySlug(prevPillar.slug)}
                   className="surface-card-link group flex items-center justify-between gap-3 px-5 py-4"
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -303,6 +306,8 @@ export function TheaterShell({ module }: TheaterShellProps) {
               {nextPillar && (
                 <Link
                   to={`/pillar/${nextPillar.slug}`}
+                  onMouseEnter={() => prefetchTheaterBySlug(nextPillar.slug)}
+                  onFocus={() => prefetchTheaterBySlug(nextPillar.slug)}
                   className="surface-card-link group flex items-center justify-between gap-3 px-5 py-4 sm:justify-end"
                 >
                   <div className="min-w-0 sm:text-right">

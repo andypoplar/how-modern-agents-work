@@ -1,17 +1,5 @@
 import { PILLARS } from '@/data/pillars';
 import { createBlueprintStage } from '@/components/theater/BlueprintPreviewStage';
-import { l01TransformerModule } from '@/theaters/l01-transformer';
-import { l02TrainingScalingModule } from '@/theaters/l02-training-scaling';
-import { l03AlignmentOpenModule } from '@/theaters/l03-alignment-open';
-import { l04ReasoningAgenticModule } from '@/theaters/l04-reasoning-agentic';
-import { p00FoundationModule } from '@/theaters/p00-foundation';
-import { p01ExecutionStateModule } from '@/theaters/p01-execution-state';
-import { p02ContextCostModule } from '@/theaters/p02-context-cost';
-import { p03ToolsOrchestrationModule } from '@/theaters/p03-tools-orchestration';
-import { p04SafetyHitlModule } from '@/theaters/p04-safety-hitl';
-import { p05MemorySkillsModule } from '@/theaters/p05-memory-skills';
-import { p06MultiAgentPlanModule } from '@/theaters/p06-multi-agent-plan';
-import { p07ObservabilityEvalModule } from '@/theaters/p07-observability-eval';
 import type { PillarMeta, TheaterAct, TheaterModule } from '@/types/theater';
 
 function buildDefaultActs(meta: PillarMeta): TheaterAct[] {
@@ -117,27 +105,79 @@ function buildBlueprintModule(meta: PillarMeta): TheaterModule {
   };
 }
 
+type TheaterLoader = () => Promise<TheaterModule>;
+
 /**
- * Registry of bespoke interactive modules keyed by pillar slug.
- * As each pillar is built inside `src/theaters/pXX-slug/`, register it here.
+ * Lazy registry of bespoke interactive modules keyed by pillar slug.
+ * Each module is split into its own chunk and loaded on demand.
  */
-const CUSTOM_THEATERS: Partial<Record<string, TheaterModule>> = {
-  'llm-transformer': l01TransformerModule,
-  'llm-training-scaling': l02TrainingScalingModule,
-  'llm-alignment-open': l03AlignmentOpenModule,
-  'llm-reasoning-agentic': l04ReasoningAgenticModule,
-  foundation: p00FoundationModule,
-  'execution-state': p01ExecutionStateModule,
-  'context-cost': p02ContextCostModule,
-  'tools-orchestration': p03ToolsOrchestrationModule,
-  'safety-hitl': p04SafetyHitlModule,
-  'memory-skills': p05MemorySkillsModule,
-  'multi-agent-plan': p06MultiAgentPlanModule,
-  'observability-eval': p07ObservabilityEvalModule,
+const CUSTOM_THEATER_LOADERS: Partial<Record<string, TheaterLoader>> = {
+  'llm-transformer': () =>
+    import('@/theaters/l01-transformer').then((m) => m.l01TransformerModule),
+  'llm-training-scaling': () =>
+    import('@/theaters/l02-training-scaling').then((m) => m.l02TrainingScalingModule),
+  'llm-alignment-open': () =>
+    import('@/theaters/l03-alignment-open').then((m) => m.l03AlignmentOpenModule),
+  'llm-reasoning-agentic': () =>
+    import('@/theaters/l04-reasoning-agentic').then((m) => m.l04ReasoningAgenticModule),
+  foundation: () => import('@/theaters/p00-foundation').then((m) => m.p00FoundationModule),
+  'execution-state': () =>
+    import('@/theaters/p01-execution-state').then((m) => m.p01ExecutionStateModule),
+  'context-cost': () => import('@/theaters/p02-context-cost').then((m) => m.p02ContextCostModule),
+  'tools-orchestration': () =>
+    import('@/theaters/p03-tools-orchestration').then((m) => m.p03ToolsOrchestrationModule),
+  'safety-hitl': () => import('@/theaters/p04-safety-hitl').then((m) => m.p04SafetyHitlModule),
+  'memory-skills': () =>
+    import('@/theaters/p05-memory-skills').then((m) => m.p05MemorySkillsModule),
+  'multi-agent-plan': () =>
+    import('@/theaters/p06-multi-agent-plan').then((m) => m.p06MultiAgentPlanModule),
+  'observability-eval': () =>
+    import('@/theaters/p07-observability-eval').then((m) => m.p07ObservabilityEvalModule),
 };
 
-export function getTheaterBySlug(slug: string): TheaterModule | undefined {
+const loadedTheaters = new Map<string, TheaterModule>();
+const pendingTheaters = new Map<string, Promise<TheaterModule | undefined>>();
+
+export function hasPillarSlug(slug: string): boolean {
+  return PILLARS.some((p) => p.slug === slug);
+}
+
+export function getCachedTheaterBySlug(slug: string): TheaterModule | undefined {
+  return loadedTheaters.get(slug);
+}
+
+export function loadTheaterBySlug(slug: string): Promise<TheaterModule | undefined> {
+  const cached = loadedTheaters.get(slug);
+  if (cached) return Promise.resolve(cached);
+
+  const pending = pendingTheaters.get(slug);
+  if (pending) return pending;
+
   const meta = PILLARS.find((p) => p.slug === slug);
-  if (!meta) return undefined;
-  return CUSTOM_THEATERS[slug] ?? buildBlueprintModule(meta);
+  if (!meta) return Promise.resolve(undefined);
+
+  const loader = CUSTOM_THEATER_LOADERS[slug];
+  if (!loader) {
+    const fallback = buildBlueprintModule(meta);
+    loadedTheaters.set(slug, fallback);
+    return Promise.resolve(fallback);
+  }
+
+  const promise = loader()
+    .then((mod) => {
+      loadedTheaters.set(slug, mod);
+      return mod;
+    })
+    .finally(() => {
+      pendingTheaters.delete(slug);
+    });
+
+  pendingTheaters.set(slug, promise);
+  return promise;
+}
+
+export function prefetchTheaterBySlug(slug: string): void {
+  if (!loadedTheaters.has(slug) && !pendingTheaters.has(slug)) {
+    void loadTheaterBySlug(slug).catch(() => {});
+  }
 }
