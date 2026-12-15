@@ -60,7 +60,7 @@ const ASPECTS: ComparisonAspect[] = [
     dshName: '双根注册表 Native ↔ PTC 沙箱',
     dshBrief: 'setRoot() 一键切单入口 run_code + 沙箱 TS SDK + Scoped REPL 留变量',
     dshTakeaway:
-      '通过 setRoot() 一键切到 PTC 根注册表，工具零改动变成独立 OS 沙箱里的 TS SDK：模型 1 轮写代码循环过滤几十个文件，百万字中间数据用完即丢，仅 inspect() 提纯结果进上下文；每次子调用经 IPC 回宿主过完整安检，同一沙箱还撑起 workflow-ptc。',
+      '通过 setRoot() 一键切到 PTC 根注册表，工具零改动变成独立 OS 沙箱里的 TS SDK：模型 1 轮写代码循环过滤几十个文件，百万字中间数据在沙箱内用完即释放，仅 inspect() 提纯结果进上下文；每次子调用经 IPC 回宿主过完整安检，同一沙箱还撑起 workflow-ptc。',
     whenToChoose:
       '步骤少、强探索的单机交互任务，流式提前并发延迟最低；涉及扫几十个文件、批量拉取外部 MCP 数据再汇总筛选时，PTC 能把多轮往返和巨量中间噪声一次压干。',
   },
@@ -68,17 +68,17 @@ const ASPECTS: ComparisonAspect[] = [
     id: 'pipeline-guards',
     code: '03',
     label: '执行流水线、审批与参数约束',
-    question: '单次工具调用经过哪些安检关卡？前置钩子到底该不该允许暗改参数？',
+    question: '单次工具调用经过哪些安检关卡？前置钩子到底该不该允许修改参数？',
     ccAspectId: 'execution-pipeline',
     ccName: '8 步单次调用流水线（允许改参）',
     ccBrief: 'Hook 与 Bash 分类器并行 + 8 来源 deny 优先 + 三级输出上限 + UI 自渲染',
     ccTakeaway:
-      '两阶段校验后，后台投机启动 Bash 分类器并与 PreToolUse Hook 并行，允许 Hook 或权限返回 updatedInput 改写参数；8 类来源按 deny > ask > allow 裁决；大结果按 50K/100K/200K 三级控体积，最后分走 PostToolUse / Failure 并由工具自带 UI.tsx 自渲染。',
+      '两阶段校验后，后台投机启动 Bash 分类器并与 PreToolUse Hook 并行，允许 Hook 或权限返回 updatedInput 改写参数；8 类来源按 deny > ask > allow 裁决；大结果按 50K 存盘 / 100K 单条 / 200K 聚合三级控体积，最后分走 PostToolUse / Failure 并由工具自带 UI.tsx 自渲染。',
     dshAspectId: 'batch-pipeline',
     dshName: '上限 10 并发池 + 三阶段 5 关（冻结参数）',
-    dshBrief: '参数 deepFreeze 禁偷改 + guard() 一票否决 + 仅 dispatch 并发重叠',
+    dshBrief: '参数 deepFreeze 禁修改 + guard() 一票否决 + 仅 dispatch 并发重叠',
     dshTakeaway:
-      '先等整步落盘再进上限 10 滑动并发池与独占屏障；调用硬拆为 prepare → dispatch → complete，参数进门就 deepFreeze 冻死禁止 pre-execute 偷改以保审计回放 100% 一致；审批之后另设不可翻盘的 ctx.tools.guard() 安全底线，后置质检还可对成功结果一票翻盘。',
+      '先等整步写入日志再进上限 10 滑动并发池与独占屏障；调用硬拆为 prepare → dispatch → complete，参数进门即 deepFreeze 只读冻结，禁止 pre-execute 修改参数以保审计回放 100% 一致；审批之后另设不可绕过的 ctx.tools.guard() 安全底线，后置质检还可对成功结果一票否决。',
     whenToChoose:
       '需要用户脚本灵活修正路径或注入默认参数时，可允许前置 Hook 改写输入；强调审计回放绝对一致且防止全自动免审模式越权时，必须冻结参数并加一票否决硬守卫。',
   },
@@ -93,12 +93,12 @@ const ASPECTS: ComparisonAspect[] = [
     ccTakeaway:
       '支持 7 种传输（8 种服务端配置）、7 层作用域与 OAuth 2.0 自动续期，单次 MCP 输出超 25K Token 截断压图；工具直连本机 API 换取极致终端体验，靠 sandbox-exec / bwrap、Git Worktree 或整会话迁往远程云端（CCR）实现隔离。',
     dshAspectId: 'seam-mcp',
-    dshName: '三角 Seam 零改动切 SSH + 加固 MCP',
-    dshBrief: '接口/后端/工具三分 + 本地限定命名 + 宿主侧 on-demand + 凭据脱敏',
+    dshName: '三层接口解耦零改动切 SSH + 加固 MCP',
+    dshBrief: '接口/后端/工具三分（Seam 模式）+ 本地限定命名 + 宿主侧 on-demand + 凭据脱敏',
     dshTakeaway:
-      '底层按三角 Seam 三分，配置把 local Provider 换成 ssh 即可让全部文件与终端工具零改动切到远端主机，还能挂旁路插件加“先读再改”；MCP 强制本地限定命名防远程改名、宿主侧 on-demand 按需加载（不绑模型厂商）、退避重连与凭据 [redacted] 自动脱敏。',
+      '底层按接口/后端/工具三层解耦（Seam 模式），配置把 local Provider 换成 ssh 即可让全部文件与终端工具零改动切到远端主机，还能挂旁路插件加“先读再改”；MCP 强制本地限定命名防远程改名、宿主侧 on-demand 按需加载（不绑模型厂商）、退避重连与凭据 [redacted] 自动脱敏。',
     whenToChoose:
-      '只做本机终端垂直产品可直连本机 API 降低抽象成本；要覆盖本地、容器沙箱与远端 SSH 的平台底座必须做三角 Seam 解耦，且接入大规模 MCP 时命名隔离与凭据脱敏都是上线刚需。',
+      '只做本机终端垂直产品可直连本机 API 降低抽象成本；要覆盖本地、容器沙箱与远端 SSH 的平台底座必须做三层接口解耦，且接入大规模 MCP 时命名隔离与凭据脱敏都是上线刚需。',
   },
 ];
 

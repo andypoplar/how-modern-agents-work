@@ -133,7 +133,7 @@ export function ClaudeCodeToolsAspectSvg({
 
           <rect x={20} y={466} width={600} height={36} rx={16} fill="var(--color-bg-subtle)" />
           <text x={320} y={488} textAnchor="middle" fontSize="11.5" fontWeight={600} fill="var(--color-text-secondary)">
-            核心取舍：无动态注册表、靠编译裁剪提速，从排序到延迟展开全程迁就 Prompt Cache
+            核心取舍：无动态注册表、靠编译裁剪提速，从排序到延迟展开全程护住前缀缓存
           </text>
         </g>
       )}
@@ -197,7 +197,7 @@ export function ClaudeCodeToolsAspectSvg({
           {/* Bottom 3 Safety & Ordering Cards */}
           <rect x={20} y={272} width={190} height={172} rx={20} fill="var(--color-bg-nested)" />
           <text x={115} y={302} textAnchor="middle" fontSize="12.5" fontWeight={700} fill="var(--color-text-primary)">
-            默认收紧（fail-closed）
+            默认串行（安全兜底）
           </text>
           <text x={115} y={326} textAnchor="middle" fontSize="10" fill="var(--color-text-secondary)">
             TOOL_DEFAULTS 默认
@@ -305,7 +305,7 @@ export function ClaudeCodeToolsAspectSvg({
           <rect x={340} y={212} width={262} height={106} rx={18} fill="var(--color-bg-surface)" />
           <text x={358} y={238} fontSize="12.5" fontWeight={700} fill={brand}>04 tool.call() 执行与大输出防线</text>
           <text x={358} y={260} fontSize="10.5" fill="var(--color-text-primary)">onProgress 实时流 · 超 15s 自动后台化</text>
-          <text x={358} y={279} fontSize="10" fill="var(--color-text-secondary)">50K 落盘 / 100K 绝对 / 200K 聚合上限</text>
+          <text x={358} y={279} fontSize="10" fill="var(--color-text-secondary)">50K 存盘 / 100K 单条 / 200K 聚合上限</text>
           <text x={358} y={298} fontSize="10" fill="var(--color-text-muted)">支持返回 contextModifier · 报错转 is_error</text>
 
           <path d="M 471 318 L 471 344" fill="none" stroke={brand} strokeWidth={1.8} markerEnd={`url(#${arrowId})`} />
@@ -369,7 +369,7 @@ export function ClaudeCodeToolsAspectSvg({
           {/* Bottom Zone: Native Local Execution & Isolation */}
           <rect x={20} y={248} width={600} height={198} rx={24} fill="var(--color-bg-nested)" />
           <text x={38} y={274} fontSize="12.5" fontWeight={700} fill="var(--color-text-primary)">
-            本机深耕定位与三档环境隔离（不抽象 Seam，直连本机换极致体验）
+            本机深耕定位与三档环境隔离（不抽跨机抽象层，直连本机换极致体验）
           </text>
 
           <rect x={36} y={292} width={178} height={134} rx={16} fill="var(--color-bg-surface)" />

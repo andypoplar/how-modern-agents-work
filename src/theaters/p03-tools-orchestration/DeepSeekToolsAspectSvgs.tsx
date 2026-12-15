@@ -232,12 +232,12 @@ export function DeepSeekToolsAspectSvg({
             parallel(4096) / pipeline / agent(schema) 并发派发子代理
           </text>
           <text x={455} y={416} textAnchor="middle" fontSize="9.5" fill="var(--color-text-muted)">
-            总上限 1,000 子代理 · 图片只传句柄不 inspect 不烧费
+            总上限 1,000 子代理 · 图片只传句柄不 inspect 不耗费
           </text>
 
           <rect x={20} y={466} width={600} height={36} rx={16} fill="var(--color-bg-subtle)" />
           <text x={320} y={488} textAnchor="middle" fontSize="11.5" fontWeight={600} fill="var(--color-text-secondary)">
-            Bash 替代不了 PTC：沙箱里的每次调用都可调 MCP、弹人类审批并保留结构化通道
+            Bash 替代不了 PTC：沙箱里的每次调用都可调 MCP、触发人工审批并保留结构化通道
           </text>
         </g>
       )}
@@ -258,30 +258,30 @@ export function DeepSeekToolsAspectSvg({
             strokeWidth={1.1}
           />
           <text x={38} y={43} fontSize="12.5" fontWeight={700} fill={brand}>
-            外层批调度（batch.ts）· 滑动并发池 + 独占屏障 + 严格按原序落盘
+            外层批调度（batch.ts）· 滑动并发池 + 独占屏障 + 严格按原序提交
           </text>
 
           <rect x={36} y={58} width={176} height={108} rx={16} fill="var(--color-bg-nested)" />
           <text x={124} y={84} textAnchor="middle" fontSize="12" fontWeight={700} fill="var(--color-text-primary)">上限 10 滑动池</text>
-          <text x={124} y={106} textAnchor="middle" fontSize="10" fill="var(--color-text-secondary)">fail-closed 仅严格 true 并发</text>
+          <text x={124} y={106} textAnchor="middle" fontSize="10" fill="var(--color-text-secondary)">默认串行，仅严格 true 并发</text>
           <text x={124} y={125} textAnchor="middle" fontSize="10" fill="var(--color-text-muted)">Promise.race 完一个补一个</text>
-          <text x={124} y={145} textAnchor="middle" fontSize="9.5" fill={brand}>先等整步落盘获取永久序号</text>
+          <text x={124} y={145} textAnchor="middle" fontSize="9.5" fill={brand}>先等整步写入日志取序号</text>
 
           <path d="M 212 112 L 229 112" fill="none" stroke={brand} strokeWidth={1.8} markerEnd={`url(#${arrowId})`} />
 
           <rect x={233} y={58} width={176} height={108} rx={16} fill="var(--color-bg-nested)" />
           <text x={321} y={84} textAnchor="middle" fontSize="12" fontWeight={700} fill="var(--color-text-primary)">遇写立独占屏障</text>
-          <text x={321} y={106} textAnchor="middle" fontSize="10" fill="var(--color-text-secondary)">扫到写文件 / 命令立刻刹车</text>
+          <text x={321} y={106} textAnchor="middle" fontSize="10" fill="var(--color-text-secondary)">扫到写文件 / 命令立刻暂停</text>
           <text x={321} y={125} textAnchor="middle" fontSize="10" fill="var(--color-text-muted)">等前组全部提交完再独占跑</text>
-          <text x={321} y={145} textAnchor="middle" fontSize="9.5" fill={brand}>绝不越过写操作偷跑后面读</text>
+          <text x={321} y={145} textAnchor="middle" fontSize="9.5" fill={brand}>绝不跳过写操作提前执行读</text>
 
           <path d="M 409 112 L 426 112" fill="none" stroke={brand} strokeWidth={1.8} markerEnd={`url(#${arrowId})`} />
 
           <rect x={430} y={58} width={174} height={108} rx={16} fill="var(--color-bg-nested)" />
           <text x={517} y={84} textAnchor="middle" fontSize="12" fontWeight={700} fill="var(--color-text-primary)">原序提交与取消补齐</text>
           <text x={517} y={106} textAnchor="middle" fontSize="10" fill="var(--color-text-secondary)">快任务在 slots 里排队等队头</text>
-          <text x={517} y={125} textAnchor="middle" fontSize="10" fill="var(--color-text-muted)">取消时未发车由 skip() 补失败</text>
-          <text x={517} y={145} textAnchor="middle" fontSize="9.5" fill={brand}>死守 tool-call / result 配对</text>
+          <text x={517} y={125} textAnchor="middle" fontSize="10" fill="var(--color-text-muted)">取消时未执行项由 skip() 补全</text>
+          <text x={517} y={145} textAnchor="middle" fontSize="9.5" fill={brand}>保证 tool-call / result 配对</text>
 
           {/* Bottom: 3-Stage 5-Gate Pipeline */}
           <rect x={20} y={204} width={600} height={242} rx={22} fill="var(--color-bg-nested)" />
@@ -293,11 +293,11 @@ export function DeepSeekToolsAspectSvg({
           <rect x={36} y={248} width={176} height={180} rx={16} fill="var(--color-bg-surface)" />
           <text x={124} y={274} textAnchor="middle" fontSize="12" fontWeight={700} fill={brand}>阶段 1 · prepare</text>
           <text x={124} y={293} textAnchor="middle" fontSize="9.5" fill="var(--color-text-muted)">串行准入</text>
-          <text x={124} y={316} textAnchor="middle" fontSize="10" fontWeight={600} fill="var(--color-text-primary)">参数 deepFreeze 冻死</text>
-          <text x={124} y={334} textAnchor="middle" fontSize="9.5" fill="var(--color-text-secondary)">严禁审批链暗改参数</text>
+          <text x={124} y={316} textAnchor="middle" fontSize="10" fontWeight={600} fill="var(--color-text-primary)">参数 deepFreeze 冻结</text>
+          <text x={124} y={334} textAnchor="middle" fontSize="9.5" fill="var(--color-text-secondary)">禁止审批链修改入参</text>
           <text x={124} y={356} textAnchor="middle" fontSize="10" fontWeight={600} fill="var(--color-text-primary)">关 1: pre-execute 审批</text>
           <text x={124} y={376} textAnchor="middle" fontSize="10" fontWeight={700} fill={brand}>关 2: guard() 一票否决</text>
-          <text x={124} y={395} textAnchor="middle" fontSize="9.5" fill="var(--color-text-muted)">免审模式也无法翻盘</text>
+          <text x={124} y={395} textAnchor="middle" fontSize="9.5" fill="var(--color-text-muted)">免审模式也无法放行</text>
           <text x={124} y={415} textAnchor="middle" fontSize="9.5" fill="var(--color-text-muted)">校验环境防误改宿主</text>
 
           <path d="M 212 338 L 229 338" fill="none" stroke={brand} strokeWidth={1.8} markerEnd={`url(#${arrowId})`} />
@@ -306,11 +306,11 @@ export function DeepSeekToolsAspectSvg({
           <rect x={233} y={248} width={176} height={180} rx={16} fill={brandSoft} fillOpacity={0.32} stroke={brand} strokeOpacity={0.4} strokeWidth={1.1} />
           <text x={321} y={274} textAnchor="middle" fontSize="12" fontWeight={700} fill={brand}>阶段 2 · dispatch</text>
           <text x={321} y={293} textAnchor="middle" fontSize="9.5" fontWeight={600} fill={brand}>唯一允许并发重叠阶段</text>
-          <text x={321} y={316} textAnchor="middle" fontSize="10" fontWeight={600} fill="var(--color-text-primary)">关 3: execute 洋葱包装</text>
+          <text x={321} y={316} textAnchor="middle" fontSize="10" fontWeight={600} fill="var(--color-text-primary)">关 3: execute 中间件</text>
           <text x={321} y={334} textAnchor="middle" fontSize="9.5" fill="var(--color-text-secondary)">挂载超时与重试策略</text>
           <text x={321} y={356} textAnchor="middle" fontSize="10" fontWeight={600} fill="var(--color-text-primary)">产出双通道结果</text>
           <text x={321} y={374} textAnchor="middle" fontSize="9.5" fill="var(--color-text-secondary)">value(PTC) / content(模型)</text>
-          <text x={321} y={396} textAnchor="middle" fontSize="10" fontWeight={600} fill="var(--color-text-primary)">协作式取消等停稳</text>
+          <text x={321} y={396} textAnchor="middle" fontSize="10" fontWeight={600} fill="var(--color-text-primary)">协作式取消等完成退出</text>
           <text x={321} y={415} textAnchor="middle" fontSize="9.5" fill="var(--color-text-muted)">区分 ABORTED_BEFORE</text>
 
           <path d="M 409 338 L 426 338" fill="none" stroke={brand} strokeWidth={1.8} markerEnd={`url(#${arrowId})`} />
@@ -320,7 +320,7 @@ export function DeepSeekToolsAspectSvg({
           <text x={517} y={274} textAnchor="middle" fontSize="12" fontWeight={700} fill={brand}>阶段 3 · complete</text>
           <text x={517} y={293} textAnchor="middle" fontSize="9.5" fill="var(--color-text-muted)">按模型原序串行结算</text>
           <text x={517} y={316} textAnchor="middle" fontSize="10" fontWeight={600} fill="var(--color-text-primary)">关 4: post-execute 质检</text>
-          <text x={517} y={334} textAnchor="middle" fontSize="9.5" fill="var(--color-text-secondary)">spill-policy 落盘溢写</text>
+          <text x={517} y={334} textAnchor="middle" fontSize="9.5" fill="var(--color-text-secondary)">spill-policy 大输出存盘</text>
           <text x={517} y={354} textAnchor="middle" fontSize="9.5" fill="var(--color-text-secondary)">重复提醒 · 可一票翻盘</text>
           <text x={517} y={376} textAnchor="middle" fontSize="10" fontWeight={600} fill="var(--color-text-primary)">关 5: tools/result 广播</text>
           <text x={517} y={395} textAnchor="middle" fontSize="9.5" fill="var(--color-text-muted)">结果冻结只读通知监控</text>
@@ -349,7 +349,7 @@ export function DeepSeekToolsAspectSvg({
             strokeWidth={1.1}
           />
           <text x={38} y={43} fontSize="12.5" fontWeight={700} fill={brand}>
-            底层三角 Seam 解耦：换后端 Provider，所有工具零改动切沙箱或远端 SSH
+            三层接口解耦（Seam 模式）：换后端 Provider，工具零改动切沙箱或 SSH
           </text>
 
           <rect x={36} y={60} width={174} height={82} rx={16} fill="var(--color-bg-nested)" />
