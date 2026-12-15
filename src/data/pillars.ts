@@ -28,6 +28,12 @@ export const SYSTEM_LABELS: Record<
     colorVar: 'var(--color-accent)',
     softVar: 'var(--color-accent-soft)',
   },
+  paradigms: {
+    name: '主流范式全景',
+    short: '范式',
+    colorVar: 'var(--color-accent)',
+    softVar: 'var(--color-accent-soft)',
+  },
 };
 
 export const NARRATIVE_MODE_META: Record<

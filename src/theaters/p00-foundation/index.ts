@@ -8,7 +8,7 @@ const meta = PILLARS.find((p) => p.slug === 'foundation')!;
 export const p00FoundationModule: TheaterModule = {
   meta: {
     ...meta,
-    supportedVariants: ['claude-code', 'deepseek-harness', 'all'],
+    supportedVariants: ['paradigms', 'claude-code', 'deepseek-harness', 'all'],
   },
   acts: P00_ACTS,
   interviewBrief: P00_INTERVIEW_BRIEF,
