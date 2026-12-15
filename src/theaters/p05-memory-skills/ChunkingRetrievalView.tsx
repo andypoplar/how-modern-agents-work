@@ -1,6 +1,4 @@
 import { useState } from 'react';
-import { motion } from 'motion/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ChunkingRetrievalSvg, type ChunkingStepId } from './ChunkingRetrievalSvgs';
 import { GlossaryText } from '@/components/glossary/GlossaryText';
 
@@ -534,7 +532,7 @@ const STEPS: StepSpec[] = [
     code: '05',
     tabLabel: 'LlamaIndex 切分方案',
     headline: 'LlamaIndex 切分方案：用一份 10,000 字真实制度文档把 4 种方案讲透',
-    lead: '直接看生产规模的真实切法：点击左侧顶部切换 4 套大图，逐一拆解有几个顶层块、靠什么切、切完存哪、查的时候怎么合并。',
+    lead: '直接看生产规模的真实切法：点击上方顶部切换 4 套大图，逐一拆解有几个顶层块、靠什么切、切完存哪、查的时候怎么合并。',
     items: [
       {
         id: 'deep-hierarchical',
@@ -882,513 +880,248 @@ const STEPS: StepSpec[] = [
   },
 ];
 
-const DEEP_SCHEME_TABS: Array<{ id: string; code: string; label: string }> = [
-  { id: 'deep-hierarchical', code: '01', label: '三层父子切分' },
-  { id: 'deep-window', code: '02', label: '单句窗口切分' },
-  { id: 'deep-indexnode', code: '03', label: '表格摘要索引' },
-  { id: 'deep-template', code: '04', label: '体裁模板切分' },
-];
-
-export function ChunkingRetrievalView() {
-  const [stepIndex, setStepIndex] = useState(0);
-  const [activeItemId, setActiveItemId] = useState<string | null>(null);
-
-  const currentStep = STEPS[stepIndex] ?? STEPS[0];
-  const isDeepStep = currentStep.id === 'deep-chunking';
-  const effectiveActiveId = isDeepStep
-    ? activeItemId ?? currentStep.items[0]?.id ?? null
-    : activeItemId;
-  const activeItem = effectiveActiveId
-    ? currentStep.items.find((it) => it.id === effectiveActiveId) ?? null
-    : null;
-
-  const handleChangeStep = (nextIdx: number) => {
-    setStepIndex(nextIdx);
-    const nextStep = STEPS[nextIdx];
-    setActiveItemId(nextStep?.id === 'deep-chunking' ? nextStep.items[0]?.id ?? null : null);
-  };
-
-  const handleToggleItem = (id: string) => {
-    if (isDeepStep) {
-      setActiveItemId(id);
-      return;
-    }
-    setActiveItemId((prev) => (prev === id ? null : id));
-  };
-
-  const stepToneColor =
-    currentStep.id === 'problems' ? 'var(--color-danger)' : 'var(--color-accent)';
-  const stepToneSoft =
-    currentStep.id === 'problems' ? 'var(--color-danger-soft)' : 'var(--color-accent-soft)';
-
+function renderItemProse(
+  item: StepItemDetail,
+  stepToneColor: string,
+  highlighted: boolean,
+) {
   return (
-    <div className="w-full space-y-5">
-      {/* Top 3-Step Pill Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {STEPS.map((step, idx) => {
-            const selected = idx === stepIndex;
-            const activeBg =
-              step.id === 'problems' ? 'var(--color-danger)' : 'var(--color-accent)';
-            return (
-              <button
-                key={step.id}
-                type="button"
-                onClick={() => handleChangeStep(idx)}
-                className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors"
-                style={{
-                  backgroundColor: selected ? activeBg : 'var(--color-bg-surface)',
-                  color: selected ? '#FFFFFF' : 'var(--color-text-secondary)',
-                }}
-              >
-                <span className="font-mono-num opacity-80">{step.code}</span>
-                <span>{step.tabLabel}</span>
-              </button>
-            );
-          })}
+    <div
+      key={item.id}
+      id={`chunk-item-${item.id}`}
+      className="scroll-mt-24 max-w-3xl space-y-4 pt-6"
+      style={{
+        borderTop: "1px solid var(--color-border-subtle)",
+        paddingLeft: highlighted ? "16px" : undefined,
+        borderLeft: highlighted ? `2px solid ${stepToneColor}` : undefined,
+      }}
+    >
+      <div className="space-y-1.5">
+        <div className="font-mono-num text-xs font-bold" style={{ color: stepToneColor }}>
+          {item.badge}
         </div>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            disabled={stepIndex <= 0}
-            onClick={() => handleChangeStep(stepIndex - 1)}
-            aria-label="上一步"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35"
-            style={{
-              backgroundColor: 'var(--color-bg-surface)',
-              color: 'var(--color-text-primary)',
-            }}
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <span
-            className="font-mono-num px-1.5 text-xs font-medium"
-            style={{ color: 'var(--color-text-muted)' }}
-          >
-            {stepIndex + 1} / {STEPS.length}
-          </span>
-          <button
-            type="button"
-            disabled={stepIndex >= STEPS.length - 1}
-            onClick={() => handleChangeStep(stepIndex + 1)}
-            aria-label="下一步"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35"
-            style={{
-              backgroundColor: 'var(--color-bg-surface)',
-              color: 'var(--color-text-primary)',
-            }}
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
+        <h3
+          className="text-lg font-bold leading-snug tracking-tight md:text-xl"
+          style={{ color: "var(--color-text-primary)" }}
+        >
+          <GlossaryText text={item.title} />
+        </h3>
+        <p
+          className="text-[15px] leading-[1.85]"
+          style={{ color: "var(--color-text-secondary)" }}
+        >
+          <GlossaryText text={item.lead} />
+        </p>
       </div>
 
-      {/* Main Split Stage */}
-      <div className="grid grid-cols-1 gap-6 lg:h-[700px] lg:grid-cols-12">
-        {/* LEFT: Bespoke Visual Diagram */}
-        <div className="surface-outer flex flex-col p-5 md:p-6 lg:col-span-7 lg:h-full lg:min-h-0">
-          {isDeepStep && (
-            <div className="mb-3 flex shrink-0 flex-wrap items-center justify-center gap-1.5">
-              {DEEP_SCHEME_TABS.map((tab) => {
-                const selected = effectiveActiveId === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveItemId(tab.id)}
-                    className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11.5px] font-semibold transition-colors"
+      <div className="space-y-5">
+        {item.bullets.map((b) => (
+          <div key={b.label} className="space-y-1.5">
+            <h4
+              className="flex items-center gap-2 text-base font-bold leading-snug md:text-[17px]"
+              style={{ color: "var(--color-text-primary)" }}
+            >
+              <span
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: stepToneColor }}
+              />
+              <span>{b.label}</span>
+            </h4>
+            <p
+              className="text-[15px] leading-[1.85]"
+              style={{ color: "var(--color-text-secondary)" }}
+            >
+              <GlossaryText text={b.text} />
+            </p>
+          </div>
+        ))}
+      </div>
+
+      {item.exampleCard && (
+        <div
+          className="space-y-2.5 pl-4"
+          style={{ borderLeft: `2px solid ${stepToneColor}` }}
+        >
+          <h4 className="text-[15.5px] font-bold" style={{ color: "var(--color-text-primary)" }}>
+            <span className="mr-2" style={{ color: stepToneColor }}>
+              {item.exampleCard.tag ?? "示例"}
+            </span>
+            {item.exampleCard.title}
+          </h4>
+          <div className="space-y-2">
+            {item.exampleCard.steps.map((s) => {
+              const labelColor =
+                s.tone === "warn"
+                  ? "var(--color-danger)"
+                  : s.tone === "good"
+                    ? "var(--color-success)"
+                    : stepToneColor;
+              return (
+                <div key={s.label} className="space-y-1">
+                  <div className="text-xs font-semibold" style={{ color: labelColor }}>
+                    {s.label}
+                  </div>
+                  <pre
+                    className="font-mono-num overflow-x-auto whitespace-pre-wrap break-words rounded-xl px-4 py-2.5 text-xs leading-relaxed"
                     style={{
-                      backgroundColor: selected ? 'var(--color-accent)' : 'var(--color-bg-nested)',
-                      color: selected ? '#FFFFFF' : 'var(--color-text-secondary)',
+                      backgroundColor: "var(--color-bg-surface)",
+                      color: "var(--color-text-primary)",
                     }}
                   >
-                    <span className="font-mono-num opacity-80">{tab.code}</span>
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          <div className="relative flex flex-1 min-h-0 items-center justify-center">
-            <ChunkingRetrievalSvg
-              stepId={currentStep.id}
-              activeItemId={effectiveActiveId}
-              onSelectItem={handleToggleItem}
-            />
+                    {s.payload}
+                  </pre>
+                </div>
+              );
+            })}
           </div>
         </div>
+      )}
 
-        {/* RIGHT: Step Overview OR Selected Item Details */}
-        <div className="flex min-w-0 flex-col px-6 py-4 lg:col-span-5 lg:h-full lg:min-h-0">
-          {activeItem ? (
-            <motion.div
-              key={activeItem.id}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-              className="flex min-w-0 flex-1 min-h-0 flex-col"
-            >
-              <div className="min-w-0 flex-1 min-h-0 space-y-2.5 overflow-y-auto pb-1 pr-1">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span
-                    className="font-mono-num rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                    style={{ backgroundColor: stepToneSoft, color: stepToneColor }}
-                  >
-                    {activeItem.badge}
-                  </span>
-                  {!isDeepStep && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveItemId(null)}
-                      className="rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors"
-                      style={{
-                        backgroundColor: 'var(--color-bg-subtle)',
-                        color: 'var(--color-text-secondary)',
-                      }}
-                    >
-                      返回本页总览
-                    </button>
-                  )}
-                </div>
+      {item.example && !item.exampleCard && (
+        <p
+          className="pl-4 text-[13.5px] leading-[1.75]"
+          style={{
+            borderLeft: `2px solid ${stepToneColor}`,
+            color: "var(--color-text-secondary)",
+          }}
+        >
+          <GlossaryText text={item.example} />
+        </p>
+      )}
 
-                <div>
-                  <h3
-                    className="text-lg font-semibold leading-snug tracking-tight"
-                    style={{ color: 'var(--color-text-primary)' }}
-                  >
-                    <GlossaryText text={activeItem.title} />
-                  </h3>
-                  <p
-                    className="mt-1.5 text-sm leading-relaxed"
-                    style={{ color: 'var(--color-text-secondary)' }}
-                  >
-                    <GlossaryText text={activeItem.lead} />
-                  </p>
-                </div>
+      {item.references && item.references.length > 0 && (
+        <div className="text-xs" style={{ color: "var(--color-text-muted)" }}>
+          <span className="font-semibold">代表方案：</span>
+          <span style={{ color: "var(--color-text-secondary)" }}>
+            {item.references.join(" · ")}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
 
-                <ul className="space-y-1.5">
-                  {activeItem.bullets.map((b) => (
-                    <li
-                      key={b.label}
-                      className="rounded-xl px-3.5 py-2 text-[12.5px] leading-relaxed"
-                      style={{
-                        backgroundColor: 'var(--color-bg-subtle)',
-                        color: 'var(--color-text-primary)',
-                      }}
-                    >
-                      <span
-                        className="mr-2 inline-block rounded-md px-1.5 py-0.5 text-[11px] font-semibold"
-                        style={{ backgroundColor: stepToneSoft, color: stepToneColor }}
-                      >
-                        {b.label}
-                      </span>
-                      <span style={{ color: 'var(--color-text-secondary)' }}>
-                        <GlossaryText text={b.text} />
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+export function ChunkingRetrievalView() {
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
 
-                {activeItem.exampleCard && (
-                  <div
-                    className="rounded-xl p-3"
-                    style={{ backgroundColor: 'var(--color-bg-nested)' }}
-                  >
-                    <div className="mb-2 flex items-center gap-1.5 text-[11.5px] font-semibold">
-                      <span
-                        className="rounded-md px-1.5 py-0.5 text-[10.5px]"
-                        style={{ backgroundColor: stepToneSoft, color: stepToneColor }}
-                      >
-                        {activeItem.exampleCard.tag ?? '真实示例'}
-                      </span>
-                      <span style={{ color: 'var(--color-text-primary)' }}>
-                        {activeItem.exampleCard.title}
-                      </span>
-                    </div>
-                    <div className="space-y-2">
-                      {activeItem.exampleCard.steps.map((s) => {
-                        const labelColor =
-                          s.tone === 'warn'
-                            ? 'var(--color-danger)'
-                            : s.tone === 'good'
-                              ? 'var(--color-success)'
-                              : stepToneColor;
-                        const boxBg =
-                          s.tone === 'warn'
-                            ? 'var(--color-danger-soft)'
-                            : s.tone === 'good'
-                              ? 'var(--color-success-soft)'
-                              : 'var(--color-bg-surface)';
-                        return (
-                          <div key={s.label} className="space-y-1">
-                            <div
-                              className="text-[11px] font-semibold"
-                              style={{ color: labelColor }}
-                            >
-                              {s.label}
-                            </div>
-                            <pre
-                              className="font-mono-num overflow-x-auto whitespace-pre-wrap break-words rounded-lg px-2.5 py-2 text-[11px] leading-[1.55]"
-                              style={{
-                                backgroundColor: boxBg,
-                                color: 'var(--color-text-primary)',
-                              }}
-                            >
-                              {s.payload}
-                            </pre>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
+  const handleJumpItem = (id: string) => {
+    setHighlightedId(id);
+    const el = document.getElementById(`chunk-item-${id}`);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
-                {activeItem.example && !activeItem.exampleCard && (
-                  <div
-                    className="rounded-xl px-3.5 py-2.5 text-xs leading-relaxed"
-                    style={{
-                      backgroundColor: 'var(--color-bg-nested)',
-                      color: 'var(--color-text-secondary)',
-                    }}
-                  >
-                    <GlossaryText text={activeItem.example} />
-                  </div>
-                )}
+  return (
+    <div className="w-full space-y-14">
+      {STEPS.map((step, stepIdx) => {
+        const isDeepStep = step.id === "deep-chunking";
+        const stepToneColor =
+          step.id === "problems" ? "var(--color-danger)" : "var(--color-accent)";
 
-                {activeItem.references && activeItem.references.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                    <span
-                      className="text-[11px] font-semibold"
-                      style={{ color: 'var(--color-text-muted)' }}
-                    >
-                      代表方案：
-                    </span>
-                    {activeItem.references.map((ref) => (
-                      <span
-                        key={ref}
-                        className="font-mono-num rounded-full px-2.5 py-0.5 text-[11px] font-medium"
-                        style={{
-                          backgroundColor: 'var(--color-bg-subtle)',
-                          color: 'var(--color-text-primary)',
-                        }}
-                      >
-                        {ref}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Bottom Item Switcher */}
-              <div className="mt-2.5 flex shrink-0 items-center justify-between pt-2">
-                <div className="flex items-center gap-1.5">
-                  {currentStep.items.map((it) => {
-                    const active = it.id === activeItem.id;
-                    return (
-                      <button
-                        key={it.id}
-                        type="button"
-                        onClick={() => setActiveItemId(it.id)}
-                        title={it.badge}
-                        className="h-1.5 rounded-full transition-all"
-                        style={{
-                          width: active ? '20px' : '6px',
-                          backgroundColor: active ? stepToneColor : 'var(--color-bg-subtle)',
-                        }}
-                      />
-                    );
-                  })}
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  {(() => {
-                    const idx = currentStep.items.findIndex((it) => it.id === activeItem.id);
-                    return (
-                      <>
-                        <button
-                          type="button"
-                          disabled={idx <= 0}
-                          onClick={() => setActiveItemId(currentStep.items[idx - 1].id)}
-                          aria-label="上一项"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35"
-                          style={{
-                            backgroundColor: 'var(--color-bg-subtle)',
-                            color: 'var(--color-text-primary)',
-                          }}
-                        >
-                          <ChevronLeft className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={idx >= currentStep.items.length - 1}
-                          onClick={() => setActiveItemId(currentStep.items[idx + 1].id)}
-                          aria-label="下一项"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35"
-                          style={{
-                            backgroundColor: 'var(--color-bg-subtle)',
-                            color: 'var(--color-text-primary)',
-                          }}
-                        >
-                          <ChevronRight className="h-4 w-4" />
-                        </button>
-                      </>
-                    );
-                  })()}
-                </div>
-              </div>
-            </motion.div>
-          ) : (
-            <motion.div
-              key={currentStep.id}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-              className="flex min-w-0 flex-1 min-h-0 flex-col"
-            >
-              <div className="min-w-0 flex-1 min-h-0 space-y-3 overflow-y-auto pr-1">
+        return (
+          <section
+            key={step.id}
+            id={`sec-chunk-${step.id}`}
+            data-book-section={`${step.code} ${step.tabLabel}`}
+            className={`scroll-mt-24 space-y-6 ${stepIdx === 0 ? "" : "pt-12"}`}
+            style={stepIdx === 0 ? undefined : { borderTop: "1px solid var(--color-border-subtle)" }}
+          >
+            <div className="max-w-3xl space-y-2.5">
+              <h2
+                className="text-xl font-bold leading-snug tracking-tight md:text-2xl"
+                style={{ color: "var(--color-text-primary)" }}
+              >
                 <span
-                  className="font-mono-num inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                  style={{ backgroundColor: stepToneSoft, color: stepToneColor }}
+                  className="font-mono-num mr-2.5 text-lg font-bold"
+                  style={{ color: stepToneColor }}
                 >
-                  第 {currentStep.code} 步 · {currentStep.tabLabel}
+                  {step.code}
                 </span>
+                {step.headline}
+              </h2>
+              <p
+                className="text-[15px] leading-[1.85]"
+                style={{ color: "var(--color-text-secondary)" }}
+              >
+                <GlossaryText text={step.lead} />
+              </p>
+            </div>
 
-                <div>
-                  <h3
-                    className="text-lg font-semibold leading-snug tracking-tight"
-                    style={{ color: 'var(--color-text-primary)' }}
-                  >
-                    {currentStep.headline}
-                  </h3>
-                  <p
-                    className="mt-1.5 text-sm leading-relaxed"
-                    style={{ color: 'var(--color-text-secondary)' }}
-                  >
-                    {currentStep.lead}
-                  </p>
-                </div>
-
-                {/* Clickable Compact List of Items */}
-                <div className="space-y-2">
-                  {currentStep.items.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setActiveItemId(item.id)}
-                      className="w-full rounded-xl px-3.5 py-2.5 text-left transition-colors"
-                      style={{ backgroundColor: 'var(--color-bg-subtle)' }}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className="text-[12.5px] font-semibold"
-                          style={{ color: 'var(--color-text-primary)' }}
-                        >
-                          {item.badge}
-                        </span>
-                        <ChevronRight
-                          className="h-3.5 w-3.5 shrink-0"
-                          style={{ color: 'var(--color-text-muted)' }}
+            {isDeepStep ? (
+              <div className="space-y-10">
+                {step.items.map((item) => (
+                  <div key={item.id} className="space-y-6">
+                    <div className="surface-outer p-3 sm:p-5">
+                      <div className="book-figure-canvas mx-auto w-full max-w-[780px]">
+                        <ChunkingRetrievalSvg
+                          stepId="deep-chunking"
+                          activeItemId={item.id}
+                          onSelectItem={() => {}}
                         />
                       </div>
-                      <p
-                        className="mt-0.5 text-xs leading-relaxed"
-                        style={{ color: 'var(--color-text-secondary)' }}
-                      >
-                        {item.shortDesc}
-                      </p>
-                    </button>
-                  ))}
+                    </div>
+                    {renderItemProse(item, stepToneColor, false)}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <>
+                <div className="surface-outer p-3 sm:p-5">
+                  <div className="book-figure-canvas mx-auto w-full max-w-[780px]">
+                    <ChunkingRetrievalSvg
+                      stepId={step.id}
+                      activeItemId={highlightedId}
+                      onSelectItem={handleJumpItem}
+                    />
+                  </div>
                 </div>
 
-                {/* Quick Selection Matrix on Step 03 */}
-                {currentStep.quickMatrix && (
-                  <div
-                    className="rounded-xl p-3"
-                    style={{ backgroundColor: 'var(--color-bg-nested)' }}
-                  >
-                    <div
-                      className="mb-2 text-[11px] font-semibold"
-                      style={{ color: 'var(--color-accent)' }}
-                    >
-                      {currentStep.quickMatrixTitle ?? '场景选型速查'}
-                    </div>
-                    <div className="space-y-2">
-                      {currentStep.quickMatrix.map((row) => (
-                        <div
-                          key={row.badge}
-                          className="rounded-lg px-2.5 py-2 text-xs leading-relaxed"
-                          style={{
-                            backgroundColor: row.highlight
-                              ? 'var(--color-accent-soft)'
-                              : 'var(--color-bg-subtle)',
-                          }}
-                        >
-                          <div
-                            className="font-semibold"
-                            style={{
-                              color: row.highlight
-                                ? 'var(--color-accent)'
-                                : 'var(--color-text-primary)',
-                            }}
-                          >
-                            {row.badge}
-                          </div>
-                          <div
-                            className="mt-0.5 text-[11.5px]"
-                            style={{ color: 'var(--color-text-secondary)' }}
-                          >
-                            适用：{row.scene}
-                          </div>
-                          <div
-                            className="mt-0.5 text-[11.5px] font-medium"
-                            style={{ color: 'var(--color-text-primary)' }}
-                          >
-                            选型：{row.pick}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
+                <div className="space-y-6">
+                  {step.items.map((item) =>
+                    renderItemProse(item, stepToneColor, highlightedId === item.id),
+                  )}
+                </div>
+              </>
+            )}
 
-              <div className="mt-4 flex shrink-0 items-center justify-between pt-3">
-                <span className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
-                  点击左侧图示或上方条目看细节与实例
-                </span>
-                {stepIndex < STEPS.length - 1 ? (
-                  <button
-                    type="button"
-                    onClick={() => handleChangeStep(stepIndex + 1)}
-                    className="inline-flex h-8 items-center gap-1 rounded-full px-3.5 text-xs font-semibold transition-colors"
-                    style={{
-                      backgroundColor: 'var(--color-bg-subtle)',
-                      color: 'var(--color-text-primary)',
-                    }}
-                  >
-                    <span>下一步：{STEPS[stepIndex + 1].tabLabel}</span>
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setActiveItemId(currentStep.items[0].id)}
-                    className="inline-flex h-8 items-center gap-1 rounded-full px-3.5 text-xs font-semibold transition-colors"
-                    style={{
-                      backgroundColor: 'var(--color-bg-subtle)',
-                      color: 'var(--color-text-primary)',
-                    }}
-                  >
-                    <span>逐项拆解</span>
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
-                )}
+            {step.quickMatrix && step.quickMatrix.length > 0 && (
+              <div
+                className="max-w-3xl space-y-3 pt-6"
+                style={{ borderTop: "1px solid var(--color-border-subtle)" }}
+              >
+                <h3 className="text-base font-bold md:text-[17px]" style={{ color: "var(--color-text-primary)" }}>
+                  {step.quickMatrixTitle ?? "快速选型对照"}
+                </h3>
+                <dl className="space-y-3">
+                  {step.quickMatrix.map((row) => (
+                    <div
+                      key={row.badge}
+                      className="pl-3.5 text-[13.5px] leading-relaxed"
+                      style={{
+                        borderLeft: `2px solid ${
+                          row.highlight ? stepToneColor : "var(--color-border-strong)"
+                        }`,
+                      }}
+                    >
+                      <dt
+                        className="font-bold"
+                        style={{ color: row.highlight ? stepToneColor : "var(--color-text-primary)" }}
+                      >
+                        {row.badge}
+                      </dt>
+                      <dd className="mt-0.5 text-xs" style={{ color: "var(--color-text-secondary)" }}>
+                        适用：{row.scene}
+                      </dd>
+                      <dd className="mt-0.5 text-xs font-medium" style={{ color: "var(--color-text-primary)" }}>
+                        选型：{row.pick}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
-            </motion.div>
-          )}
-        </div>
-      </div>
+            )}
+          </section>
+        );
+      })}
     </div>
   );
 }

@@ -1,8 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
-import { motion } from 'motion/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { GlossaryText } from '@/components/glossary/GlossaryText';
-import { SourceDetailsFold, type SourceDetailItem } from '@/components/theater/SourceDetailsFold';
+import { useState } from 'react';
+import { BookSection } from '@/components/book/BookSection';
+import type { SourceDetailItem } from '@/components/theater/SourceDetailsFold';
 import {
   Gpt3WallsSvg,
   GptEvolutionSvg,
@@ -166,304 +164,205 @@ const ASPECTS: AspectSpec[] = [
 ];
 
 export function L02TrainingView() {
-  const [activeId, setActiveId] = useState<L02AspectId>('training-temp');
   const [trainStep, setTrainStep] = useState<TrainStepId>('forward');
   const [temperature, setTemperature] = useState<number>(1.0);
   const [scalingPreset, setScalingPreset] = useState<ScalingPresetId>('chinchilla');
   const [gptGen, setGptGen] = useState<GptGenId>('gpt3');
   const [wallCase, setWallCase] = useState<WallCaseId>('instruction');
 
-  const activeIdx = ASPECTS.findIndex((a) => a.id === activeId);
-  const spec = ASPECTS[activeIdx] ?? ASPECTS[0];
-
-  const handleStep = useCallback(
-    (delta: number) => {
-      const nextIdx = (activeIdx + delta + ASPECTS.length) % ASPECTS.length;
-      setActiveId(ASPECTS[nextIdx].id);
-    },
-    [activeIdx],
-  );
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-      if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        handleStep(1);
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        handleStep(-1);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleStep]);
+  const [s1, s2, s3, s4] = ASPECTS;
 
   return (
-    <div className="w-full space-y-4">
-      {/* Top Aspect Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" aria-label="L2 图解维度切换" className="flex flex-wrap items-center gap-2">
-          {ASPECTS.map((item) => {
-            const selected = item.id === activeId;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => setActiveId(item.id)}
-                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors"
-                style={{
-                  backgroundColor: selected ? 'var(--color-accent)' : 'var(--color-bg-surface)',
-                  color: selected ? '#ffffff' : 'var(--color-text-secondary)',
-                }}
-              >
-                <span className="font-mono-num opacity-80">{item.code}</span>
-                <span>{item.shortLabel}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => handleStep(-1)}
-            aria-label="上一个图解"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-opacity hover:opacity-80"
-            style={{ backgroundColor: 'var(--color-bg-surface)', color: 'var(--color-text-secondary)' }}
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <span className="font-mono-num px-1.5 text-xs font-semibold" style={{ color: 'var(--color-text-muted)' }}>
-            {activeIdx + 1} / {ASPECTS.length}
-          </span>
-          <button
-            type="button"
-            onClick={() => handleStep(1)}
-            aria-label="下一个图解"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-opacity hover:opacity-80"
-            style={{ backgroundColor: 'var(--color-bg-surface)', color: 'var(--color-text-secondary)' }}
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-
-      {/* Main Split Stage */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="surface-outer flex flex-col gap-3 p-4 sm:p-5 lg:col-span-7">
-          {/* Interactive Controls */}
-          <div
-            className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl px-3.5 py-2.5"
-            style={{ backgroundColor: 'var(--color-bg-nested)' }}
-          >
-            {activeId === 'training-temp' && (
-              <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-wrap items-center gap-1">
-                  {(
-                    [
-                      { id: 'forward', label: '1.前向' },
-                      { id: 'loss', label: '2.Loss' },
-                      { id: 'backprop', label: '3.反向' },
-                      { id: 'gd', label: '4.更新' },
-                    ] as const
-                  ).map((s) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => setTrainStep(s.id)}
-                      className="rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                      style={{
-                        backgroundColor: trainStep === s.id ? 'var(--color-accent)' : 'var(--color-bg-surface)',
-                        color: trainStep === s.id ? '#ffffff' : 'var(--color-text-secondary)',
-                      }}
-                    >
-                      {s.label}
-                    </button>
-                  ))}
-                </div>
-                <label className="flex items-center gap-2 text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
-                  <span>Temp:</span>
-                  <input
-                    type="range"
-                    min="0.1"
-                    max="2.0"
-                    step="0.1"
-                    value={temperature}
-                    onChange={(e) => setTemperature(parseFloat(e.target.value))}
-                    aria-label="调节 Temperature 采样温度"
-                    className="w-24 accent-[var(--color-accent)]"
-                  />
-                  <span className="font-mono-num w-7 text-right font-bold" style={{ color: 'var(--color-accent)' }}>
-                    {temperature.toFixed(1)}
-                  </span>
-                </label>
-              </div>
-            )}
-
-            {activeId === 'scaling-chinchilla' && (
-              <>
-                <span className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
-                  切换真实配比案例：
-                </span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {(
-                    [
-                      { id: 'gpt3', label: 'GPT-3 (175B×300B)' },
-                      { id: 'chinchilla', label: 'Chinchilla (70B×1.4T)' },
-                      { id: 'llama3', label: 'LLaMA-3 (8B×15T)' },
-                    ] as const
-                  ).map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => setScalingPreset(p.id)}
-                      className="font-mono-num rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                      style={{
-                        backgroundColor: scalingPreset === p.id ? 'var(--color-accent)' : 'var(--color-bg-surface)',
-                        color: scalingPreset === p.id ? '#ffffff' : 'var(--color-text-secondary)',
-                      }}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-
-            {activeId === 'gpt-evolution' && (
-              <>
-                <span className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
-                  切换代际：
-                </span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {(
-                    [
-                      { id: 'gpt1', label: 'GPT-1 (2018 · 117M)' },
-                      { id: 'gpt2', label: 'GPT-2 (2019 · 1.5B)' },
-                      { id: 'gpt3', label: 'GPT-3 (2020 · 175B)' },
-                    ] as const
-                  ).map((g) => (
-                    <button
-                      key={g.id}
-                      type="button"
-                      onClick={() => setGptGen(g.id)}
-                      className="font-mono-num rounded-full px-3 py-1 text-xs font-semibold"
-                      style={{
-                        backgroundColor: gptGen === g.id ? 'var(--color-accent)' : 'var(--color-bg-surface)',
-                        color: gptGen === g.id ? '#ffffff' : 'var(--color-text-secondary)',
-                      }}
-                    >
-                      {g.label}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-
-            {activeId === 'gpt3-walls' && (
-              <>
-                <span className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
-                  注入真实提问测试基座模型：
-                </span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {(
-                    [
-                      { id: 'instruction', label: '① 不听指令' },
-                      { id: 'alignment', label: '② 自信幻觉' },
-                      { id: 'cutoff', label: '③ 知识截止' },
-                    ] as const
-                  ).map((w) => (
-                    <button
-                      key={w.id}
-                      type="button"
-                      onClick={() => setWallCase(w.id)}
-                      className="rounded-full px-3 py-1 text-xs font-semibold"
-                      style={{
-                        backgroundColor: wallCase === w.id ? 'var(--color-danger)' : 'var(--color-bg-surface)',
-                        color: wallCase === w.id ? '#ffffff' : 'var(--color-text-secondary)',
-                      }}
-                    >
-                      {w.label}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-
-          <div className="flex min-h-[380px] flex-1 items-center justify-center sm:min-h-[460px]">
-            {activeId === 'training-temp' && (
-              <TrainingAndTempSvg trainStep={trainStep} temperature={temperature} />
-            )}
-            {activeId === 'scaling-chinchilla' && <ScalingChinchillaSvg preset={scalingPreset} />}
-            {activeId === 'gpt-evolution' && <GptEvolutionSvg gen={gptGen} />}
-            {activeId === 'gpt3-walls' && <Gpt3WallsSvg wall={wallCase} />}
-          </div>
-        </div>
-
-        {/* Right Explanation Panel */}
-        <motion.div
-          key={spec.id}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
-          className="flex flex-col px-2 py-1 lg:col-span-5 lg:px-3"
-        >
-          <h3 className="text-lg font-bold leading-snug tracking-tight" style={{ color: 'var(--color-text-primary)' }}>
-            {spec.title}
-          </h3>
-          <p className="mt-2 text-[13px] leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-            <GlossaryText text={spec.lead} />
-          </p>
-
-          <div className="mt-4 space-y-2.5">
-            {spec.insights.map((item) => (
-              <div
-                key={item.tag}
-                className="rounded-2xl px-4 py-3"
-                style={{ backgroundColor: 'var(--color-bg-surface)' }}
-              >
-                <span
-                  className="inline-block rounded-full px-2 py-0.5 text-[10.5px] font-bold"
+    <div className="w-full space-y-12">
+      {/* 2.1 Training Loop & Temperature */}
+      <BookSection
+        id="sec-training-temp"
+        numberLabel="2.1"
+        shortLabel={s1.shortLabel}
+        title={s1.title}
+        lead={s1.lead}
+        isFirst
+        controls={
+          <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-1">
+              {(
+                [
+                  { id: 'forward', label: '1.前向' },
+                  { id: 'loss', label: '2.Loss' },
+                  { id: 'backprop', label: '3.反向' },
+                  { id: 'gd', label: '4.更新' },
+                ] as const
+              ).map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setTrainStep(s.id)}
+                  className="rounded-full px-2.5 py-1 text-[11px] font-semibold"
                   style={{
-                    backgroundColor: 'var(--color-accent-soft)',
-                    color: 'var(--color-accent)',
+                    backgroundColor: trainStep === s.id ? 'var(--color-accent)' : 'var(--color-bg-surface)',
+                    color: trainStep === s.id ? '#ffffff' : 'var(--color-text-secondary)',
                   }}
                 >
-                  {item.tag}
-                </span>
-                <h4 className="mt-1.5 text-[13px] font-bold leading-snug" style={{ color: 'var(--color-text-primary)' }}>
-                  {item.heading}
-                </h4>
-                <p className="mt-1 text-[12px] leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-                  <GlossaryText text={item.body} />
-                </p>
-              </div>
-            ))}
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <label
+              className="flex items-center gap-2 text-xs font-semibold"
+              style={{ color: 'var(--color-text-secondary)' }}
+            >
+              <span>Temp:</span>
+              <input
+                type="range"
+                min="0.1"
+                max="2.0"
+                step="0.1"
+                value={temperature}
+                onChange={(e) => setTemperature(parseFloat(e.target.value))}
+                aria-label="调节 Temperature 采样温度"
+                className="w-28 accent-[var(--color-accent)]"
+              />
+              <span className="font-mono-num w-7 text-right font-bold" style={{ color: 'var(--color-accent)' }}>
+                {temperature.toFixed(1)}
+              </span>
+            </label>
           </div>
+        }
+        figure={<TrainingAndTempSvg trainStep={trainStep} temperature={temperature} />}
+        insights={s1.insights}
+        detailsTitle="展开数学直觉与工程依据"
+        details={s1.details}
+        formula={s1.formula}
+      />
 
-          <div className="mt-3 pt-1">
-            <SourceDetailsFold
-              title="展开数学直觉与工程依据"
-              accentColor="var(--color-accent)"
-              items={spec.details}
-              codeSnippet={spec.formula}
-            />
-          </div>
-        </motion.div>
-      </div>
+      {/* 2.2 Scaling Laws & Chinchilla */}
+      <BookSection
+        id="sec-scaling-chinchilla"
+        numberLabel="2.2"
+        shortLabel={s2.shortLabel}
+        title={s2.title}
+        lead={s2.lead}
+        controls={
+          <>
+            <span className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
+              切换真实配比案例：
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'gpt3', label: 'GPT-3 (175B×300B)' },
+                  { id: 'chinchilla', label: 'Chinchilla (70B×1.4T)' },
+                  { id: 'llama3', label: 'LLaMA-3 (8B×15T)' },
+                ] as const
+              ).map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setScalingPreset(p.id)}
+                  className="font-mono-num rounded-full px-2.5 py-1 text-[11px] font-semibold"
+                  style={{
+                    backgroundColor: scalingPreset === p.id ? 'var(--color-accent)' : 'var(--color-bg-surface)',
+                    color: scalingPreset === p.id ? '#ffffff' : 'var(--color-text-secondary)',
+                  }}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          </>
+        }
+        figure={<ScalingChinchillaSvg preset={scalingPreset} />}
+        insights={s2.insights}
+        detailsTitle="展开数学直觉与工程依据"
+        details={s2.details}
+        formula={s2.formula}
+      />
+
+      {/* 2.3 GPT-1 → GPT-3 Evolution */}
+      <BookSection
+        id="sec-gpt-evolution"
+        numberLabel="2.3"
+        shortLabel={s3.shortLabel}
+        title={s3.title}
+        lead={s3.lead}
+        controls={
+          <>
+            <span className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
+              切换代际：
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'gpt1', label: 'GPT-1 (2018 · 117M)' },
+                  { id: 'gpt2', label: 'GPT-2 (2019 · 1.5B)' },
+                  { id: 'gpt3', label: 'GPT-3 (2020 · 175B)' },
+                ] as const
+              ).map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => setGptGen(g.id)}
+                  className="font-mono-num rounded-full px-3 py-1 text-xs font-semibold"
+                  style={{
+                    backgroundColor: gptGen === g.id ? 'var(--color-accent)' : 'var(--color-bg-surface)',
+                    color: gptGen === g.id ? '#ffffff' : 'var(--color-text-secondary)',
+                  }}
+                >
+                  {g.label}
+                </button>
+              ))}
+            </div>
+          </>
+        }
+        figure={<GptEvolutionSvg gen={gptGen} />}
+        insights={s3.insights}
+        detailsTitle="展开数学直觉与工程依据"
+        details={s3.details}
+        formula={s3.formula}
+      />
+
+      {/* 2.4 GPT-3 Three Fundamental Walls */}
+      <BookSection
+        id="sec-gpt3-wall"
+        numberLabel="2.4"
+        shortLabel={s4.shortLabel}
+        title={s4.title}
+        lead={s4.lead}
+        controls={
+          <>
+            <span className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
+              注入真实提问测试基座模型：
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'instruction', label: '① 不听指令' },
+                  { id: 'alignment', label: '② 自信幻觉' },
+                  { id: 'cutoff', label: '③ 知识截止' },
+                ] as const
+              ).map((w) => (
+                <button
+                  key={w.id}
+                  type="button"
+                  onClick={() => setWallCase(w.id)}
+                  className="rounded-full px-3 py-1 text-xs font-semibold"
+                  style={{
+                    backgroundColor: wallCase === w.id ? 'var(--color-danger)' : 'var(--color-bg-surface)',
+                    color: wallCase === w.id ? '#ffffff' : 'var(--color-text-secondary)',
+                  }}
+                >
+                  {w.label}
+                </button>
+              ))}
+            </div>
+          </>
+        }
+        figure={<Gpt3WallsSvg wall={wallCase} />}
+        insights={s4.insights}
+        detailsTitle="展开数学直觉与工程依据"
+        details={s4.details}
+        formula={s4.formula}
+      />
     </div>
   );
 }

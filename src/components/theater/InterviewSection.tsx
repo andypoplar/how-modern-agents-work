@@ -109,9 +109,14 @@ function FrameworkColumn({ label, brandColor, brandSoft, points }: FrameworkColu
 
 export function InterviewSection({ meta, brief }: InterviewSectionProps) {
   return (
-    <section aria-label={`${meta.title} 面试问答`} className="mt-10 pt-2">
+    <section
+      id="sec-interview"
+      data-book-section="面试问答与权衡"
+      aria-label={`${meta.title} 面试问答`}
+      className="mt-10 scroll-mt-24 pt-2"
+    >
       <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-bold tracking-tight">面试问答</h2>
+        <h2 className="text-xl font-bold tracking-tight md:text-2xl">面试问答</h2>
         <span className="font-mono-num text-xs" style={{ color: 'var(--color-text-muted)' }}>
           {meta.code} · {meta.title}
         </span>

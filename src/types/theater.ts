@@ -102,9 +102,23 @@ export interface StageProps {
   onSelectAct?: (index: number) => void;
 }
 
+export interface BookSectionAnchor {
+  id: string;
+  label: string;
+}
+
 export interface PillarMeta {
   id: string;
+  /** Two-digit book chapter number string, e.g. '01' .. '12' */
   code: string;
+  /** Numeric chapter order (1 .. 12) */
+  chapterNumber: number;
+  /** Book volume: 1 = LLM Underlying Principles, 2 = Modern Agent Core Architecture */
+  part: 1 | 2;
+  /** Estimated interactive reading time in minutes */
+  readingMinutes: number;
+  /** In-chapter scroll anchors displayed under the active chapter in BookSidebar */
+  sections?: BookSectionAnchor[];
   slug: string;
   track?: PillarTrack;
   era?: string;

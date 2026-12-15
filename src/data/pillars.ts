@@ -75,7 +75,16 @@ export const STEP_TONE_META: Record<StepTone, { colorVar: string; softVar: strin
 export const LLM_PILLARS: PillarMeta[] = [
   {
     id: 'l01',
-    code: 'L1',
+    code: '01',
+    chapterNumber: 1,
+    part: 1,
+    readingMinutes: 8,
+    sections: [
+      { id: 'sec-rnn-vs-transformer', label: '1.1 RNN 瓶颈与自注意力' },
+      { id: 'sec-transformer-8steps', label: '1.2 Transformer 8 步推演' },
+      { id: 'sec-rope-position', label: '1.3 绝对位置与 RoPE 旋转' },
+      { id: 'sec-arch-families', label: '1.4 三大架构分叉' },
+    ],
     slug: 'llm-transformer',
     track: 'llm',
     era: '2017–2019',
@@ -96,7 +105,16 @@ export const LLM_PILLARS: PillarMeta[] = [
   },
   {
     id: 'l02',
-    code: 'L2',
+    code: '02',
+    chapterNumber: 2,
+    part: 1,
+    readingMinutes: 6,
+    sections: [
+      { id: 'sec-training-temp', label: '2.1 训练闭环与 Temperature' },
+      { id: 'sec-scaling-chinchilla', label: '2.2 Scaling Laws 与 Chinchilla' },
+      { id: 'sec-gpt-evolution', label: '2.3 GPT-1 到 GPT-3 演进' },
+      { id: 'sec-gpt3-wall', label: '2.4 GPT-3 的三大局限' },
+    ],
     slug: 'llm-training-scaling',
     track: 'llm',
     era: '2018–2022',
@@ -117,7 +135,16 @@ export const LLM_PILLARS: PillarMeta[] = [
   },
   {
     id: 'l03',
-    code: 'L3',
+    code: '03',
+    chapterNumber: 3,
+    part: 1,
+    readingMinutes: 6,
+    sections: [
+      { id: 'sec-rlhf-3steps', label: '3.1 RLHF 三步对齐流' },
+      { id: 'sec-ppo-dpo-grpo', label: '3.2 PPO / DPO / GRPO 演进' },
+      { id: 'sec-flash-attention', label: '3.3 FlashAttention 与长上下文' },
+      { id: 'sec-open-multimodal', label: '3.4 开源追平与原生多模态' },
+    ],
     slug: 'llm-alignment-open',
     track: 'llm',
     era: '2022–2024',
@@ -138,7 +165,16 @@ export const LLM_PILLARS: PillarMeta[] = [
   },
   {
     id: 'l04',
-    code: 'L4',
+    code: '04',
+    chapterNumber: 4,
+    part: 1,
+    readingMinutes: 7,
+    sections: [
+      { id: 'sec-moe-mla', label: '4.1 Sparse MoE 与 MLA 压缩' },
+      { id: 'sec-reasoning-rlvr', label: '4.2 推理缩放与 RLVR (o1/R1)' },
+      { id: 'sec-agentic-bridge', label: '4.3 从对话到自主 Agent' },
+      { id: 'sec-decade-timeline', label: '4.4 2017–2026 十年演进全景' },
+    ],
     slug: 'llm-reasoning-agentic',
     track: 'llm',
     era: '2024–2026',
@@ -166,7 +202,10 @@ export const LLM_PILLARS: PillarMeta[] = [
 export const AGENT_PILLARS: PillarMeta[] = [
   {
     id: 'p00',
-    code: '00',
+    code: '05',
+    chapterNumber: 5,
+    part: 2,
+    readingMinutes: 7,
     slug: 'foundation',
     title: '架构哲学',
     subtitle: 'Architectural Philosophy',
@@ -185,7 +224,10 @@ export const AGENT_PILLARS: PillarMeta[] = [
   },
   {
     id: 'p01',
-    code: '01',
+    code: '06',
+    chapterNumber: 6,
+    part: 2,
+    readingMinutes: 8,
     slug: 'execution-state',
     title: '执行引擎与状态持久化',
     subtitle: 'Execution Engine & State Persistence',
@@ -204,7 +246,10 @@ export const AGENT_PILLARS: PillarMeta[] = [
   },
   {
     id: 'p02',
-    code: '02',
+    code: '07',
+    chapterNumber: 7,
+    part: 2,
+    readingMinutes: 7,
     slug: 'context-cost',
     title: '上下文工程与成本控制',
     subtitle: 'Context Engineering & Cost Control',
@@ -223,7 +268,10 @@ export const AGENT_PILLARS: PillarMeta[] = [
   },
   {
     id: 'p03',
-    code: '03',
+    code: '08',
+    chapterNumber: 8,
+    part: 2,
+    readingMinutes: 7,
     slug: 'tools-orchestration',
     title: '工具系统与扩展编排',
     subtitle: 'Tool System & Orchestration',
@@ -242,7 +290,10 @@ export const AGENT_PILLARS: PillarMeta[] = [
   },
   {
     id: 'p04',
-    code: '04',
+    code: '09',
+    chapterNumber: 9,
+    part: 2,
+    readingMinutes: 7,
     slug: 'safety-hitl',
     title: '权限控制与安全审批',
     subtitle: 'Permissions & Safety Approval',
@@ -261,7 +312,10 @@ export const AGENT_PILLARS: PillarMeta[] = [
   },
   {
     id: 'p05',
-    code: '05',
+    code: '10',
+    chapterNumber: 10,
+    part: 2,
+    readingMinutes: 8,
     slug: 'memory-skills',
     title: '记忆、知识检索与技能',
     subtitle: 'Memory, Retrieval & Skills',
@@ -280,7 +334,10 @@ export const AGENT_PILLARS: PillarMeta[] = [
   },
   {
     id: 'p06',
-    code: '06',
+    code: '11',
+    chapterNumber: 11,
+    part: 2,
+    readingMinutes: 7,
     slug: 'multi-agent-plan',
     title: '多 Agent 协作与长任务编排',
     subtitle: 'Multi-Agent & Long-Horizon Autonomy',
@@ -299,7 +356,10 @@ export const AGENT_PILLARS: PillarMeta[] = [
   },
   {
     id: 'p07',
-    code: '07',
+    code: '12',
+    chapterNumber: 12,
+    part: 2,
+    readingMinutes: 7,
     slug: 'observability-eval',
     title: '可观测性、测试与评测',
     subtitle: 'Observability, Testing & Evals',
@@ -318,5 +378,38 @@ export const AGENT_PILLARS: PillarMeta[] = [
   },
 ];
 
-/** Single Source of Truth combining LLM Foundations (L1–L4) and Agent Architecture (00–07) */
+/** Single Source of Truth combining Part I (Ch.01–04) and Part II (Ch.05–12) */
 export const PILLARS: PillarMeta[] = [...LLM_PILLARS, ...AGENT_PILLARS];
+
+export interface BookPartMeta {
+  part: 1 | 2;
+  code: string;
+  title: string;
+  shortTitle: string;
+  rangeLabel: string;
+  description: string;
+  pillars: PillarMeta[];
+}
+
+export const BOOK_PARTS: BookPartMeta[] = [
+  {
+    part: 1,
+    code: 'PART I',
+    title: '大模型底层运行原理',
+    shortTitle: '大模型底层原理',
+    rangeLabel: '第 01–04 章',
+    description:
+      '从 RNN、Transformer、规模法则、对齐革命到稀疏化与推理模型，先建立对大模型底层运行边界的直觉。',
+    pillars: LLM_PILLARS,
+  },
+  {
+    part: 2,
+    code: 'PART II',
+    title: '现代 Agent 核心架构',
+    shortTitle: '现代 Agent 架构',
+    rangeLabel: '第 05–12 章',
+    description:
+      '基于 Claude Code 与 DeepSeek Harness 真实源码，逐章拆解 8 大核心子系统的运行机制与工程权衡。',
+    pillars: AGENT_PILLARS,
+  },
+];

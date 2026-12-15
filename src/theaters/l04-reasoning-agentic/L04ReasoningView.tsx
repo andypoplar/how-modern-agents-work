@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'motion/react';
-import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
-import { GlossaryText } from '@/components/glossary/GlossaryText';
-import { SourceDetailsFold, type SourceDetailItem } from '@/components/theater/SourceDetailsFold';
+import { ArrowUpRight } from 'lucide-react';
+import { BookSection } from '@/components/book/BookSection';
+import type { SourceDetailItem } from '@/components/theater/SourceDetailsFold';
 import {
   AgentHandoffSvg,
   DECADE_NODES,
@@ -157,7 +156,6 @@ const ASPECTS: AspectSpec[] = [
 ];
 
 export function L04ReasoningView() {
-  const [activeId, setActiveId] = useState<L04AspectId>('moe-mla');
   const [tokenType, setTokenType] = useState<MoeTokenType>('code');
   const [kvMode, setKvMode] = useState<KvModeId>('mla');
   const [budget, setBudget] = useState<ThinkingBudgetId>('16k');
@@ -165,348 +163,250 @@ export function L04ReasoningView() {
   const [timelineFilter, setTimelineFilter] = useState<TimelineFilterId>('all');
   const [selectedNodeId, setSelectedNodeId] = useState<string>('2025-r1-reasoning');
 
-  const activeIdx = ASPECTS.findIndex((a) => a.id === activeId);
-  const spec = ASPECTS[activeIdx] ?? ASPECTS[0];
-
-  const handleStep = useCallback(
-    (delta: number) => {
-      const nextIdx = (activeIdx + delta + ASPECTS.length) % ASPECTS.length;
-      setActiveId(ASPECTS[nextIdx].id);
-    },
-    [activeIdx],
-  );
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-      if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        handleStep(1);
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        handleStep(-1);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleStep]);
+  const [s1, s2, s3, s4] = ASPECTS;
 
   return (
-    <div className="w-full space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" aria-label="L4 图解维度切换" className="flex flex-wrap items-center gap-2">
-          {ASPECTS.map((item) => {
-            const selected = item.id === activeId;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => setActiveId(item.id)}
-                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors"
-                style={{
-                  backgroundColor: selected ? 'var(--color-accent)' : 'var(--color-bg-surface)',
-                  color: selected ? '#ffffff' : 'var(--color-text-secondary)',
-                }}
-              >
-                <span className="font-mono-num opacity-80">{item.code}</span>
-                <span>{item.shortLabel}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => handleStep(-1)}
-            aria-label="上一个图解"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-opacity hover:opacity-80"
-            style={{ backgroundColor: 'var(--color-bg-surface)', color: 'var(--color-text-secondary)' }}
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <span className="font-mono-num px-1.5 text-xs font-semibold" style={{ color: 'var(--color-text-muted)' }}>
-            {activeIdx + 1} / {ASPECTS.length}
-          </span>
-          <button
-            type="button"
-            onClick={() => handleStep(1)}
-            aria-label="下一个图解"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-opacity hover:opacity-80"
-            style={{ backgroundColor: 'var(--color-bg-surface)', color: 'var(--color-text-secondary)' }}
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="surface-outer flex flex-col gap-3 p-4 sm:p-5 lg:col-span-7">
-          {/* Interactive Controls */}
-          <div
-            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5"
-            style={{ backgroundColor: 'var(--color-bg-nested)' }}
-          >
-            {activeId === 'moe-mla' && (
-              <div className="flex w-full flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1">
-                  <span className="mr-1 text-[11px] font-semibold" style={{ color: 'var(--color-text-muted)' }}>
-                    输入词：
-                  </span>
-                  {(
-                    [
-                      { id: 'code', label: '代码' },
-                      { id: 'math', label: '数学' },
-                      { id: 'chat', label: '对话' },
-                    ] as const
-                  ).map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setTokenType(t.id)}
-                      className="rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                      style={{
-                        backgroundColor: tokenType === t.id ? 'var(--color-accent)' : 'var(--color-bg-surface)',
-                        color: tokenType === t.id ? '#ffffff' : 'var(--color-text-secondary)',
-                      }}
-                    >
-                      {t.label}
-                    </button>
-                  ))}
-                </div>
-                <div className="flex items-center gap-1">
-                  <span className="mr-1 text-[11px] font-semibold" style={{ color: 'var(--color-text-muted)' }}>
-                    KV 结构：
-                  </span>
-                  {(
-                    [
-                      { id: 'mha', label: 'MHA' },
-                      { id: 'gqa', label: 'GQA' },
-                      { id: 'mla', label: 'MLA' },
-                    ] as const
-                  ).map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setKvMode(m.id)}
-                      className="font-mono-num rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                      style={{
-                        backgroundColor: kvMode === m.id ? 'var(--color-success)' : 'var(--color-bg-surface)',
-                        color: kvMode === m.id ? 'var(--color-bg-canvas)' : 'var(--color-text-secondary)',
-                      }}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {activeId === 'reasoning-rlvr' && (
-              <>
-                <span className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
-                  调节思考预算（Thinking Budget）：
-                </span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {(
-                    [
-                      { id: '0', label: '0 tok · 直觉快答' },
-                      { id: '2k', label: '2K · 轻量推演' },
-                      { id: '16k', label: '16K · 反思回溯' },
-                    ] as const
-                  ).map((b) => (
-                    <button
-                      key={b.id}
-                      type="button"
-                      onClick={() => setBudget(b.id)}
-                      className="font-mono-num rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                      style={{
-                        backgroundColor: budget === b.id ? 'var(--color-accent)' : 'var(--color-bg-surface)',
-                        color: budget === b.id ? '#ffffff' : 'var(--color-text-secondary)',
-                      }}
-                    >
-                      {b.label}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-
-            {activeId === 'agent-handoff' && (
-              <>
-                <span className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
-                  演进阶段：
-                </span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {(
-                    [
-                      { id: 'chat2022', label: '2022 纯聊天框' },
-                      { id: 'fc2023', label: '2023 工具调用' },
-                      { id: 'agent2026', label: '2025–26 现代 Agent' },
-                    ] as const
-                  ).map((e) => (
-                    <button
-                      key={e.id}
-                      type="button"
-                      onClick={() => setAgentEra(e.id)}
-                      className="rounded-full px-3 py-1 text-xs font-semibold"
-                      style={{
-                        backgroundColor: agentEra === e.id ? 'var(--color-accent)' : 'var(--color-bg-surface)',
-                        color: agentEra === e.id ? '#ffffff' : 'var(--color-text-secondary)',
-                      }}
-                    >
-                      {e.label}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-
-            {activeId === 'decade-timeline' && (
-              <div className="flex w-full flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1">
-                  {(
-                    [
-                      { id: 'all', label: '全部维度' },
-                      { id: 'arch', label: '架构突破' },
-                      { id: 'train', label: '训练对齐' },
-                      { id: 'agent', label: '推理与 Agent' },
-                    ] as const
-                  ).map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => {
-                        setTimelineFilter(f.id);
-                        const first = DECADE_NODES.find((n) => f.id === 'all' || n.tag === f.id);
-                        if (first && f.id !== 'all') setSelectedNodeId(first.id);
-                      }}
-                      className="rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                      style={{
-                        backgroundColor: timelineFilter === f.id ? 'var(--color-accent)' : 'var(--color-bg-surface)',
-                        color: timelineFilter === f.id ? '#ffffff' : 'var(--color-text-secondary)',
-                      }}
-                    >
-                      {f.label}
-                    </button>
-                  ))}
-                </div>
-                <span className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                  点击时间轴圆点切换年份
-                </span>
-              </div>
-            )}
-          </div>
-
-          <div className="flex min-h-[380px] flex-1 items-center justify-center sm:min-h-[460px]">
-            {activeId === 'moe-mla' && <MoeAndMlaSvg tokenType={tokenType} kvMode={kvMode} />}
-            {activeId === 'reasoning-rlvr' && <ReasoningRlvrSvg budget={budget} />}
-            {activeId === 'agent-handoff' && <AgentHandoffSvg era={agentEra} />}
-            {activeId === 'decade-timeline' && (
-              <DecadeTimelineSvg
-                filter={timelineFilter}
-                selectedId={selectedNodeId}
-                onSelect={setSelectedNodeId}
-              />
-            )}
-          </div>
-        </div>
-
-        {/* Right Explanation Panel */}
-        <motion.div
-          key={spec.id}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
-          className="flex flex-col px-2 py-1 lg:col-span-5 lg:px-3"
-        >
-          <h3 className="text-lg font-bold leading-snug tracking-tight" style={{ color: 'var(--color-text-primary)' }}>
-            {spec.title}
-          </h3>
-          <p className="mt-2 text-[13px] leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-            <GlossaryText text={spec.lead} />
-          </p>
-
-          <div className="mt-4 space-y-2.5">
-            {spec.insights.map((item) => (
-              <div
-                key={item.tag}
-                className="rounded-2xl px-4 py-3"
-                style={{ backgroundColor: 'var(--color-bg-surface)' }}
-              >
-                <span
-                  className="inline-block rounded-full px-2 py-0.5 text-[10.5px] font-bold"
+    <div className="w-full space-y-12">
+      {/* 4.1 Sparse MoE & MLA */}
+      <BookSection
+        id="sec-moe-mla"
+        numberLabel="4.1"
+        shortLabel={s1.shortLabel}
+        title={s1.title}
+        lead={s1.lead}
+        isFirst
+        controls={
+          <div className="flex w-full flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1">
+              <span className="mr-1 text-[11px] font-semibold" style={{ color: 'var(--color-text-muted)' }}>
+                输入词：
+              </span>
+              {(
+                [
+                  { id: 'code', label: '代码' },
+                  { id: 'math', label: '数学' },
+                  { id: 'chat', label: '对话' },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTokenType(t.id)}
+                  className="rounded-full px-2.5 py-1 text-[11px] font-semibold"
                   style={{
-                    backgroundColor: 'var(--color-accent-soft)',
-                    color: 'var(--color-accent)',
+                    backgroundColor: tokenType === t.id ? 'var(--color-accent)' : 'var(--color-bg-surface)',
+                    color: tokenType === t.id ? '#ffffff' : 'var(--color-text-secondary)',
                   }}
                 >
-                  {item.tag}
-                </span>
-                <h4 className="mt-1.5 text-[13px] font-bold leading-snug" style={{ color: 'var(--color-text-primary)' }}>
-                  {item.heading}
-                </h4>
-                <p className="mt-1 text-[12px] leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-                  <GlossaryText text={item.body} />
-                </p>
-              </div>
-            ))}
-          </div>
-
-          {/* Direct Bridge CTA into Part 2 Agent Modules */}
-          {(activeId === 'agent-handoff' || activeId === 'decade-timeline') && (
-            <div
-              className="mt-3 rounded-2xl px-4 py-3"
-              style={{ backgroundColor: 'var(--color-signal-soft)' }}
-            >
-              <div className="text-[11px] font-bold" style={{ color: 'var(--color-signal)' }}>
-                继续探索 · 现代 Agent 工程拆解
-              </div>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {[
-                  { slug: 'foundation', label: '00 架构哲学' },
-                  { slug: 'execution-state', label: '01 执行引擎' },
-                  { slug: 'context-cost', label: '02 上下文与缓存' },
-                  { slug: 'tools-orchestration', label: '03 工具与 MCP' },
-                ].map((link) => (
-                  <Link
-                    key={link.slug}
-                    to={`/pillar/${link.slug}`}
-                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-opacity hover:opacity-80"
-                    style={{
-                      backgroundColor: 'var(--color-bg-nested)',
-                      color: 'var(--color-text-primary)',
-                    }}
-                  >
-                    <span>{link.label}</span>
-                    <ArrowUpRight size={11} />
-                  </Link>
-                ))}
-              </div>
+                  {t.label}
+                </button>
+              ))}
             </div>
-          )}
-
-          <div className="mt-3 pt-1">
-            <SourceDetailsFold
-              title="展开架构演进与工程依据"
-              accentColor="var(--color-accent)"
-              items={spec.details}
-              codeSnippet={spec.formula}
-            />
+            <div className="flex items-center gap-1">
+              <span className="mr-1 text-[11px] font-semibold" style={{ color: 'var(--color-text-muted)' }}>
+                KV 结构：
+              </span>
+              {(
+                [
+                  { id: 'mha', label: 'MHA' },
+                  { id: 'gqa', label: 'GQA' },
+                  { id: 'mla', label: 'MLA' },
+                ] as const
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setKvMode(m.id)}
+                  className="font-mono-num rounded-full px-2.5 py-1 text-[11px] font-semibold"
+                  style={{
+                    backgroundColor: kvMode === m.id ? 'var(--color-success)' : 'var(--color-bg-surface)',
+                    color: kvMode === m.id ? 'var(--color-bg-canvas)' : 'var(--color-text-secondary)',
+                  }}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
           </div>
-        </motion.div>
-      </div>
+        }
+        figure={<MoeAndMlaSvg tokenType={tokenType} kvMode={kvMode} />}
+        insights={s1.insights}
+        detailsTitle="展开架构演进与工程依据"
+        details={s1.details}
+        formula={s1.formula}
+      />
+
+      {/* 4.2 Reasoning & RLVR */}
+      <BookSection
+        id="sec-reasoning-rlvr"
+        numberLabel="4.2"
+        shortLabel={s2.shortLabel}
+        title={s2.title}
+        lead={s2.lead}
+        controls={
+          <>
+            <span className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
+              调节思考预算（Thinking Budget）：
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: '0', label: '0 tok · 直觉快答' },
+                  { id: '2k', label: '2K · 轻量推演' },
+                  { id: '16k', label: '16K · 反思回溯' },
+                ] as const
+              ).map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => setBudget(b.id)}
+                  className="font-mono-num rounded-full px-2.5 py-1 text-[11px] font-semibold"
+                  style={{
+                    backgroundColor: budget === b.id ? 'var(--color-accent)' : 'var(--color-bg-surface)',
+                    color: budget === b.id ? '#ffffff' : 'var(--color-text-secondary)',
+                  }}
+                >
+                  {b.label}
+                </button>
+              ))}
+            </div>
+          </>
+        }
+        figure={<ReasoningRlvrSvg budget={budget} />}
+        insights={s2.insights}
+        detailsTitle="展开架构演进与工程依据"
+        details={s2.details}
+        formula={s2.formula}
+      />
+
+      {/* 4.3 From Chat to Autonomous Agent */}
+      <BookSection
+        id="sec-agentic-bridge"
+        numberLabel="4.3"
+        shortLabel={s3.shortLabel}
+        title={s3.title}
+        lead={s3.lead}
+        controls={
+          <>
+            <span className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
+              演进阶段：
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'chat2022', label: '2022 纯聊天框' },
+                  { id: 'fc2023', label: '2023 工具调用' },
+                  { id: 'agent2026', label: '2025–26 现代 Agent' },
+                ] as const
+              ).map((e) => (
+                <button
+                  key={e.id}
+                  type="button"
+                  onClick={() => setAgentEra(e.id)}
+                  className="rounded-full px-3 py-1 text-xs font-semibold"
+                  style={{
+                    backgroundColor: agentEra === e.id ? 'var(--color-accent)' : 'var(--color-bg-surface)',
+                    color: agentEra === e.id ? '#ffffff' : 'var(--color-text-secondary)',
+                  }}
+                >
+                  {e.label}
+                </button>
+              ))}
+            </div>
+          </>
+        }
+        figure={<AgentHandoffSvg era={agentEra} />}
+        insights={s3.insights}
+        detailsTitle="展开架构演进与工程依据"
+        details={s3.details}
+        formula={s3.formula}
+      />
+
+      {/* 4.4 2017–2026 Decade Panorama */}
+      <BookSection
+        id="sec-decade-timeline"
+        numberLabel="4.4"
+        shortLabel={s4.shortLabel}
+        title={s4.title}
+        lead={s4.lead}
+        controls={
+          <div className="flex w-full flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1">
+              {(
+                [
+                  { id: 'all', label: '全部维度' },
+                  { id: 'arch', label: '架构突破' },
+                  { id: 'train', label: '训练对齐' },
+                  { id: 'agent', label: '推理与 Agent' },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => {
+                    setTimelineFilter(f.id);
+                    const first = DECADE_NODES.find((n) => f.id === 'all' || n.tag === f.id);
+                    if (first && f.id !== 'all') setSelectedNodeId(first.id);
+                  }}
+                  className="rounded-full px-2.5 py-1 text-[11px] font-semibold"
+                  style={{
+                    backgroundColor:
+                      timelineFilter === f.id ? 'var(--color-accent)' : 'var(--color-bg-surface)',
+                    color: timelineFilter === f.id ? '#ffffff' : 'var(--color-text-secondary)',
+                  }}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            <span className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
+              点击时间轴圆点切换年份
+            </span>
+          </div>
+        }
+        figure={
+          <DecadeTimelineSvg
+            filter={timelineFilter}
+            selectedId={selectedNodeId}
+            onSelect={setSelectedNodeId}
+          />
+        }
+        insights={s4.insights}
+        extraFooter={
+          <div
+            className="rounded-2xl px-4 py-3.5"
+            style={{ backgroundColor: 'var(--color-bg-surface)' }}
+          >
+            <div className="text-xs font-bold" style={{ color: 'var(--color-text-primary)' }}>
+              继续阅读 · 现代 Agent 核心架构
+            </div>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {[
+                { slug: 'foundation', label: '第 05 章 · 架构哲学' },
+                { slug: 'execution-state', label: '第 06 章 · 执行引擎' },
+                { slug: 'context-cost', label: '第 07 章 · 上下文工程' },
+                { slug: 'tools-orchestration', label: '第 08 章 · 工具编排' },
+              ].map((link) => (
+                <Link
+                  key={link.slug}
+                  to={`/pillar/${link.slug}`}
+                  className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition-opacity hover:opacity-80"
+                  style={{
+                    backgroundColor: 'var(--color-bg-nested)',
+                    color: 'var(--color-text-primary)',
+                  }}
+                >
+                  <span>{link.label}</span>
+                  <ArrowUpRight size={12} />
+                </Link>
+              ))}
+            </div>
+          </div>
+        }
+        detailsTitle="展开架构演进与工程依据"
+        details={s4.details}
+        formula={s4.formula}
+      />
     </div>
   );
 }

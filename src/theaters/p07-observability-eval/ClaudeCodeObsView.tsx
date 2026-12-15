@@ -1,11 +1,8 @@
-import { useState } from 'react';
-import { motion } from 'motion/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { AspectBookFlow } from '@/components/book/AspectBookFlow';
 import {
   ClaudeCodeObsAspectSvg,
   type ClaudeCodeObsAspectId,
 } from './ClaudeCodeObsAspectSvgs';
-import { GlossaryText } from '@/components/glossary/GlossaryText';
 
 interface AspectKeyPoint {
   heading: string;
@@ -153,183 +150,22 @@ export const CLAUDE_CODE_OBS_ASPECTS: ClaudeCodeObsAspectSpec[] = [
 ];
 
 export function ClaudeCodeObsView() {
-  const [activeId, setActiveId] = useState<ClaudeCodeObsAspectId>('four-layer-anchor');
-  const activeIdx = CLAUDE_CODE_OBS_ASPECTS.findIndex((a) => a.id === activeId);
-  const spec = CLAUDE_CODE_OBS_ASPECTS[activeIdx] ?? CLAUDE_CODE_OBS_ASPECTS[0];
-
-  const handleStep = (delta: number) => {
-    const nextIdx = (activeIdx + delta + CLAUDE_CODE_OBS_ASPECTS.length) % CLAUDE_CODE_OBS_ASPECTS.length;
-    setActiveId(CLAUDE_CODE_OBS_ASPECTS[nextIdx].id);
-  };
-
   return (
-    <div className="w-full space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {CLAUDE_CODE_OBS_ASPECTS.map((item) => {
-            const selected = item.id === activeId;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveId(item.id)}
-                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors"
-                style={{
-                  backgroundColor: selected ? 'var(--color-brand-claude)' : 'var(--color-bg-surface)',
-                  color: selected ? '#FFFFFF' : 'var(--color-text-secondary)',
-                }}
-              >
-                <span className="font-mono-num opacity-80">{item.code}</span>
-                <span>{item.shortLabel}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => handleStep(-1)}
-            aria-label="上一个模块"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors"
-            style={{ backgroundColor: 'var(--color-bg-surface)', color: 'var(--color-text-secondary)' }}
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <span className="px-1.5 font-mono-num text-xs font-semibold" style={{ color: 'var(--color-text-muted)' }}>
-            {activeIdx + 1} / {CLAUDE_CODE_OBS_ASPECTS.length}
-          </span>
-          <button
-            type="button"
-            onClick={() => handleStep(1)}
-            aria-label="下一个模块"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors"
-            style={{ backgroundColor: 'var(--color-bg-surface)', color: 'var(--color-text-secondary)' }}
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="surface-outer flex flex-col p-4 sm:p-5 lg:col-span-7 lg:h-[736px]">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span
-                className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
-                style={{
-                  backgroundColor: 'var(--color-brand-claude-soft)',
-                  color: 'var(--color-brand-claude)',
-                }}
-              >
-                Claude Code · 维度 {spec.code}
-              </span>
-              <span className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
-                {spec.shortLabel}
-              </span>
-            </div>
-            <span className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-              按主题独立切换
-            </span>
-          </div>
-
-          <motion.div
-            key={spec.id}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2 }}
-            className="flex min-h-0 flex-1 items-center justify-center"
-          >
-            <ClaudeCodeObsAspectSvg aspectId={spec.id} />
-          </motion.div>
-        </div>
-
-        <motion.div
-          key={spec.id}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
-          className="flex flex-col px-2 py-2 lg:col-span-5 lg:h-[736px] lg:overflow-y-auto lg:px-4"
-        >
-          <div className="flex items-center gap-2">
-            <span
-              className="rounded-full px-2.5 py-0.5 font-mono-num text-[11px] font-bold"
-              style={{
-                backgroundColor: 'var(--color-brand-claude-soft)',
-                color: 'var(--color-brand-claude)',
-              }}
-            >
-              PART {spec.code}
-            </span>
-            <span className="text-xs font-semibold" style={{ color: 'var(--color-text-muted)' }}>
-              {spec.shortLabel}
-            </span>
-          </div>
-
-          <h3 className="mt-2.5 text-lg font-bold leading-snug" style={{ color: 'var(--color-text-primary)' }}>
-            {spec.title}
-          </h3>
-
-          <p className="mt-2 text-[13px] leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-            <GlossaryText text={spec.overview} />
-          </p>
-
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            {spec.metaCells.map((cell) => (
-              <div
-                key={cell.label}
-                className="rounded-xl p-2"
-                style={{ backgroundColor: 'var(--color-bg-surface)' }}
-              >
-                <div className="text-[10px] font-semibold" style={{ color: 'var(--color-text-muted)' }}>
-                  {cell.label}
-                </div>
-                <div className="mt-0.5 break-words text-[11px] font-bold leading-tight" style={{ color: 'var(--color-text-primary)' }}>
-                  {cell.value}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-3 space-y-2.5">
-            {spec.keyPoints.map((kp, i) => (
-              <div key={kp.heading} className="space-y-0.5">
-                <div className="flex items-baseline gap-2">
-                  <span
-                    className="font-mono-num text-[11px] font-bold"
-                    style={{ color: 'var(--color-brand-claude)' }}
-                  >
-                    0{i + 1}
-                  </span>
-                  <h4 className="text-[12.5px] font-bold" style={{ color: 'var(--color-text-primary)' }}>
-                    {kp.heading}
-                  </h4>
-                </div>
-                <p className="pl-6 text-[12px] leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-                  <GlossaryText text={kp.body} />
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-auto pt-3" style={{ color: 'var(--color-text-muted)' }}>
-            <div className="rounded-xl p-2.5" style={{ backgroundColor: 'var(--color-bg-surface)' }}>
-              <div className="text-[10px] font-semibold" style={{ color: 'var(--color-text-muted)' }}>
-                源码依据
-              </div>
-              <div className="mt-0.5 break-all font-mono text-[11px]" style={{ color: 'var(--color-brand-claude)' }}>
-                {spec.file}
-              </div>
-              <code
-                className="mt-1.5 block whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed"
-                style={{ color: 'var(--color-text-secondary)' }}
-              >
-                {spec.codeSnippet}
-              </code>
-            </div>
-          </div>
-        </motion.div>
-      </div>
-    </div>
+    <AspectBookFlow
+      items={CLAUDE_CODE_OBS_ASPECTS.map((item) => ({
+        id: item.id,
+        code: item.code,
+        shortLabel: item.shortLabel,
+        title: item.title,
+        lead: item.overview,
+        figure: <ClaudeCodeObsAspectSvg aspectId={item.id} />,
+        metaCells: item.metaCells,
+        keyPoints: item.keyPoints,
+        file: item.file,
+        codeSnippet: item.codeSnippet,
+      }))}
+      accentColor="var(--color-brand-claude)"
+      accentSoft="var(--color-brand-claude-soft)"
+    />
   );
 }

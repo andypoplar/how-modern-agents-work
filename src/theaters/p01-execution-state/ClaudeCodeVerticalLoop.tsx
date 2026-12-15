@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'motion/react';
-import { ArrowUpRight, ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from 'lucide-react';
+import { ArrowUpRight, Pause, Play, RotateCcw } from 'lucide-react';
 import { ClaudeCodeDiagramSvg } from './ClaudeCodeDiagramSvg';
 import { DiagramLegend } from './DiagramLegend';
 import { GlossaryText } from '@/components/glossary/GlossaryText';
@@ -330,7 +329,6 @@ const STAGES: GrowthStage[] = [
 ];
 
 const MAX_STEP = STAGES.length;
-const EASE_SOFT = [0.22, 1, 0.36, 1] as const;
 
 const OVERVIEW = {
   title: '双层异步生成器 + 显式 while 循环状态机',
@@ -407,58 +405,23 @@ export function ClaudeCodeVerticalLoop() {
       if (playStep !== null && playStep < order) return;
       setIsPlaying(false);
       setSelectedId(id);
+      const el = document.getElementById(`loop-stage-${id}`);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
     },
     [playStep],
   );
-
-  const handleStepDelta = useCallback(
-    (delta: number) => {
-      setIsPlaying(false);
-      if (playStep === null) {
-        if (selectedId === null) {
-          setSelectedId(delta > 0 ? STAGES[0].id : STAGES[STAGES.length - 1].id);
-          return;
-        }
-        const curIdx = STAGES.findIndex((s) => s.id === selectedId);
-        const nextIdx = Math.max(0, Math.min(STAGES.length - 1, (curIdx === -1 ? 0 : curIdx) + delta));
-        setSelectedId(STAGES[nextIdx].id);
-        return;
-      }
-      const next = Math.max(1, Math.min(MAX_STEP, playStep + delta));
-      setPlayStep(next);
-      setSelectedId(STAGES[next - 1].id);
-    },
-    [selectedId, playStep],
-  );
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
-      if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        handleStepDelta(1);
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        handleStepDelta(-1);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [handleStepDelta]);
 
   const isVisible = (order: number) => playStep === null || playStep >= order;
   const isCurrent = (order: number, id: string) =>
     isPlaying ? playStep === order : selectedId !== null && selectedId === id;
 
-  const activeStage = selectedId ? STAGES.find((s) => s.id === selectedId) ?? null : null;
   const brand = 'var(--color-brand-claude)';
   const brandSoft = 'var(--color-brand-claude-soft)';
 
   return (
-    <div className="grid w-full grid-cols-1 gap-5 lg:h-[700px] lg:grid-cols-12">
-      {/* LEFT: Source-Aligned Interactive Vertical Architecture Canvas */}
-      <div className="surface-outer relative flex min-h-0 flex-col p-5 md:p-6 lg:col-span-7 lg:h-full">
+    <div className="flex w-full flex-col gap-6">
+      {/* TOP: Source-Aligned Interactive Vertical Architecture Canvas */}
+      <div className="surface-outer relative flex flex-col p-4 sm:p-6">
         <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
           <span className="font-mono-num text-xs font-medium" style={{ color: 'var(--color-text-muted)' }}>
             {isPlaying
@@ -495,7 +458,7 @@ export function ClaudeCodeVerticalLoop() {
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-1 items-center justify-center">
+        <div className="book-figure-canvas mx-auto w-full max-w-[780px]">
           <ClaudeCodeDiagramSvg
             isVisible={isVisible}
             isCurrent={isCurrent}
@@ -506,23 +469,16 @@ export function ClaudeCodeVerticalLoop() {
         <DiagramLegend
           accentColor={brand}
           dashedLabel="正常循环 / 并行"
-          className="mt-3 self-end md:absolute md:bottom-5 md:right-6 md:mt-0"
+          className="mt-4 self-end"
         />
       </div>
 
-      {/* RIGHT: Layered Overview OR Selected Node Details */}
-      <div className="flex min-w-0 min-h-0 flex-col lg:col-span-5 lg:h-full">
-        {activeStage === null ? (
-          <motion.div
-            key="overview"
-            initial={{ opacity: 0.4, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, ease: EASE_SOFT }}
-            className="flex min-w-0 min-h-0 flex-1 flex-col px-2 py-1 lg:px-3"
-          >
-            <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-              <h2 className="text-lg font-bold leading-snug tracking-tight">{OVERVIEW.title}</h2>
-              <p className="mt-2 text-[13px] leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
+      {/* Overview + All Steps Stacked Sequentially */}
+      <div className="max-w-3xl space-y-12">
+        {/* Architecture Overview */}
+        <section id="loop-overview" data-book-section="执行总览" className="scroll-mt-24 space-y-3">
+              <h2 className="text-xl font-bold leading-snug tracking-tight md:text-2xl">{OVERVIEW.title}</h2>
+              <p className="mt-2 text-[15px] leading-[1.85]" style={{ color: 'var(--color-text-secondary)' }}>
                 <GlossaryText text={OVERVIEW.lead} />
               </p>
 
@@ -530,16 +486,15 @@ export function ClaudeCodeVerticalLoop() {
                 {OVERVIEW.pillars.map((item, i) => (
                   <div
                     key={item.name}
-                    className="rounded-2xl px-4 py-3"
-                    style={{ backgroundColor: 'var(--color-bg-surface)' }}
+                    className="space-y-1"
                   >
-                    <div className="flex items-baseline gap-2 text-[13px] font-bold">
+                    <div className="flex items-baseline gap-2 text-base font-bold md:text-[17px]">
                       <span className="font-mono-num shrink-0 text-[11px]" style={{ color: brand }}>
                         0{i + 1}
                       </span>
                       <span>{item.name}</span>
                     </div>
-                    <p className="mt-1 pl-6 text-[12px] leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
+                    <p className="mt-1 pl-6 text-[15px] leading-[1.85]" style={{ color: 'var(--color-text-secondary)' }}>
                       <GlossaryText text={item.desc} />
                     </p>
                   </div>
@@ -555,57 +510,34 @@ export function ClaudeCodeVerticalLoop() {
                   codeSnippet={OVERVIEW.codeSnippet}
                 />
               </div>
-            </div>
+        </section>
 
-            <div className="mt-4 flex shrink-0 items-center justify-between pt-2">
-              <span className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
-                点击左侧任意步骤节点查看细节
-              </span>
-              <button
-                type="button"
-                onClick={() => handleSelectNode(1, STAGES[0].id)}
-                className="inline-flex h-8 items-center gap-1 rounded-full px-3.5 text-xs font-semibold transition-opacity hover:opacity-85"
-                style={{
-                  backgroundColor: 'var(--color-bg-surface)',
-                  color: 'var(--color-text-primary)',
-                }}
-              >
-                <span>从第 1 步开始</span>
-                <ChevronRight size={14} />
-              </button>
-            </div>
-          </motion.div>
-        ) : (
-          <motion.div
-            key={activeStage.id}
-            initial={{ opacity: 0.4, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, ease: EASE_SOFT }}
-            className="flex min-w-0 min-h-0 flex-1 flex-col px-2 py-1 lg:px-3"
-          >
-            <div className="flex shrink-0 items-center justify-between gap-2">
-              <span
-                className="font-mono-num rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                style={{ backgroundColor: brandSoft, color: brand }}
-              >
-                {activeStage.label}
-              </span>
-              <button
-                type="button"
-                onClick={handleReset}
-                className="rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-opacity hover:opacity-80"
-                style={{
-                  backgroundColor: 'var(--color-bg-surface)',
-                  color: 'var(--color-text-secondary)',
-                }}
-              >
-                返回总览
-              </button>
-            </div>
-
-            <div className="mt-3 min-h-0 flex-1 overflow-y-auto pr-1">
-              <h2 className="text-lg font-bold leading-snug tracking-tight">{activeStage.title}</h2>
-              <p className="mt-2 text-[13px] leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
+        {/* All Loop Stages Stacked Sequentially */}
+        {STAGES.map((activeStage) => {
+          const isHighlighted = selectedId === activeStage.id;
+          return (
+            <section
+              key={activeStage.id}
+              id={`loop-stage-${activeStage.id}`}
+              data-book-section={activeStage.label}
+              className="scroll-mt-24 space-y-3 pt-8"
+              style={{
+                borderTop: "1px solid var(--color-border-subtle)",
+                paddingLeft: isHighlighted ? "16px" : undefined,
+                borderLeft: isHighlighted ? `2px solid ${brand}` : undefined,
+              }}
+            >
+              <div className="flex items-center gap-2">
+                <span
+                  className="font-mono-num text-xs font-bold"
+                  style={{ color: brand }}
+                >
+                  {activeStage.label}
+                </span>
+              </div>
+              <div className="space-y-3">
+              <h2 className="text-xl font-bold leading-snug tracking-tight md:text-2xl">{activeStage.title}</h2>
+              <p className="mt-2 text-[15px] leading-[1.85]" style={{ color: 'var(--color-text-secondary)' }}>
                 <GlossaryText text={activeStage.lead} />
               </p>
 
@@ -680,7 +612,7 @@ export function ClaudeCodeVerticalLoop() {
                       </div>
                     ))}
                   </div>
-                  <p className="mt-2 text-[11.5px] leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
+                  <p className="mt-2 text-[15px] leading-[1.85]" style={{ color: 'var(--color-text-secondary)' }}>
                     {activeStage.batchExample.note}
                   </p>
                 </div>
@@ -693,10 +625,9 @@ export function ClaudeCodeVerticalLoop() {
                     return (
                       <div
                         key={pt.heading}
-                        className={activeStage.tiers || activeStage.batchExample ? 'rounded-2xl px-3.5 py-2.5' : 'rounded-2xl px-4 py-3'}
-                        style={{ backgroundColor: 'var(--color-bg-surface)' }}
+                        className="space-y-1"
                       >
-                        <div className="flex items-baseline gap-2 text-[12.5px] font-bold">
+                        <div className="flex items-baseline gap-2 text-base font-bold md:text-[17px]">
                           {showIndex && (
                             <span className="font-mono-num shrink-0 text-[11px]" style={{ color: brand }}>
                               0{i + 1}
@@ -705,16 +636,16 @@ export function ClaudeCodeVerticalLoop() {
                           <span>{pt.heading}</span>
                         </div>
                         <p
-                          className={`mt-1 text-[11.5px] leading-relaxed ${showIndex ? 'pl-6' : ''}`}
+                          className={`mt-1 text-[15px] leading-[1.85] ${showIndex ? 'pl-6' : ''}`}
                           style={{ color: 'var(--color-text-secondary)' }}
                         >
                           <GlossaryText text={pt.summary} />
                         </p>
                         {pt.example && (
                           <div
-                            className={`mt-2 rounded-xl px-3 py-2 text-[11.5px] leading-relaxed ${showIndex ? 'ml-6' : ''}`}
+                            className={`mt-2 rounded-xl px-3 py-2 text-[15px] leading-[1.85] ${showIndex ? 'ml-6' : ''}`}
                             style={{
-                              backgroundColor: 'var(--color-bg-nested)',
+                              borderLeft: `2px solid ${brand}`,
                               color: 'var(--color-text-secondary)',
                             }}
                           >
@@ -750,46 +681,10 @@ export function ClaudeCodeVerticalLoop() {
                   codeSnippet={activeStage.codeSnippet}
                 />
               </div>
-            </div>
-
-            <div className="mt-4 flex shrink-0 items-center justify-between pt-2">
-              <span className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
-                按 ← → 或点左侧节点切换
-              </span>
-              <div className="flex items-center gap-1.5">
-                <span className="font-mono-num px-1.5 text-xs" style={{ color: 'var(--color-text-muted)' }}>
-                  {activeStage.order} / {MAX_STEP}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleStepDelta(-1)}
-                  disabled={playStep === null ? activeStage.order <= 1 : playStep <= 1}
-                  aria-label="上一步"
-                  className="flex h-8 w-8 items-center justify-center rounded-full transition-opacity hover:opacity-80 disabled:opacity-35"
-                  style={{
-                    backgroundColor: 'var(--color-bg-surface)',
-                    color: 'var(--color-text-primary)',
-                  }}
-                >
-                  <ChevronLeft size={15} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleStepDelta(1)}
-                  disabled={playStep === null ? activeStage.order >= MAX_STEP : playStep >= MAX_STEP}
-                  aria-label="下一步"
-                  className="flex h-8 w-8 items-center justify-center rounded-full transition-opacity hover:opacity-80 disabled:opacity-35"
-                  style={{
-                    backgroundColor: 'var(--color-bg-surface)',
-                    color: 'var(--color-text-primary)',
-                  }}
-                >
-                  <ChevronRight size={15} />
-                </button>
               </div>
-            </div>
-          </motion.div>
-        )}
+            </section>
+          );
+        })}
       </div>
     </div>
   );

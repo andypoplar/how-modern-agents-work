@@ -1,8 +1,5 @@
-import { useState } from 'react';
-import { motion } from 'motion/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { AspectBookFlow } from '@/components/book/AspectBookFlow';
 import { DeepSeekPatternSvg, type DeepSeekPatternId } from './DeepSeekPatternSvgs';
-import { GlossaryText } from '@/components/glossary/GlossaryText';
 
 interface PatternKeyPoint {
   heading: string;
@@ -159,235 +156,26 @@ export const DEEPSEEK_PATTERNS: DeepSeekPatternSpec[] = [
 ];
 
 export function DeepSeekMultiAgentView() {
-  const [activeId, setActiveId] = useState<DeepSeekPatternId>('tree-subagent');
-  const currentIdx = DEEPSEEK_PATTERNS.findIndex((p) => p.id === activeId);
-  const pattern = DEEPSEEK_PATTERNS[currentIdx] ?? DEEPSEEK_PATTERNS[0];
-
-  const handleStep = (delta: -1 | 1) => {
-    const nextIdx = Math.max(0, Math.min(DEEPSEEK_PATTERNS.length - 1, currentIdx + delta));
-    setActiveId(DEEPSEEK_PATTERNS[nextIdx].id);
-  };
-
   return (
-    <div className="w-full space-y-5">
-      {/* Pattern Selector Pills (5 distinct multi-agent & autonomy modes) */}
-      <div className="flex flex-wrap items-center gap-2">
-        {DEEPSEEK_PATTERNS.map((item) => {
-          const active = item.id === activeId;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setActiveId(item.id)}
-              className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-colors"
-              style={{
-                backgroundColor: active ? 'var(--color-brand-deepseek)' : 'var(--color-bg-surface)',
-                color: active ? '#FFFFFF' : 'var(--color-text-secondary)',
-              }}
-            >
-              <span className="font-mono-num opacity-80">{item.code}</span>
-              <span>{item.shortLabel}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Main Split: Dedicated Pattern Topology SVG (Left) + Mode Breakdown (Right) */}
-      <div className="grid grid-cols-1 gap-6 lg:h-[640px] lg:grid-cols-12">
-        {/* LEFT: Dedicated Topology Canvas */}
-        <div className="surface-outer flex flex-col p-5 md:p-7 lg:col-span-7 lg:h-full lg:min-h-0">
-          <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <span
-                className="font-mono-num rounded-full px-3 py-1 text-xs font-semibold"
-                style={{
-                  backgroundColor: 'var(--color-brand-deepseek-soft)',
-                  color: 'var(--color-brand-deepseek)',
-                }}
-              >
-                DeepSeek Harness · 模式 {pattern.code}
-              </span>
-              <span className="text-xs font-semibold" style={{ color: 'var(--color-text-primary)' }}>
-                {pattern.shortLabel}
-              </span>
-            </div>
-
-            <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-              {currentIdx + 1} / {DEEPSEEK_PATTERNS.length} 种协作模式
-            </span>
-          </div>
-
-          <motion.div
-            key={pattern.id}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.22 }}
-            className="flex flex-1 min-h-0 items-center justify-center"
-          >
-            <DeepSeekPatternSvg patternId={pattern.id} />
-          </motion.div>
-
-          <div className="mt-3 flex shrink-0 items-center justify-between pt-2">
-            <span className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-              所有模式均为 Cordis 可插拔能力包，可按业务场景自由组合挂载
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                disabled={currentIdx <= 0}
-                onClick={() => handleStep(-1)}
-                aria-label="上一种模式"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35"
-                style={{
-                  backgroundColor: 'var(--color-bg-surface)',
-                  color: 'var(--color-text-primary)',
-                }}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                disabled={currentIdx >= DEEPSEEK_PATTERNS.length - 1}
-                onClick={() => handleStep(1)}
-                aria-label="下一种模式"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35"
-                style={{
-                  backgroundColor: 'var(--color-bg-surface)',
-                  color: 'var(--color-text-primary)',
-                }}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* RIGHT: Mode Spec & Source Mechanisms (Transparent Panel) */}
-        <div className="flex min-w-0 flex-col p-5 lg:col-span-5 lg:h-full lg:min-h-0">
-          <motion.div
-            key={pattern.id}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2 }}
-            className="flex min-w-0 flex-1 min-h-0 flex-col"
-          >
-            <div className="min-w-0 flex-1 min-h-0 space-y-3 overflow-y-auto pb-1 pr-1">
-              <div>
-                <h3
-                  className="text-lg font-semibold leading-snug tracking-tight"
-                  style={{ color: 'var(--color-text-primary)' }}
-                >
-                  <GlossaryText text={pattern.title} />
-                </h3>
-                <p
-                  className="mt-1.5 text-[13px] leading-relaxed"
-                  style={{ color: 'var(--color-text-secondary)' }}
-                >
-                  <span className="font-semibold" style={{ color: 'var(--color-brand-deepseek)' }}>
-                    适用场景：
-                  </span>
-                  <GlossaryText text={pattern.whenToUse} />
-                </p>
-              </div>
-
-              {/* 3 Compact Meta Cells */}
-              <div className="grid grid-cols-3 gap-2">
-                <div className="rounded-xl px-3 py-2" style={{ backgroundColor: 'var(--color-bg-subtle)' }}>
-                  <div className="text-[10px] font-semibold" style={{ color: 'var(--color-text-muted)' }}>
-                    编排主体
-                  </div>
-                  <div className="mt-0.5 text-[11.5px] font-semibold leading-snug" style={{ color: 'var(--color-text-primary)' }}>
-                    {pattern.orchestrator}
-                  </div>
-                </div>
-                <div className="rounded-xl px-3 py-2" style={{ backgroundColor: 'var(--color-bg-subtle)' }}>
-                  <div className="text-[10px] font-semibold" style={{ color: 'var(--color-text-muted)' }}>
-                    协作拓扑
-                  </div>
-                  <div className="mt-0.5 text-[11.5px] font-semibold leading-snug" style={{ color: 'var(--color-text-primary)' }}>
-                    {pattern.topology}
-                  </div>
-                </div>
-                <div className="rounded-xl px-3 py-2" style={{ backgroundColor: 'var(--color-bg-subtle)' }}>
-                  <div className="text-[10px] font-semibold" style={{ color: 'var(--color-text-muted)' }}>
-                    隔离手段
-                  </div>
-                  <div className="mt-0.5 text-[11.5px] font-semibold leading-snug" style={{ color: 'var(--color-text-primary)' }}>
-                    {pattern.isolation}
-                  </div>
-                </div>
-              </div>
-
-              {/* Core Mechanisms */}
-              <div className="space-y-2">
-                <div
-                  className="text-[11px] font-semibold uppercase tracking-wider"
-                  style={{ color: 'var(--color-text-muted)' }}
-                >
-                  核心实现机制
-                </div>
-                <ul className="space-y-2">
-                  {pattern.keyPoints.map((pt, i) => (
-                    <li
-                      key={i}
-                      className="rounded-xl px-3.5 py-2.5 text-[12.5px] leading-relaxed"
-                      style={{
-                        backgroundColor: 'var(--color-bg-subtle)',
-                        color: 'var(--color-text-primary)',
-                      }}
-                    >
-                      <div className="flex items-center gap-2 font-semibold">
-                        <span
-                          className="font-mono-num text-[11px] font-bold"
-                          style={{ color: 'var(--color-brand-deepseek)' }}
-                        >
-                          0{i + 1}
-                        </span>
-                        <span>
-                          <GlossaryText text={pt.heading} />
-                        </span>
-                      </div>
-                      <p
-                        className="mt-1 text-[12px] leading-relaxed"
-                        style={{ color: 'var(--color-text-secondary)' }}
-                      >
-                        <GlossaryText text={pt.body} />
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* Source & Snippet */}
-              <div className="min-w-0">
-                <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                  <span
-                    className="shrink-0 whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider"
-                    style={{ color: 'var(--color-text-muted)' }}
-                  >
-                    核心源码
-                  </span>
-                  <span
-                    className="font-mono-num min-w-0 break-words text-[11px]"
-                    style={{ color: 'var(--color-text-muted)' }}
-                  >
-                    {pattern.file}
-                  </span>
-                </div>
-                <pre
-                  className="font-mono-num max-w-full overflow-x-auto whitespace-pre-wrap break-words rounded-xl px-3.5 py-2.5 text-[11.5px] leading-relaxed"
-                  style={{
-                    backgroundColor: 'var(--color-bg-subtle)',
-                    color: 'var(--color-text-primary)',
-                  }}
-                >
-                  <code className="block whitespace-pre-wrap break-words">{pattern.codeSnippet}</code>
-                </pre>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      </div>
-    </div>
+    <AspectBookFlow
+      items={DEEPSEEK_PATTERNS.map((item) => ({
+        id: item.id,
+        code: item.code,
+        shortLabel: item.shortLabel,
+        title: item.title,
+        lead: item.whenToUse,
+        figure: <DeepSeekPatternSvg patternId={item.id} />,
+        metaCells: [
+          { label: '调度者', value: item.orchestrator },
+          { label: '拓扑形态', value: item.topology },
+          { label: '隔离机制', value: item.isolation },
+        ],
+        keyPoints: item.keyPoints,
+        file: item.file,
+        codeSnippet: item.codeSnippet,
+      }))}
+      accentColor="var(--color-brand-deepseek)"
+      accentSoft="var(--color-brand-deepseek-soft)"
+    />
   );
 }

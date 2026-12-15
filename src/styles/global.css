@@ -56,6 +56,35 @@
   background-color: var(--color-bg-hover);
 }
 
+/* Full-width responsive book figure plate: overrides legacy split-view height clamps */
+.book-figure-canvas > svg {
+  width: 100% !important;
+  height: auto !important;
+  max-width: 100% !important;
+  display: block;
+}
+
+/* Minimal Agent Totem calm periodic blink ("眨一下停，眨一下停") */
+@keyframes brand-totem-blink {
+  0%,
+  84%,
+  100% {
+    transform: scaleY(1);
+  }
+  90% {
+    transform: scaleY(0.14);
+  }
+  95% {
+    transform: scaleY(1);
+  }
+}
+
+.brand-totem-eye {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: brand-totem-blink 3.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

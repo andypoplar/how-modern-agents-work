@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useState } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { GlossaryProvider, useGlossary } from '@/context/GlossaryContext';
+import { ReadingProgressProvider } from '@/context/ReadingProgressContext';
 import { HomePage } from '@/pages/HomePage';
 
 const PillarPage = lazy(() =>
@@ -37,7 +38,7 @@ function RouteLoadingFallback() {
       className="flex min-h-dvh items-center justify-center p-6 text-xs font-medium"
       style={{ backgroundColor: 'var(--color-bg-canvas)', color: 'var(--color-text-secondary)' }}
     >
-      正在加载交互图解…
+      正在打开章节图解…
     </div>
   );
 }
@@ -45,18 +46,20 @@ function RouteLoadingFallback() {
 export function App() {
   return (
     <ThemeProvider>
-      <GlossaryProvider>
-        <HashRouter>
-          <Suspense fallback={<RouteLoadingFallback />}>
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/pillar/:slug" element={<PillarPage />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </Suspense>
-        </HashRouter>
-        <GlossaryDrawerHost />
-      </GlossaryProvider>
+      <ReadingProgressProvider>
+        <GlossaryProvider>
+          <HashRouter>
+            <Suspense fallback={<RouteLoadingFallback />}>
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/pillar/:slug" element={<PillarPage />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
+          </HashRouter>
+          <GlossaryDrawerHost />
+        </GlossaryProvider>
+      </ReadingProgressProvider>
     </ThemeProvider>
   );
 }

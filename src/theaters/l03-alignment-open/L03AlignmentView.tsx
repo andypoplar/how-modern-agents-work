@@ -1,8 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
-import { motion } from 'motion/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { GlossaryText } from '@/components/glossary/GlossaryText';
-import { SourceDetailsFold, type SourceDetailItem } from '@/components/theater/SourceDetailsFold';
+import { useState } from 'react';
+import { BookSection } from '@/components/book/BookSection';
+import type { SourceDetailItem } from '@/components/theater/SourceDetailsFold';
 import {
   AlignAlgoAblationSvg,
   FlashAttentionSvg,
@@ -154,289 +152,191 @@ const ASPECTS: AspectSpec[] = [
 ];
 
 export function L03AlignmentView() {
-  const [activeId, setActiveId] = useState<L03AspectId>('rlhf-pipeline');
   const [rlhfStage, setRlhfStage] = useState<RlhfStageId>('rm');
   const [algo, setAlgo] = useState<AlignAlgoId>('dpo');
   const [flashOn, setFlashOn] = useState<boolean>(true);
   const [ctxLen, setCtxLen] = useState<ContextLenId>(128);
   const [milestone, setMilestone] = useState<Milestone2224Id>('claude35');
 
-  const activeIdx = ASPECTS.findIndex((a) => a.id === activeId);
-  const spec = ASPECTS[activeIdx] ?? ASPECTS[0];
-
-  const handleStep = useCallback(
-    (delta: number) => {
-      const nextIdx = (activeIdx + delta + ASPECTS.length) % ASPECTS.length;
-      setActiveId(ASPECTS[nextIdx].id);
-    },
-    [activeIdx],
-  );
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-      if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        handleStep(1);
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        handleStep(-1);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleStep]);
+  const [s1, s2, s3, s4] = ASPECTS;
 
   return (
-    <div className="w-full space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" aria-label="L3 图解维度切换" className="flex flex-wrap items-center gap-2">
-          {ASPECTS.map((item) => {
-            const selected = item.id === activeId;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => setActiveId(item.id)}
-                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors"
-                style={{
-                  backgroundColor: selected ? 'var(--color-accent)' : 'var(--color-bg-surface)',
-                  color: selected ? '#ffffff' : 'var(--color-text-secondary)',
-                }}
-              >
-                <span className="font-mono-num opacity-80">{item.code}</span>
-                <span>{item.shortLabel}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => handleStep(-1)}
-            aria-label="上一个图解"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-opacity hover:opacity-80"
-            style={{ backgroundColor: 'var(--color-bg-surface)', color: 'var(--color-text-secondary)' }}
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <span className="font-mono-num px-1.5 text-xs font-semibold" style={{ color: 'var(--color-text-muted)' }}>
-            {activeIdx + 1} / {ASPECTS.length}
-          </span>
-          <button
-            type="button"
-            onClick={() => handleStep(1)}
-            aria-label="下一个图解"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-opacity hover:opacity-80"
-            style={{ backgroundColor: 'var(--color-bg-surface)', color: 'var(--color-text-secondary)' }}
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="surface-outer flex flex-col gap-3 p-4 sm:p-5 lg:col-span-7">
-          {/* Per-aspect Interactive Controls */}
-          <div
-            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5"
-            style={{ backgroundColor: 'var(--color-bg-nested)' }}
-          >
-            {activeId === 'rlhf-pipeline' && (
-              <>
-                <span className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
-                  逐阶段查看对齐过程：
-                </span>
-                <div className="flex flex-wrap items-center gap-1">
-                  {(
-                    [
-                      { id: 'base', label: '0.基座' },
-                      { id: 'sft', label: '1.SFT' },
-                      { id: 'rm', label: '2.奖励模型' },
-                      { id: 'ppo', label: '3.PPO强化' },
-                    ] as const
-                  ).map((s) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => setRlhfStage(s.id)}
-                      className="rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                      style={{
-                        backgroundColor: rlhfStage === s.id ? 'var(--color-accent)' : 'var(--color-bg-surface)',
-                        color: rlhfStage === s.id ? '#ffffff' : 'var(--color-text-secondary)',
-                      }}
-                    >
-                      {s.label}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-
-            {activeId === 'ppo-dpo-grpo' && (
-              <>
-                <span className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
-                  切换对齐算法（观察显存槽位消融）：
-                </span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {(
-                    [
-                      { id: 'ppo', label: 'PPO (4模型)' },
-                      { id: 'dpo', label: 'DPO (2模型)' },
-                      { id: 'grpo', label: 'GRPO (去Critic)' },
-                    ] as const
-                  ).map((a) => (
-                    <button
-                      key={a.id}
-                      type="button"
-                      onClick={() => setAlgo(a.id)}
-                      className="rounded-full px-3 py-1 text-xs font-semibold"
-                      style={{
-                        backgroundColor: algo === a.id ? 'var(--color-accent)' : 'var(--color-bg-surface)',
-                        color: algo === a.id ? '#ffffff' : 'var(--color-text-secondary)',
-                      }}
-                    >
-                      {a.label}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-
-            {activeId === 'flash-attention' && (
-              <div className="flex w-full flex-wrap items-center justify-between gap-2">
+    <div className="w-full space-y-12">
+      {/* 3.1 RLHF 3-Step Pipeline */}
+      <BookSection
+        id="sec-rlhf-3steps"
+        numberLabel="3.1"
+        shortLabel={s1.shortLabel}
+        title={s1.title}
+        lead={s1.lead}
+        isFirst
+        controls={
+          <>
+            <span className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
+              逐阶段查看对齐过程：
+            </span>
+            <div className="flex flex-wrap items-center gap-1">
+              {(
+                [
+                  { id: 'base', label: '0.基座' },
+                  { id: 'sft', label: '1.SFT' },
+                  { id: 'rm', label: '2.奖励模型' },
+                  { id: 'ppo', label: '3.PPO强化' },
+                ] as const
+              ).map((s) => (
                 <button
+                  key={s.id}
                   type="button"
-                  onClick={() => setFlashOn((v) => !v)}
+                  onClick={() => setRlhfStage(s.id)}
+                  className="rounded-full px-2.5 py-1 text-[11px] font-semibold"
+                  style={{
+                    backgroundColor: rlhfStage === s.id ? 'var(--color-accent)' : 'var(--color-bg-surface)',
+                    color: rlhfStage === s.id ? '#ffffff' : 'var(--color-text-secondary)',
+                  }}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          </>
+        }
+        figure={<RlhfPipelineSvg stage={rlhfStage} />}
+        insights={s1.insights}
+        detailsTitle="展开核心机制与工程依据"
+        details={s1.details}
+        formula={s1.formula}
+      />
+
+      {/* 3.2 PPO / DPO / GRPO */}
+      <BookSection
+        id="sec-ppo-dpo-grpo"
+        numberLabel="3.2"
+        shortLabel={s2.shortLabel}
+        title={s2.title}
+        lead={s2.lead}
+        controls={
+          <>
+            <span className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
+              切换对齐算法（观察显存槽位消融）：
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'ppo', label: 'PPO (4模型)' },
+                  { id: 'dpo', label: 'DPO (2模型)' },
+                  { id: 'grpo', label: 'GRPO (去Critic)' },
+                ] as const
+              ).map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => setAlgo(a.id)}
                   className="rounded-full px-3 py-1 text-xs font-semibold"
                   style={{
-                    backgroundColor: flashOn ? 'var(--color-success)' : 'var(--color-danger)',
-                    color: flashOn ? 'var(--color-bg-canvas)' : '#ffffff',
+                    backgroundColor: algo === a.id ? 'var(--color-accent)' : 'var(--color-bg-surface)',
+                    color: algo === a.id ? '#ffffff' : 'var(--color-text-secondary)',
                   }}
                 >
-                  FlashAttention：{flashOn ? '已开启（O(N)）' : '已关闭（O(N²)）'}
+                  {a.label}
                 </button>
-                <div className="flex items-center gap-1">
-                  <span className="mr-1 text-xs font-medium" style={{ color: 'var(--color-text-muted)' }}>
-                    窗口：
-                  </span>
-                  {([4, 32, 128] as const).map((len) => (
-                    <button
-                      key={len}
-                      type="button"
-                      onClick={() => setCtxLen(len)}
-                      className="font-mono-num rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                      style={{
-                        backgroundColor: ctxLen === len ? 'var(--color-signal)' : 'var(--color-bg-surface)',
-                        color: ctxLen === len ? '#ffffff' : 'var(--color-text-secondary)',
-                      }}
-                    >
-                      {len}K
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+              ))}
+            </div>
+          </>
+        }
+        figure={<AlignAlgoAblationSvg algo={algo} />}
+        insights={s2.insights}
+        detailsTitle="展开核心机制与工程依据"
+        details={s2.details}
+        formula={s2.formula}
+      />
 
-            {activeId === 'open-multimodal' && (
-              <div className="flex w-full flex-wrap items-center gap-1.5">
-                {(
-                  [
-                    { id: 'chatgpt', label: '22.11 ChatGPT' },
-                    { id: 'gpt4', label: '23.03 GPT-4' },
-                    { id: 'llama2', label: '23.07 LLaMA 2' },
-                    { id: 'multimodal', label: '24.05 4o/Gemini' },
-                    { id: 'claude35', label: '24.06 Claude 3.5' },
-                  ] as const
-                ).map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setMilestone(m.id)}
-                    className="font-mono-num rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                    style={{
-                      backgroundColor: milestone === m.id ? 'var(--color-accent)' : 'var(--color-bg-surface)',
-                      color: milestone === m.id ? '#ffffff' : 'var(--color-text-secondary)',
-                    }}
-                  >
-                    {m.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="flex min-h-[380px] flex-1 items-center justify-center sm:min-h-[460px]">
-            {activeId === 'rlhf-pipeline' && <RlhfPipelineSvg stage={rlhfStage} />}
-            {activeId === 'ppo-dpo-grpo' && <AlignAlgoAblationSvg algo={algo} />}
-            {activeId === 'flash-attention' && <FlashAttentionSvg flashOn={flashOn} ctxLen={ctxLen} />}
-            {activeId === 'open-multimodal' && <OpenMultimodalSvg milestone={milestone} />}
-          </div>
-        </div>
-
-        {/* Right Explanation Panel */}
-        <motion.div
-          key={spec.id}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
-          className="flex flex-col px-2 py-1 lg:col-span-5 lg:px-3"
-        >
-          <h3 className="text-lg font-bold leading-snug tracking-tight" style={{ color: 'var(--color-text-primary)' }}>
-            {spec.title}
-          </h3>
-          <p className="mt-2 text-[13px] leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-            <GlossaryText text={spec.lead} />
-          </p>
-
-          <div className="mt-4 space-y-2.5">
-            {spec.insights.map((item) => (
-              <div
-                key={item.tag}
-                className="rounded-2xl px-4 py-3"
-                style={{ backgroundColor: 'var(--color-bg-surface)' }}
-              >
-                <span
-                  className="inline-block rounded-full px-2 py-0.5 text-[10.5px] font-bold"
+      {/* 3.3 FlashAttention & Long Context */}
+      <BookSection
+        id="sec-flash-attention"
+        numberLabel="3.3"
+        shortLabel={s3.shortLabel}
+        title={s3.title}
+        lead={s3.lead}
+        controls={
+          <div className="flex w-full flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setFlashOn((v) => !v)}
+              className="rounded-full px-3 py-1 text-xs font-semibold"
+              style={{
+                backgroundColor: flashOn ? 'var(--color-success)' : 'var(--color-danger)',
+                color: flashOn ? 'var(--color-bg-canvas)' : '#ffffff',
+              }}
+            >
+              FlashAttention：{flashOn ? '已开启（O(N)）' : '已关闭（O(N²)）'}
+            </button>
+            <div className="flex items-center gap-1">
+              <span className="mr-1 text-xs font-medium" style={{ color: 'var(--color-text-muted)' }}>
+                窗口：
+              </span>
+              {([4, 32, 128] as const).map((len) => (
+                <button
+                  key={len}
+                  type="button"
+                  onClick={() => setCtxLen(len)}
+                  className="font-mono-num rounded-full px-2.5 py-1 text-[11px] font-semibold"
                   style={{
-                    backgroundColor: 'var(--color-accent-soft)',
-                    color: 'var(--color-accent)',
+                    backgroundColor: ctxLen === len ? 'var(--color-signal)' : 'var(--color-bg-surface)',
+                    color: ctxLen === len ? '#ffffff' : 'var(--color-text-secondary)',
                   }}
                 >
-                  {item.tag}
-                </span>
-                <h4 className="mt-1.5 text-[13px] font-bold leading-snug" style={{ color: 'var(--color-text-primary)' }}>
-                  {item.heading}
-                </h4>
-                <p className="mt-1 text-[12px] leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-                  <GlossaryText text={item.body} />
-                </p>
-              </div>
+                  {len}K
+                </button>
+              ))}
+            </div>
+          </div>
+        }
+        figure={<FlashAttentionSvg flashOn={flashOn} ctxLen={ctxLen} />}
+        insights={s3.insights}
+        detailsTitle="展开核心机制与工程依据"
+        details={s3.details}
+        formula={s3.formula}
+      />
+
+      {/* 3.4 Open Weights & Native Multimodal */}
+      <BookSection
+        id="sec-open-multimodal"
+        numberLabel="3.4"
+        shortLabel={s4.shortLabel}
+        title={s4.title}
+        lead={s4.lead}
+        controls={
+          <div className="flex w-full flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'chatgpt', label: '22.11 ChatGPT' },
+                { id: 'gpt4', label: '23.03 GPT-4' },
+                { id: 'llama2', label: '23.07 LLaMA 2' },
+                { id: 'multimodal', label: '24.05 4o/Gemini' },
+                { id: 'claude35', label: '24.06 Claude 3.5' },
+              ] as const
+            ).map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setMilestone(m.id)}
+                className="font-mono-num rounded-full px-2.5 py-1 text-[11px] font-semibold"
+                style={{
+                  backgroundColor: milestone === m.id ? 'var(--color-accent)' : 'var(--color-bg-surface)',
+                  color: milestone === m.id ? '#ffffff' : 'var(--color-text-secondary)',
+                }}
+              >
+                {m.label}
+              </button>
             ))}
           </div>
-
-          <div className="mt-3 pt-1">
-            <SourceDetailsFold
-              title="展开核心机制与工程依据"
-              accentColor="var(--color-accent)"
-              items={spec.details}
-              codeSnippet={spec.formula}
-            />
-          </div>
-        </motion.div>
-      </div>
+        }
+        figure={<OpenMultimodalSvg milestone={milestone} />}
+        insights={s4.insights}
+        detailsTitle="展开核心机制与工程依据"
+        details={s4.details}
+        formula={s4.formula}
+      />
     </div>
   );
 }

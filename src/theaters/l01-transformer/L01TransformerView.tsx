@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
-import { motion } from 'motion/react';
-import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
-import { GlossaryText } from '@/components/glossary/GlossaryText';
-import { SourceDetailsFold, type SourceDetailItem } from '@/components/theater/SourceDetailsFold';
+import { useEffect, useState } from 'react';
+import { Pause, Play } from 'lucide-react';
+import { BookSection } from '@/components/book/BookSection';
+import type { SourceDetailItem } from '@/components/theater/SourceDetailsFold';
 import {
   ArchitectureSplitSvg,
   Attention7StepsSvg,
@@ -201,7 +200,7 @@ const ATTENTION_STEP_PANELS: Record<number, PanelContent> = {
     details: [
       {
         heading: '双向注意力 vs 生成模型的因果掩码',
-        detail: '本步演示的是双向注意力（Encoder 视角，所以 "it" 能关注到后面的 "tired"）；在 GPT / Claude / DeepSeek 等 Decoder-only 生成模型中，会在第 3 步 Softmax 之前把矩阵右上角未来位置设为 −∞（e^(−∞)=0），只允许关注左侧历史词（详见 Tab 04）。',
+        detail: '本步演示的是双向注意力（Encoder 视角，所以 "it" 能关注到后面的 "tired"）；在 GPT / Claude / DeepSeek 等 Decoder-only 生成模型中，会在第 3 步 Softmax 之前把矩阵右上角未来位置设为 −∞（e^(−∞)=0），只允许关注左侧历史词（详见 1.4 节）。',
       },
     ],
     formula: '① score = Q·Kᵀ   →   ② scaled = score / √d   →   ③ weight = e^scaled / Σe^scaled',
@@ -440,7 +439,6 @@ const ASPECTS: AspectSpec[] = [
 ];
 
 export function L01TransformerView() {
-  const [activeId, setActiveId] = useState<L01AspectId>('rnn-vs-transformer');
   const [rnnStep, setRnnStep] = useState<number>(7);
   const [isPlayingRnn, setIsPlayingRnn] = useState<boolean>(false);
   const [attnFocusIdx, setAttnFocusIdx] = useState<number>(7);
@@ -453,7 +451,7 @@ export function L01TransformerView() {
   const [arch, setArch] = useState<ArchRouteId>('decoder');
 
   useEffect(() => {
-    if (!isPlayingRnn || activeId !== 'rnn-vs-transformer') return;
+    if (!isPlayingRnn) return;
     const timer = window.setInterval(() => {
       setRnnStep((prev) => {
         if (prev >= L01_EXAMPLE_WORDS.length - 1) {
@@ -464,424 +462,325 @@ export function L01TransformerView() {
       });
     }, 950);
     return () => window.clearInterval(timer);
-  }, [isPlayingRnn, activeId]);
+  }, [isPlayingRnn]);
 
-  const activeIdx = ASPECTS.findIndex((a) => a.id === activeId);
-  const spec = ASPECTS[activeIdx] ?? ASPECTS[0];
-  const panel: PanelContent =
-    activeId === 'attention-7-steps' ? (ATTENTION_STEP_PANELS[step] ?? spec) : spec;
-
-  const handleStep = useCallback(
-    (delta: number) => {
-      const nextIdx = (activeIdx + delta + ASPECTS.length) % ASPECTS.length;
-      setActiveId(ASPECTS[nextIdx].id);
-    },
-    [activeIdx],
-  );
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-      if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        handleStep(1);
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        handleStep(-1);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleStep]);
+  const s1 = ASPECTS[0];
+  const s2Base = ASPECTS[1];
+  const s2 = ATTENTION_STEP_PANELS[step] ?? s2Base;
+  const s3 = ASPECTS[2];
+  const s4 = ASPECTS[3];
 
   return (
-    <div className="w-full space-y-4">
-      {/* Top Aspect Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" aria-label="L1 图解维度切换" className="flex flex-wrap items-center gap-2">
-          {ASPECTS.map((item) => {
-            const selected = item.id === activeId;
-            return (
+    <div className="w-full space-y-12">
+      {/* 1.1 RNN Bottleneck vs Self-Attention */}
+      <BookSection
+        id="sec-rnn-vs-transformer"
+        numberLabel="1.1"
+        shortLabel={s1.shortLabel}
+        title={s1.title}
+        lead={s1.lead}
+        isFirst
+        controls={
+          <div className="flex w-full flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
               <button
-                key={item.id}
                 type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => setActiveId(item.id)}
-                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors"
+                onClick={() => {
+                  if (isPlayingRnn) {
+                    setIsPlayingRnn(false);
+                  } else {
+                    setRnnStep(0);
+                    setIsPlayingRnn(true);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-opacity hover:opacity-90"
                 style={{
-                  backgroundColor: selected ? 'var(--color-accent)' : 'var(--color-bg-surface)',
-                  color: selected ? '#ffffff' : 'var(--color-text-secondary)',
+                  backgroundColor: 'var(--color-accent)',
+                  color: '#ffffff',
                 }}
               >
-                <span className="font-mono-num opacity-80">{item.code}</span>
-                <span>{item.shortLabel}</span>
+                {isPlayingRnn ? <Pause size={12} /> : <Play size={12} />}
+                <span>{isPlayingRnn ? '暂停演示' : '从第 1 词逐步演示'}</span>
               </button>
-            );
-          })}
-        </div>
+              <span className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
+                或直接点击图中的词
+              </span>
+            </div>
 
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => handleStep(-1)}
-            aria-label="上一个图解"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-opacity hover:opacity-80"
-            style={{ backgroundColor: 'var(--color-bg-surface)', color: 'var(--color-text-secondary)' }}
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <span className="font-mono-num px-1.5 text-xs font-semibold" style={{ color: 'var(--color-text-muted)' }}>
-            {activeIdx + 1} / {ASPECTS.length}
-          </span>
-          <button
-            type="button"
-            onClick={() => handleStep(1)}
-            aria-label="下一个图解"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-opacity hover:opacity-80"
-            style={{ backgroundColor: 'var(--color-bg-surface)', color: 'var(--color-text-secondary)' }}
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsPlayingRnn(false);
+                  setRnnStep((s) => Math.max(0, s - 1));
+                }}
+                disabled={rnnStep === 0}
+                className="rounded-full px-2.5 py-1 text-[11px] font-semibold disabled:opacity-35"
+                style={{
+                  backgroundColor: 'var(--color-bg-surface)',
+                  color: 'var(--color-text-secondary)',
+                }}
+              >
+                上一词
+              </button>
+              <span
+                className="font-mono-num px-1.5 text-[11px] font-bold"
+                style={{ color: 'var(--color-text-primary)' }}
+              >
+                {rnnStep + 1} / {L01_EXAMPLE_WORDS.length}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsPlayingRnn(false);
+                  setRnnStep((s) => Math.min(L01_EXAMPLE_WORDS.length - 1, s + 1));
+                }}
+                disabled={rnnStep === L01_EXAMPLE_WORDS.length - 1}
+                className="rounded-full px-2.5 py-1 text-[11px] font-semibold disabled:opacity-35"
+                style={{
+                  backgroundColor: 'var(--color-bg-surface)',
+                  color: 'var(--color-text-secondary)',
+                }}
+              >
+                下一词
+              </button>
+            </div>
+          </div>
+        }
+        figure={
+          <RnnVsTransformerSvg
+            rnnStep={rnnStep}
+            attnFocusIdx={attnFocusIdx}
+            onSelectRnnStep={(idx) => {
+              setIsPlayingRnn(false);
+              setRnnStep(idx);
+            }}
+            onSelectAttnFocus={setAttnFocusIdx}
+          />
+        }
+        insights={s1.insights}
+        detailsTitle="展开核心公式与机制补充"
+        details={s1.details}
+        formula={s1.formula}
+      />
 
-      {/* Main Split Stage */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Left Interactive Canvas */}
-        <div className="surface-outer flex flex-col gap-3 p-4 sm:p-5 lg:col-span-7">
-          {/* Interactive Controls Bar tailored to each aspect */}
-          <div
-            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5"
-            style={{ backgroundColor: 'var(--color-bg-nested)' }}
-          >
-            {activeId === 'rnn-vs-transformer' && (
-              <div className="flex w-full flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
+      {/* 1.2 Transformer 8-Step Forward Walkthrough */}
+      <BookSection
+        id="sec-transformer-8steps"
+        numberLabel="1.2"
+        shortLabel={s2Base.shortLabel}
+        title={s2.title}
+        lead={s2.lead}
+        controls={
+          <div className="flex w-full flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { s: 1, label: '1. BPE' },
+                  { s: 2, label: '2. ID' },
+                  { s: 3, label: '3. Emb' },
+                  { s: 4, label: '4. Pos' },
+                  { s: 5, label: '5. QKV' },
+                  { s: 6, label: '6. Attn' },
+                  { s: 7, label: '7. 融合V' },
+                  { s: 8, label: '8. 吐字' },
+                ] as const
+              ).map(({ s, label }) => {
+                const active = step === s;
+                const done = s < step;
+                return (
                   <button
+                    key={s}
                     type="button"
-                    onClick={() => {
-                      if (isPlayingRnn) {
-                        setIsPlayingRnn(false);
-                      } else {
-                        setRnnStep(0);
-                        setIsPlayingRnn(true);
-                      }
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-opacity hover:opacity-90"
+                    onClick={() => setStep(s)}
+                    className="font-mono-num rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors"
                     style={{
-                      backgroundColor: 'var(--color-accent)',
-                      color: '#ffffff',
+                      backgroundColor: active
+                        ? 'var(--color-accent)'
+                        : done
+                          ? 'var(--color-accent-soft)'
+                          : 'var(--color-bg-surface)',
+                      color: active
+                        ? '#ffffff'
+                        : done
+                          ? 'var(--color-accent)'
+                          : 'var(--color-text-secondary)',
                     }}
                   >
-                    {isPlayingRnn ? <Pause size={12} /> : <Play size={12} />}
-                    <span>{isPlayingRnn ? '暂停演示' : '从第 1 词逐步演示'}</span>
+                    {label}
                   </button>
-                  <span className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                    或直接点击图中的词
-                  </span>
-                </div>
+                );
+              })}
+            </div>
 
-                <div className="flex items-center gap-1">
+            {step === 6 && (
+              <div className="flex items-center gap-1">
+                {(['it', 'was', 'tired'] as const).map((t, idx) => (
                   <button
+                    key={t}
                     type="button"
                     onClick={() => {
-                      setIsPlayingRnn(false);
-                      setRnnStep((s) => Math.max(0, s - 1));
+                      setSelectedToken(idx as 0 | 1 | 2);
+                      setSelectedCol(idx as 0 | 1 | 2);
                     }}
-                    disabled={rnnStep === 0}
-                    className="rounded-full px-2.5 py-1 text-[11px] font-semibold disabled:opacity-35"
+                    className="font-mono-num rounded-full px-2.5 py-1 text-[11px] font-semibold"
                     style={{
-                      backgroundColor: 'var(--color-bg-surface)',
-                      color: 'var(--color-text-secondary)',
+                      backgroundColor:
+                        selectedToken === idx ? 'var(--color-signal)' : 'var(--color-bg-surface)',
+                      color: selectedToken === idx ? '#ffffff' : 'var(--color-text-secondary)',
                     }}
                   >
-                    上一词
+                    Q:{t}
                   </button>
-                  <span className="font-mono-num px-1.5 text-[11px] font-bold" style={{ color: 'var(--color-text-primary)' }}>
-                    {rnnStep + 1} / {L01_EXAMPLE_WORDS.length}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsPlayingRnn(false);
-                      setRnnStep((s) => Math.min(L01_EXAMPLE_WORDS.length - 1, s + 1));
-                    }}
-                    disabled={rnnStep === L01_EXAMPLE_WORDS.length - 1}
-                    className="rounded-full px-2.5 py-1 text-[11px] font-semibold disabled:opacity-35"
-                    style={{
-                      backgroundColor: 'var(--color-bg-surface)',
-                      color: 'var(--color-text-secondary)',
-                    }}
-                  >
-                    下一词
-                  </button>
-                </div>
+                ))}
               </div>
             )}
-
-            {activeId === 'attention-7-steps' && (
-              <div className="flex w-full flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {(
-                    [
-                      { s: 1, label: '1. BPE' },
-                      { s: 2, label: '2. ID' },
-                      { s: 3, label: '3. Emb' },
-                      { s: 4, label: '4. Pos' },
-                      { s: 5, label: '5. QKV' },
-                      { s: 6, label: '6. Attn' },
-                      { s: 7, label: '7. 融合V' },
-                      { s: 8, label: '8. 吐字' },
-                    ] as const
-                  ).map(({ s, label }) => {
-                    const active = step === s;
-                    const done = s < step;
-                    return (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() => setStep(s)}
-                        className="font-mono-num rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors"
-                        style={{
-                          backgroundColor: active
-                            ? 'var(--color-accent)'
-                            : done
-                              ? 'var(--color-accent-soft)'
-                              : 'var(--color-bg-surface)',
-                          color: active
-                            ? '#ffffff'
-                            : done
-                              ? 'var(--color-accent)'
-                              : 'var(--color-text-secondary)',
-                        }}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {step === 6 && (
-                  <div className="flex items-center gap-1">
-                    {(['it', 'was', 'tired'] as const).map((t, idx) => (
-                      <button
-                        key={t}
-                        type="button"
-                        onClick={() => {
-                          setSelectedToken(idx as 0 | 1 | 2);
-                          setSelectedCol(idx as 0 | 1 | 2);
-                        }}
-                        className="font-mono-num rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                        style={{
-                          backgroundColor:
-                            selectedToken === idx ? 'var(--color-signal)' : 'var(--color-bg-surface)',
-                          color: selectedToken === idx ? '#ffffff' : 'var(--color-text-secondary)',
-                        }}
-                      >
-                        Q:{t}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {step === 7 && (
-                  <div className="flex items-center gap-1">
-                    {(
-                      [
-                        { id: 'weighted-v', label: '① 单头融合 V' },
-                        { id: 'scale-stack', label: '② 多头 · FFN · 堆叠 N 层' },
-                      ] as const
-                    ).map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => setStep7Mode(m.id)}
-                        className="rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors"
-                        style={{
-                          backgroundColor: step7Mode === m.id ? 'var(--color-signal)' : 'var(--color-bg-surface)',
-                          color: step7Mode === m.id ? '#ffffff' : 'var(--color-text-secondary)',
-                        }}
-                      >
-                        {m.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {step === 8 && (
-                  <div className="flex items-center gap-1">
-                    <span className="text-[11px] font-semibold" style={{ color: 'var(--color-text-muted)' }}>
-                      温度:
-                    </span>
-                    {([0, 0.5, 1, 2] as const).map((t) => (
-                      <button
-                        key={t}
-                        type="button"
-                        onClick={() => setTemperature(t)}
-                        className="font-mono-num rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors"
-                        style={{
-                          backgroundColor: temperature === t ? 'var(--color-signal)' : 'var(--color-bg-surface)',
-                          color: temperature === t ? '#ffffff' : 'var(--color-text-secondary)',
-                        }}
-                      >
-                        T={t.toFixed(1)}
-                      </button>
-                    ))}
-                  </div>
-                )}
+            {step === 7 && (
+              <div className="flex items-center gap-1">
+                {(
+                  [
+                    { id: 'weighted-v', label: '① 单头融合 V' },
+                    { id: 'scale-stack', label: '② 多头 · FFN · 堆叠 N 层' },
+                  ] as const
+                ).map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setStep7Mode(m.id)}
+                    className="rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors"
+                    style={{
+                      backgroundColor:
+                        step7Mode === m.id ? 'var(--color-signal)' : 'var(--color-bg-surface)',
+                      color: step7Mode === m.id ? '#ffffff' : 'var(--color-text-secondary)',
+                    }}
+                  >
+                    {m.label}
+                  </button>
+                ))}
               </div>
             )}
-
-            {activeId === 'position-rope' && (
-              <>
-                <span className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
-                  把「猫追狗」整句往后平移：
+            {step === 8 && (
+              <div className="flex items-center gap-1">
+                <span className="text-[11px] font-semibold" style={{ color: 'var(--color-text-muted)' }}>
+                  温度:
                 </span>
-                <div className="flex items-center gap-1.5">
-                  {([0, 100, 3500] as const).map((off) => (
-                    <button
-                      key={off}
-                      type="button"
-                      onClick={() => setOffset(off)}
-                      className="font-mono-num rounded-full px-3 py-1 text-xs font-semibold"
-                      style={{
-                        backgroundColor: offset === off ? 'var(--color-accent)' : 'var(--color-bg-surface)',
-                        color: offset === off ? '#ffffff' : 'var(--color-text-secondary)',
-                      }}
-                    >
-                      {off === 0 ? '原位 (0)' : `+${off} 位`}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-
-            {activeId === 'encoder-decoder-split' && (
-              <>
-                <span className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
-                  切换架构变体：
-                </span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {(
-                    [
-                      { id: 'encoder', label: 'Encoder-only (BERT)' },
-                      { id: 'enc-dec', label: 'Encoder-Decoder (T5)' },
-                      { id: 'decoder', label: 'Decoder-only (GPT)' },
-                    ] as const
-                  ).map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setArch(item.id)}
-                      className="rounded-full px-3 py-1 text-xs font-semibold"
-                      style={{
-                        backgroundColor: arch === item.id ? 'var(--color-accent)' : 'var(--color-bg-surface)',
-                        color: arch === item.id ? '#ffffff' : 'var(--color-text-secondary)',
-                      }}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </>
+                {([0, 0.5, 1, 2] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setTemperature(t)}
+                    className="font-mono-num rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors"
+                    style={{
+                      backgroundColor:
+                        temperature === t ? 'var(--color-signal)' : 'var(--color-bg-surface)',
+                      color: temperature === t ? '#ffffff' : 'var(--color-text-secondary)',
+                    }}
+                  >
+                    T={t.toFixed(1)}
+                  </button>
+                ))}
+              </div>
             )}
           </div>
+        }
+        figure={
+          <Attention7StepsSvg
+            step={step}
+            selectedToken={selectedToken}
+            selectedCol={selectedCol}
+            onSelectCell={(r, c) => {
+              setSelectedToken(r);
+              setSelectedCol(c);
+            }}
+            step7Mode={step7Mode}
+            temperature={temperature}
+          />
+        }
+        insights={s2.insights}
+        detailsTitle="展开当前步骤公式与补充"
+        details={s2.details}
+        formula={s2.formula}
+      />
 
-          <motion.div
-            key={`${activeId}-${step}-${step7Mode}-${temperature}-${offset}-${arch}-${selectedToken}-${selectedCol}`}
-            initial={{ opacity: 0.65 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.16 }}
-            className="flex min-h-[380px] flex-1 items-center justify-center sm:min-h-[460px]"
-          >
-            {activeId === 'rnn-vs-transformer' && (
-              <RnnVsTransformerSvg
-                rnnStep={rnnStep}
-                attnFocusIdx={attnFocusIdx}
-                onSelectRnnStep={(idx) => {
-                  setIsPlayingRnn(false);
-                  setRnnStep(idx);
-                }}
-                onSelectAttnFocus={setAttnFocusIdx}
-              />
-            )}
-            {activeId === 'attention-7-steps' && (
-              <Attention7StepsSvg
-                step={step}
-                selectedToken={selectedToken}
-                selectedCol={selectedCol}
-                onSelectCell={(r, c) => {
-                  setSelectedToken(r);
-                  setSelectedCol(c);
-                }}
-                step7Mode={step7Mode}
-                temperature={temperature}
-              />
-            )}
-            {activeId === 'position-rope' && <PositionRopeSvg offset={offset} />}
-            {activeId === 'encoder-decoder-split' && <ArchitectureSplitSvg arch={arch} />}
-          </motion.div>
-        </div>
-
-        {/* Right Explanation Panel (dynamically syncs with Step 1..7 on Tab 02) */}
-        <motion.div
-          key={activeId === 'attention-7-steps' ? `${spec.id}-step-${step}` : spec.id}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
-          className="flex flex-col px-2 py-1 lg:col-span-5 lg:px-3"
-        >
-          <h3 className="text-lg font-bold leading-snug tracking-tight" style={{ color: 'var(--color-text-primary)' }}>
-            {panel.title}
-          </h3>
-          <p className="mt-2 text-[13px] leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-            <GlossaryText text={panel.lead} />
-          </p>
-
-          <div className="mt-4 space-y-2.5">
-            {panel.insights.map((item) => (
-              <div
-                key={item.tag}
-                className="rounded-2xl px-4 py-3"
-                style={{ backgroundColor: 'var(--color-bg-surface)' }}
-              >
-                <span
-                  className="inline-block rounded-full px-2 py-0.5 text-[10.5px] font-bold"
+      {/* 1.3 Absolute Position vs RoPE */}
+      <BookSection
+        id="sec-rope-position"
+        numberLabel="1.3"
+        shortLabel={s3.shortLabel}
+        title={s3.title}
+        lead={s3.lead}
+        controls={
+          <>
+            <span className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
+              把「猫追狗」整句往后平移：
+            </span>
+            <div className="flex items-center gap-1.5">
+              {([0, 100, 3500] as const).map((off) => (
+                <button
+                  key={off}
+                  type="button"
+                  onClick={() => setOffset(off)}
+                  className="font-mono-num rounded-full px-3 py-1 text-xs font-semibold"
                   style={{
-                    backgroundColor: 'var(--color-accent-soft)',
-                    color: 'var(--color-accent)',
+                    backgroundColor: offset === off ? 'var(--color-accent)' : 'var(--color-bg-surface)',
+                    color: offset === off ? '#ffffff' : 'var(--color-text-secondary)',
                   }}
                 >
-                  {item.tag}
-                </span>
-                <h4 className="mt-1.5 text-[13px] font-bold leading-snug" style={{ color: 'var(--color-text-primary)' }}>
-                  {item.heading}
-                </h4>
-                <p className="mt-1 text-[12px] leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-                  <GlossaryText text={item.body} />
-                </p>
-              </div>
-            ))}
-          </div>
+                  {off === 0 ? '原位 (0)' : `+${off} 位`}
+                </button>
+              ))}
+            </div>
+          </>
+        }
+        figure={<PositionRopeSvg offset={offset} />}
+        insights={s3.insights}
+        detailsTitle="展开核心公式与机制补充"
+        details={s3.details}
+        formula={s3.formula}
+      />
 
-          <div className="mt-3 pt-1">
-            <SourceDetailsFold
-              title="展开核心公式与机制补充"
-              accentColor="var(--color-accent)"
-              items={panel.details}
-              codeSnippet={panel.formula}
-            />
-          </div>
-        </motion.div>
-      </div>
+      {/* 1.4 Encoder vs Decoder Split */}
+      <BookSection
+        id="sec-arch-families"
+        numberLabel="1.4"
+        shortLabel={s4.shortLabel}
+        title={s4.title}
+        lead={s4.lead}
+        controls={
+          <>
+            <span className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
+              切换架构变体：
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'encoder', label: 'Encoder-only (BERT)' },
+                  { id: 'enc-dec', label: 'Encoder-Decoder (T5)' },
+                  { id: 'decoder', label: 'Decoder-only (GPT)' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setArch(item.id)}
+                  className="rounded-full px-3 py-1 text-xs font-semibold"
+                  style={{
+                    backgroundColor: arch === item.id ? 'var(--color-accent)' : 'var(--color-bg-surface)',
+                    color: arch === item.id ? '#ffffff' : 'var(--color-text-secondary)',
+                  }}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </>
+        }
+        figure={<ArchitectureSplitSvg arch={arch} />}
+        insights={s4.insights}
+        detailsTitle="展开核心公式与机制补充"
+        details={s4.details}
+        formula={s4.formula}
+      />
     </div>
   );
 }

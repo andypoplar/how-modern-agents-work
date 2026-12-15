@@ -1,11 +1,8 @@
-import { useState } from 'react';
-import { motion } from 'motion/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { AspectBookFlow } from '@/components/book/AspectBookFlow';
 import {
   ClaudeCodeMemoryAspectSvg,
   type ClaudeCodeMemoryAspectId,
 } from './ClaudeCodeMemoryAspectSvgs';
-import { GlossaryText } from '@/components/glossary/GlossaryText';
 
 interface AspectKeyPoint {
   heading: string;
@@ -153,225 +150,22 @@ export const CLAUDE_CODE_MEMORY_ASPECTS: ClaudeCodeMemoryAspectSpec[] = [
 ];
 
 export function ClaudeCodeMemoryView() {
-  const [activeId, setActiveId] = useState<ClaudeCodeMemoryAspectId>('memory-what');
-  const currentIdx = CLAUDE_CODE_MEMORY_ASPECTS.findIndex((a) => a.id === activeId);
-  const aspect = CLAUDE_CODE_MEMORY_ASPECTS[currentIdx] ?? CLAUDE_CODE_MEMORY_ASPECTS[0];
-
-  const handleStep = (delta: -1 | 1) => {
-    const nextIdx = Math.max(0, Math.min(CLAUDE_CODE_MEMORY_ASPECTS.length - 1, currentIdx + delta));
-    setActiveId(CLAUDE_CODE_MEMORY_ASPECTS[nextIdx].id);
-  };
-
   return (
-    <div className="w-full space-y-5">
-      {/* 4 Aspect Pills (No fake linear playback) */}
-      <div className="flex flex-wrap items-center gap-2">
-        {CLAUDE_CODE_MEMORY_ASPECTS.map((item) => {
-          const active = item.id === activeId;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setActiveId(item.id)}
-              className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-colors"
-              style={{
-                backgroundColor: active ? 'var(--color-brand-claude)' : 'var(--color-bg-surface)',
-                color: active ? '#FFFFFF' : 'var(--color-text-secondary)',
-              }}
-            >
-              <span className="font-mono-num opacity-80">{item.code}</span>
-              <span>{item.shortLabel}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Main Split: Dedicated Structural Diagram (Left) + Mechanism Breakdown (Right) */}
-      <div className="grid grid-cols-1 gap-6 lg:h-[640px] lg:grid-cols-12">
-        {/* LEFT: Dedicated Aspect Structure SVG */}
-        <div className="surface-outer flex flex-col p-5 md:p-7 lg:col-span-7 lg:h-full lg:min-h-0">
-          <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <span
-                className="font-mono-num rounded-full px-3 py-1 text-xs font-semibold"
-                style={{
-                  backgroundColor: 'var(--color-brand-claude-soft)',
-                  color: 'var(--color-brand-claude)',
-                }}
-              >
-                Claude Code · 维度 {aspect.code}
-              </span>
-              <span className="text-xs font-semibold" style={{ color: 'var(--color-text-primary)' }}>
-                {aspect.shortLabel}
-              </span>
-            </div>
-
-            <span className="font-mono-num text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-              {currentIdx + 1} / {CLAUDE_CODE_MEMORY_ASPECTS.length} 个核心维度
-            </span>
-          </div>
-
-          <motion.div
-            key={aspect.id}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.22 }}
-            className="flex flex-1 min-h-0 items-center justify-center"
-          >
-            <ClaudeCodeMemoryAspectSvg aspectId={aspect.id} />
-          </motion.div>
-
-          <div className="mt-3 flex shrink-0 items-center justify-between pt-2">
-            <span className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-              01~02 聚焦长期记忆（存什么 / 何时读写），03~04 聚焦技能（披露 / 隔离保活）
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                disabled={currentIdx <= 0}
-                onClick={() => handleStep(-1)}
-                aria-label="上一个维度"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35"
-                style={{
-                  backgroundColor: 'var(--color-bg-surface)',
-                  color: 'var(--color-text-primary)',
-                }}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                disabled={currentIdx >= CLAUDE_CODE_MEMORY_ASPECTS.length - 1}
-                onClick={() => handleStep(1)}
-                aria-label="下一个维度"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35"
-                style={{
-                  backgroundColor: 'var(--color-bg-surface)',
-                  color: 'var(--color-text-primary)',
-                }}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* RIGHT: Transparent Panel with Meta Cells + Key Mechanisms */}
-        <div className="flex min-w-0 flex-col p-5 lg:col-span-5 lg:h-full lg:min-h-0">
-          <motion.div
-            key={aspect.id}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2 }}
-            className="flex min-w-0 flex-1 min-h-0 flex-col"
-          >
-            <div className="min-w-0 flex-1 min-h-0 space-y-3 overflow-y-auto pb-1 pr-1">
-              <div>
-                <h3
-                  className="text-lg font-semibold leading-snug tracking-tight"
-                  style={{ color: 'var(--color-text-primary)' }}
-                >
-                  <GlossaryText text={aspect.title} />
-                </h3>
-                <p
-                  className="mt-1.5 text-[13px] leading-relaxed"
-                  style={{ color: 'var(--color-text-secondary)' }}
-                >
-                  <GlossaryText text={aspect.overview} />
-                </p>
-              </div>
-
-              {/* 3 Compact Meta Cells */}
-              <div className="grid grid-cols-3 gap-2">
-                {aspect.metaCells.map((cell) => (
-                  <div
-                    key={cell.label}
-                    className="rounded-xl px-3 py-2"
-                    style={{ backgroundColor: 'var(--color-bg-subtle)' }}
-                  >
-                    <div className="text-[10px] font-semibold" style={{ color: 'var(--color-text-muted)' }}>
-                      {cell.label}
-                    </div>
-                    <div
-                      className="mt-0.5 text-[11.5px] font-semibold leading-snug"
-                      style={{ color: 'var(--color-text-primary)' }}
-                    >
-                      {cell.value}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Key Mechanisms */}
-              <div className="space-y-2">
-                <div
-                  className="text-[11px] font-semibold uppercase tracking-wider"
-                  style={{ color: 'var(--color-text-muted)' }}
-                >
-                  关键机制
-                </div>
-                <ul className="space-y-2">
-                  {aspect.keyPoints.map((pt, i) => (
-                    <li
-                      key={i}
-                      className="rounded-xl px-3.5 py-2.5 text-[12.5px] leading-relaxed"
-                      style={{
-                        backgroundColor: 'var(--color-bg-subtle)',
-                        color: 'var(--color-text-primary)',
-                      }}
-                    >
-                      <div className="flex items-center gap-2 font-semibold">
-                        <span
-                          className="font-mono-num text-[11px] font-bold"
-                          style={{ color: 'var(--color-brand-claude)' }}
-                        >
-                          0{i + 1}
-                        </span>
-                        <span>
-                          <GlossaryText text={pt.heading} />
-                        </span>
-                      </div>
-                      <p
-                        className="mt-1 text-[12px] leading-relaxed"
-                        style={{ color: 'var(--color-text-secondary)' }}
-                      >
-                        <GlossaryText text={pt.body} />
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* Source & Code Snippet */}
-              <div className="min-w-0">
-                <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                  <span
-                    className="shrink-0 whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider"
-                    style={{ color: 'var(--color-text-muted)' }}
-                  >
-                    核心源码
-                  </span>
-                  <span
-                    className="font-mono-num min-w-0 break-words text-[11px]"
-                    style={{ color: 'var(--color-text-muted)' }}
-                  >
-                    {aspect.file}
-                  </span>
-                </div>
-                <pre
-                  className="font-mono-num max-w-full overflow-x-auto whitespace-pre-wrap break-words rounded-xl px-3.5 py-2.5 text-[11.5px] leading-relaxed"
-                  style={{
-                    backgroundColor: 'var(--color-bg-subtle)',
-                    color: 'var(--color-text-primary)',
-                  }}
-                >
-                  <code className="block whitespace-pre-wrap break-words">{aspect.codeSnippet}</code>
-                </pre>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      </div>
-    </div>
+    <AspectBookFlow
+      items={CLAUDE_CODE_MEMORY_ASPECTS.map((item) => ({
+        id: item.id,
+        code: item.code,
+        shortLabel: item.shortLabel,
+        title: item.title,
+        lead: item.overview,
+        figure: <ClaudeCodeMemoryAspectSvg aspectId={item.id} />,
+        metaCells: item.metaCells,
+        keyPoints: item.keyPoints,
+        file: item.file,
+        codeSnippet: item.codeSnippet,
+      }))}
+      accentColor="var(--color-brand-claude)"
+      accentSoft="var(--color-brand-claude-soft)"
+    />
   );
 }

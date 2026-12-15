@@ -1,6 +1,3 @@
-import { useState } from 'react';
-import { motion } from 'motion/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { AgentParadigmsSvg, type AgentParadigmId } from './AgentParadigmsSvg';
 import { ParadigmDetailSvg } from './ParadigmDetailSvgs';
 import { GlossaryText } from '@/components/glossary/GlossaryText';
@@ -227,384 +224,175 @@ const QUICK_SELECTION = [
   },
 ];
 
-const PARADIGM_PILLS: Array<{ id: AgentParadigmId | null; label: string }> = [
-  { id: null, label: '全景坐标' },
-  { id: 'react-loop', label: '01 ReAct' },
-  { id: 'microkernel', label: '02 微内核' },
-  { id: 'state-graph', label: '03 LangGraph' },
-  { id: 'role-multi-agent', label: '04 CrewAI' },
-  { id: 'lightweight-sdk', label: '05 轻量 SDK' },
-];
-
 export function AgentParadigmsView() {
-  const [activeId, setActiveId] = useState<AgentParadigmId | null>(null);
-
-  const activeItem = activeId ? PARADIGMS.find((p) => p.id === activeId) ?? null : null;
-
-  const handleToggle = (id: AgentParadigmId) => {
-    setActiveId((prev) => (prev === id ? null : id));
+  const scrollToParadigm = (id: AgentParadigmId) => {
+    const el = document.getElementById(`paradigm-${id}`);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   return (
-    <div className="w-full">
-      <div className="grid grid-cols-1 gap-6 lg:h-[700px] lg:grid-cols-12">
-        {/* LEFT: Spectrum Overview OR Full-Size Paradigm Architecture Diagram */}
-        <div className="surface-outer flex flex-col p-5 md:p-6 lg:col-span-7 lg:h-full lg:min-h-0">
-          <div className="mb-3 flex shrink-0 flex-wrap items-center justify-center gap-1.5">
-            {PARADIGM_PILLS.map((pill) => {
-              const selected = activeId === pill.id;
-              const activeBg =
-                pill.id === 'react-loop'
-                  ? 'var(--color-brand-claude)'
-                  : pill.id === 'microkernel'
-                    ? 'var(--color-brand-deepseek)'
-                    : pill.id === 'lightweight-sdk'
-                      ? 'var(--color-success)'
-                      : 'var(--color-accent)';
-              return (
-                <button
-                  key={pill.label}
-                  type="button"
-                  onClick={() => setActiveId(pill.id)}
-                  className="inline-flex items-center whitespace-nowrap rounded-full px-3 py-1 text-[11.5px] font-semibold transition-colors"
-                  style={{
-                    backgroundColor: selected ? activeBg : 'var(--color-bg-nested)',
-                    color: selected ? '#FFFFFF' : 'var(--color-text-secondary)',
-                  }}
-                >
-                  {pill.label}
-                </button>
-              );
-            })}
-          </div>
+    <div className="w-full space-y-14">
+      {/* Panorama Overview Section */}
+      <section
+        id="paradigm-overview"
+        data-book-section="总览 · 5 大派别"
+        className="scroll-mt-24 space-y-6"
+      >
+        <div className="max-w-3xl space-y-2.5">
+          <h2
+            className="text-xl font-bold leading-snug tracking-tight md:text-2xl"
+            style={{ color: "var(--color-text-primary)" }}
+          >
+            <span
+              className="font-mono-num mr-2.5 text-lg font-bold"
+              style={{ color: "var(--color-accent)" }}
+            >
+              总览
+            </span>
+            不止 Claude Code 与 DeepSeek：主流 Agent 架构分这 5 大派别
+          </h2>
+          <p
+            className="text-[15px] leading-[1.85]"
+            style={{ color: "var(--color-text-secondary)" }}
+          >
+            框架名字层出不穷，但底层都在权衡「流程确定性」与「模型自主度」。先看全局坐标，下面按顺序逐一图解 5 大范式的运作机制与代表框架。
+          </p>
+        </div>
 
-          <div className="relative flex flex-1 min-h-0 items-center justify-center">
-            {activeId ? (
-              <ParadigmDetailSvg paradigmId={activeId} />
-            ) : (
-              <AgentParadigmsSvg activeId={activeId} onSelect={handleToggle} />
-            )}
+        <div className="surface-outer p-3 sm:p-5">
+          <div className="book-figure-canvas mx-auto w-full max-w-[780px]">
+            <AgentParadigmsSvg activeId={null} onSelect={scrollToParadigm} />
           </div>
         </div>
 
-        {/* RIGHT: Overview OR Selected Paradigm Details */}
-        <div className="flex min-w-0 flex-col px-6 py-4 lg:col-span-5 lg:h-full lg:min-h-0">
-          {activeItem ? (
-            <motion.div
-              key={activeItem.id}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-              className="flex min-w-0 flex-1 min-h-0 flex-col"
-            >
-              <div className="min-w-0 flex-1 min-h-0 space-y-2.5 overflow-y-auto pb-1 pr-1">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span
-                    className="font-mono-num rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                    style={{ backgroundColor: activeItem.toneSoft, color: activeItem.toneColor }}
-                  >
-                    {activeItem.badge}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setActiveId(null)}
-                    className="rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors"
-                    style={{
-                      backgroundColor: 'var(--color-bg-subtle)',
-                      color: 'var(--color-text-secondary)',
-                    }}
-                  >
-                    返回全景总览
-                  </button>
-                </div>
-
-                <div>
-                  <h3
-                    className="text-lg font-semibold leading-snug tracking-tight"
-                    style={{ color: 'var(--color-text-primary)' }}
-                  >
-                    <GlossaryText text={activeItem.title} />
-                  </h3>
-                  <p
-                    className="mt-1.5 text-sm leading-relaxed"
-                    style={{ color: 'var(--color-text-secondary)' }}
-                  >
-                    <GlossaryText text={activeItem.lead} />
-                  </p>
-                </div>
-
-                <ul className="space-y-1.5">
-                  {activeItem.bullets.map((b) => (
-                    <li
-                      key={b.label}
-                      className="rounded-xl px-3.5 py-2 text-[12.5px] leading-relaxed"
-                      style={{
-                        backgroundColor: 'var(--color-bg-subtle)',
-                        color: 'var(--color-text-primary)',
-                      }}
-                    >
-                      <span
-                        className="mr-2 inline-block rounded-md px-1.5 py-0.5 text-[11px] font-semibold"
-                        style={{ backgroundColor: activeItem.toneSoft, color: activeItem.toneColor }}
-                      >
-                        {b.label}
-                      </span>
-                      <span style={{ color: 'var(--color-text-secondary)' }}>
-                        <GlossaryText text={b.text} />
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-
-                <div
-                  className="rounded-xl p-3"
-                  style={{ backgroundColor: 'var(--color-bg-nested)' }}
-                >
-                  <div className="mb-2 flex items-center gap-1.5 text-[11.5px] font-semibold">
-                    <span
-                      className="rounded-md px-1.5 py-0.5 text-[10.5px]"
-                      style={{ backgroundColor: activeItem.toneSoft, color: activeItem.toneColor }}
-                    >
-                      典型运作
-                    </span>
-                    <span style={{ color: 'var(--color-text-primary)' }}>
-                      {activeItem.exampleTitle}
-                    </span>
-                  </div>
-                  <div className="space-y-2">
-                    {activeItem.exampleSteps.map((s) => {
-                      const labelColor =
-                        s.tone === 'warn'
-                          ? 'var(--color-danger)'
-                          : s.tone === 'good'
-                            ? 'var(--color-success)'
-                            : activeItem.toneColor;
-                      const boxBg =
-                        s.tone === 'warn'
-                          ? 'var(--color-danger-soft)'
-                          : s.tone === 'good'
-                            ? 'var(--color-success-soft)'
-                            : 'var(--color-bg-surface)';
-                      return (
-                        <div key={s.label} className="space-y-1">
-                          <div className="text-[11px] font-semibold" style={{ color: labelColor }}>
-                            {s.label}
-                          </div>
-                          <pre
-                            className="font-mono-num overflow-x-auto whitespace-pre-wrap break-words rounded-lg px-2.5 py-2 text-[11px] leading-[1.55]"
-                            style={{
-                              backgroundColor: boxBg,
-                              color: 'var(--color-text-primary)',
-                            }}
-                          >
-                            {s.payload}
-                          </pre>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                  <span
-                    className="text-[11px] font-semibold"
-                    style={{ color: 'var(--color-text-muted)' }}
-                  >
-                    代表产品/框架：
-                  </span>
-                  {activeItem.references.map((ref) => (
-                    <span
-                      key={ref}
-                      className="font-mono-num rounded-full px-2.5 py-0.5 text-[11px] font-medium"
-                      style={{
-                        backgroundColor: 'var(--color-bg-subtle)',
-                        color: 'var(--color-text-primary)',
-                      }}
-                    >
-                      {ref}
-                    </span>
-                  ))}
-                </div>
+        <div className="max-w-3xl space-y-3 pt-1">
+          <h3 className="text-base font-bold md:text-[17px]" style={{ color: "var(--color-text-primary)" }}>
+            一句话架构选型速查
+          </h3>
+          <dl
+            className="divide-y"
+            style={{ borderColor: "var(--color-border-subtle)" }}
+          >
+            {QUICK_SELECTION.map((row) => (
+              <div
+                key={row.scene}
+                className="py-2.5 text-[13.5px] leading-relaxed"
+                style={{ borderColor: "var(--color-border-subtle)" }}
+              >
+                <dt className="font-semibold" style={{ color: "var(--color-text-primary)" }}>
+                  {row.scene}
+                </dt>
+                <dd className="mt-0.5" style={{ color: "var(--color-text-secondary)" }}>
+                  {row.pick}
+                </dd>
               </div>
-
-              {/* Bottom Switcher */}
-              <div className="mt-2.5 flex shrink-0 items-center justify-between pt-2">
-                <div className="flex items-center gap-1.5">
-                  {PARADIGMS.map((p) => {
-                    const active = p.id === activeItem.id;
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => setActiveId(p.id)}
-                        title={p.badge}
-                        className="h-1.5 rounded-full transition-all"
-                        style={{
-                          width: active ? '20px' : '6px',
-                          backgroundColor: active ? p.toneColor : 'var(--color-bg-subtle)',
-                        }}
-                      />
-                    );
-                  })}
-                </div>
-                <div className="flex items-center gap-1.5">
-                  {(() => {
-                    const idx = PARADIGMS.findIndex((p) => p.id === activeItem.id);
-                    return (
-                      <>
-                        <button
-                          type="button"
-                          disabled={idx <= 0}
-                          onClick={() => setActiveId(PARADIGMS[idx - 1].id)}
-                          aria-label="上一个范式"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35"
-                          style={{
-                            backgroundColor: 'var(--color-bg-subtle)',
-                            color: 'var(--color-text-primary)',
-                          }}
-                        >
-                          <ChevronLeft className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={idx >= PARADIGMS.length - 1}
-                          onClick={() => setActiveId(PARADIGMS[idx + 1].id)}
-                          aria-label="下一个范式"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35"
-                          style={{
-                            backgroundColor: 'var(--color-bg-subtle)',
-                            color: 'var(--color-text-primary)',
-                          }}
-                        >
-                          <ChevronRight className="h-4 w-4" />
-                        </button>
-                      </>
-                    );
-                  })()}
-                </div>
-              </div>
-            </motion.div>
-          ) : (
-            <motion.div
-              key="overview"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-              className="flex min-w-0 flex-1 min-h-0 flex-col"
-            >
-              <div className="min-w-0 flex-1 min-h-0 space-y-3 overflow-y-auto pr-1">
-                <span
-                  className="font-mono-num inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                  style={{
-                    backgroundColor: 'var(--color-accent-soft)',
-                    color: 'var(--color-accent)',
-                  }}
-                >
-                  行业版图 · 5 大主流 Agent 架构范式
-                </span>
-
-                <div>
-                  <h3
-                    className="text-lg font-semibold leading-snug tracking-tight"
-                    style={{ color: 'var(--color-text-primary)' }}
-                  >
-                    不止 Claude Code 与 DeepSeek：主流 Agent 架构分这 5 大派别
-                  </h3>
-                  <p
-                    className="mt-1.5 text-sm leading-relaxed"
-                    style={{ color: 'var(--color-text-secondary)' }}
-                  >
-                    框架名字层出不穷，但底层都在权衡「流程确定性」与「模型自主度」。本仓库以 Claude Code 和 DeepSeek Harness 做源码级深剖，同时在此标清 LangGraph、CrewAI / AutoGen 与轻量 SDK 的准确坐标。
-                  </p>
-                </div>
-
-                <div className="space-y-2">
-                  {PARADIGMS.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => setActiveId(p.id)}
-                      className="w-full rounded-xl px-3.5 py-2.5 text-left transition-colors"
-                      style={{ backgroundColor: 'var(--color-bg-subtle)' }}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className="text-[12.5px] font-semibold"
-                          style={{ color: 'var(--color-text-primary)' }}
-                        >
-                          {p.badge}
-                        </span>
-                        <ChevronRight
-                          className="h-3.5 w-3.5 shrink-0"
-                          style={{ color: 'var(--color-text-muted)' }}
-                        />
-                      </div>
-                      <p
-                        className="mt-0.5 text-xs leading-relaxed"
-                        style={{ color: 'var(--color-text-secondary)' }}
-                      >
-                        {p.shortDesc}
-                      </p>
-                    </button>
-                  ))}
-                </div>
-
-                <div
-                  className="rounded-xl p-3"
-                  style={{ backgroundColor: 'var(--color-bg-nested)' }}
-                >
-                  <div
-                    className="mb-2 text-[11px] font-semibold"
-                    style={{ color: 'var(--color-accent)' }}
-                  >
-                    一句话架构选型速查
-                  </div>
-                  <div className="space-y-1.5">
-                    {QUICK_SELECTION.map((row) => (
-                      <div
-                        key={row.scene}
-                        className="rounded-lg px-2.5 py-1.5 text-xs leading-relaxed"
-                        style={{ backgroundColor: 'var(--color-bg-subtle)' }}
-                      >
-                        <div
-                          className="font-semibold"
-                          style={{ color: 'var(--color-text-primary)' }}
-                        >
-                          {row.scene}
-                        </div>
-                        <div
-                          className="mt-0.5 text-[11.5px]"
-                          style={{ color: 'var(--color-text-secondary)' }}
-                        >
-                          {row.pick}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-2.5 flex shrink-0 items-center justify-between pt-2">
-                <span className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
-                  点击左侧任意范式查看代表框架与生产取舍
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveId('role-multi-agent')}
-                  className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold transition-colors"
-                  style={{
-                    backgroundColor: 'var(--color-bg-subtle)',
-                    color: 'var(--color-text-primary)',
-                  }}
-                >
-                  <span>看 CrewAI 详解</span>
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </motion.div>
-          )}
+            ))}
+          </dl>
         </div>
-      </div>
+      </section>
+
+      {/* All 5 Paradigms Stacked Sequentially: Full-Width Figure + Pure Book Prose */}
+      {PARADIGMS.map((p) => (
+        <section
+          key={p.id}
+          id={`paradigm-${p.id}`}
+          data-book-section={p.badge}
+          className="scroll-mt-24 space-y-6 pt-12"
+          style={{ borderTop: "1px solid var(--color-border-subtle)" }}
+        >
+          <div className="max-w-3xl space-y-2.5">
+            <div className="font-mono-num text-xs font-bold" style={{ color: p.toneColor }}>
+              {p.badge}
+            </div>
+            <h2
+              className="text-xl font-bold leading-snug tracking-tight md:text-2xl"
+              style={{ color: "var(--color-text-primary)" }}
+            >
+              <GlossaryText text={p.title} />
+            </h2>
+            <p
+              className="text-[15px] leading-[1.85]"
+              style={{ color: "var(--color-text-secondary)" }}
+            >
+              <GlossaryText text={p.lead} />
+            </p>
+          </div>
+
+          <div className="surface-outer p-3 sm:p-5">
+            <div className="book-figure-canvas w-full">
+              <ParadigmDetailSvg paradigmId={p.id} />
+            </div>
+          </div>
+
+          <div className="max-w-3xl space-y-6">
+            {p.bullets.map((b) => (
+              <div key={b.label} className="space-y-1.5">
+                <h3
+                  className="flex items-center gap-2 text-base font-bold leading-snug md:text-[17px]"
+                  style={{ color: "var(--color-text-primary)" }}
+                >
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: p.toneColor }}
+                  />
+                  <span>{b.label}</span>
+                </h3>
+                <p
+                  className="text-[15px] leading-[1.85]"
+                  style={{ color: "var(--color-text-secondary)" }}
+                >
+                  <GlossaryText text={b.text} />
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div
+            className="max-w-3xl space-y-3 pl-4"
+            style={{ borderLeft: `2px solid ${p.toneColor}` }}
+          >
+            <h3 className="text-base font-bold md:text-[17px]" style={{ color: "var(--color-text-primary)" }}>
+              <span className="mr-2" style={{ color: p.toneColor }}>
+                典型运作
+              </span>
+              {p.exampleTitle}
+            </h3>
+            <div className="space-y-2.5">
+              {p.exampleSteps.map((s) => {
+                const labelColor =
+                  s.tone === "warn"
+                    ? "var(--color-danger)"
+                    : s.tone === "good"
+                      ? "var(--color-success)"
+                      : p.toneColor;
+                return (
+                  <div key={s.label} className="space-y-1">
+                    <div className="text-xs font-semibold" style={{ color: labelColor }}>
+                      {s.label}
+                    </div>
+                    <pre
+                      className="font-mono-num overflow-x-auto whitespace-pre-wrap break-words rounded-xl px-4 py-2.5 text-xs leading-relaxed"
+                      style={{
+                        backgroundColor: "var(--color-bg-surface)",
+                        color: "var(--color-text-primary)",
+                      }}
+                    >
+                      {s.payload}
+                    </pre>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="max-w-3xl text-xs" style={{ color: "var(--color-text-muted)" }}>
+            <span className="font-semibold">代表产品 / 框架：</span>
+            <span style={{ color: "var(--color-text-secondary)" }}>
+              {p.references.join(" · ")}
+            </span>
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

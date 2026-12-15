@@ -1,6 +1,4 @@
 import { useState } from 'react';
-import { motion } from 'motion/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { DeepSeekContextSvg } from './DeepSeekContextSvg';
 import { GlossaryText } from '@/components/glossary/GlossaryText';
 import { SourceDetailsFold, type SourceDetailItem } from '@/components/theater/SourceDetailsFold';
@@ -458,33 +456,20 @@ const ALWAYS_VISIBLE = () => true;
 export function DeepSeekContextView() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const selectedStage = selectedId ? STAGES.find((s) => s.id === selectedId) ?? null : null;
-
   const isCurrent = (_order: number, id: string) => selectedId === id;
 
-  const handleReset = () => {
-    setSelectedId(null);
-  };
-
   const handleSelectNode = (_order: number, id: string) => {
-    setSelectedId((prev) => (prev === id ? null : id));
-  };
-
-  const handleStepNav = (delta: -1 | 1) => {
-    const currentOrder = selectedStage ? selectedStage.order : delta > 0 ? 0 : STAGES.length + 1;
-    const nextOrder = Math.max(1, Math.min(STAGES.length, currentOrder + delta));
-    const target = STAGES.find((s) => s.order === nextOrder);
-    if (target) {
-      setSelectedId(target.id);
-    }
+    setSelectedId(id);
+    const el = document.getElementById(`ctx-stage-${id}`);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   return (
     <div className="w-full">
-      <div className="grid grid-cols-1 gap-6 lg:h-[720px] lg:grid-cols-12">
+      <div className="flex flex-col gap-6">
         {/* LEFT: Native 4-Band DeepSeek Context Architecture Diagram */}
-        <div className="surface-outer flex flex-col p-5 md:p-6 lg:col-span-7 lg:h-full lg:min-h-0">
-          <div className="relative flex flex-1 min-h-0 items-center justify-center">
+        <div className="surface-outer p-3 sm:p-5">
+          <div className="book-figure-canvas mx-auto w-full max-w-[780px]">
             <DeepSeekContextSvg
               isVisible={ALWAYS_VISIBLE}
               isCurrent={isCurrent}
@@ -493,96 +478,136 @@ export function DeepSeekContextView() {
           </div>
         </div>
 
-        {/* RIGHT: Architecture Overview OR Selected Card Details */}
-        <div className="flex min-w-0 flex-col p-6 lg:col-span-5 lg:h-full lg:min-h-0">
-          {selectedStage ? (
-            <motion.div
-              key={selectedStage.id}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-              className="flex min-w-0 flex-1 min-h-0 flex-col"
-            >
-              <div className="min-w-0 flex-1 min-h-0 space-y-3.5 overflow-y-auto pb-1 pr-1">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span
-                    className="font-mono-num rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                    style={{
-                      backgroundColor: 'var(--color-brand-deepseek-soft)',
-                      color: 'var(--color-brand-deepseek)',
-                    }}
+        {/* Overview + All Stages Stacked Sequentially (Card-Free Book Prose) */}
+        <div className="max-w-3xl space-y-12">
+          {/* Architecture Overview */}
+          <section
+            id="ctx-overview"
+            data-book-section="架构总览"
+            className="scroll-mt-24 space-y-5"
+          >
+            <div className="space-y-2">
+              <div className="font-mono-num text-xs font-bold" style={{ color: "var(--color-brand-deepseek)" }}>
+                架构总览
+              </div>
+              <h2
+                className="text-xl font-bold leading-snug tracking-tight md:text-2xl"
+                style={{ color: "var(--color-text-primary)" }}
+              >
+                <GlossaryText text={ARCHITECTURE_OVERVIEW.headline} />
+              </h2>
+              <p
+                className="text-[15px] leading-[1.85]"
+                style={{ color: "var(--color-text-secondary)" }}
+              >
+                <GlossaryText text={ARCHITECTURE_OVERVIEW.summary} />
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              {ARCHITECTURE_OVERVIEW.pillars.map((pillar) => (
+                <div key={pillar.index} className="space-y-1">
+                  <div className="flex items-baseline gap-2.5">
+                    <span
+                      className="font-mono-num shrink-0 text-xs font-bold"
+                      style={{ color: "var(--color-brand-deepseek)" }}
+                    >
+                      {pillar.index}
+                    </span>
+                    <h3
+                      className="text-base font-bold md:text-[17px]"
+                      style={{ color: "var(--color-text-primary)" }}
+                    >
+                      <GlossaryText text={pillar.title} />
+                    </h3>
+                  </div>
+                  <p
+                    className="pl-6 text-[15px] leading-[1.85]"
+                    style={{ color: "var(--color-text-secondary)" }}
+                  >
+                    <GlossaryText text={pillar.detail} />
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <SourceDetailsFold
+              accentColor="var(--color-brand-deepseek)"
+              items={ARCHITECTURE_OVERVIEW.sourceDetails}
+              file={ARCHITECTURE_OVERVIEW.sourceFiles}
+              codeSnippet={ARCHITECTURE_OVERVIEW.codeSnippet}
+            />
+          </section>
+
+          {/* All Stages Sequentially Below */}
+          {STAGES.map((selectedStage) => {
+            const isHighlighted = selectedId === selectedStage.id;
+            return (
+              <section
+                key={selectedStage.id}
+                id={`ctx-stage-${selectedStage.id}`}
+                data-book-section={selectedStage.label}
+                className="scroll-mt-24 space-y-5 pt-10"
+                style={{
+                  borderTop: "1px solid var(--color-border-subtle)",
+                  paddingLeft: isHighlighted ? "16px" : undefined,
+                  borderLeft: isHighlighted ? `2px solid var(--color-brand-deepseek)` : undefined,
+                }}
+              >
+                <div className="space-y-2">
+                  <div
+                    className="font-mono-num text-xs font-bold"
+                    style={{ color: "var(--color-brand-deepseek)" }}
                   >
                     {selectedStage.label}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleReset}
-                    className="rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors"
-                    style={{
-                      backgroundColor: 'var(--color-bg-subtle)',
-                      color: 'var(--color-text-secondary)',
-                    }}
-                  >
-                    返回总览
-                  </button>
-                </div>
-
-                <div>
+                  </div>
                   <h3
-                    className="text-lg font-semibold leading-snug tracking-tight"
-                    style={{ color: 'var(--color-text-primary)' }}
+                    className="text-xl font-bold leading-snug tracking-tight md:text-[22px]"
+                    style={{ color: "var(--color-text-primary)" }}
                   >
                     <GlossaryText text={selectedStage.title} />
                   </h3>
                   <p
-                    className="mt-1.5 text-sm leading-relaxed"
-                    style={{ color: 'var(--color-text-secondary)' }}
+                    className="text-[15px] leading-[1.85]"
+                    style={{ color: "var(--color-text-secondary)" }}
                   >
                     <GlossaryText text={selectedStage.lead} />
                   </p>
                 </div>
 
                 {selectedStage.twoCol && (
-                  <div
-                    className="rounded-xl p-3"
-                    style={{ backgroundColor: 'var(--color-bg-subtle)' }}
-                  >
-                    <div
-                      className="mb-2 text-[11px] font-semibold"
-                      style={{ color: 'var(--color-text-muted)' }}
-                    >
+                  <div className="space-y-3 pt-1">
+                    <div className="text-xs font-bold" style={{ color: "var(--color-text-muted)" }}>
                       {selectedStage.twoCol.title}
                     </div>
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                       {[selectedStage.twoCol.left, selectedStage.twoCol.right].map((col) => (
                         <div
                           key={col.badge}
-                          className="rounded-lg p-2.5"
+                          className="space-y-1 pl-4"
                           style={{
-                            backgroundColor: col.highlight
-                              ? 'var(--color-brand-deepseek-soft)'
-                              : 'var(--color-bg-nested)',
+                            borderLeft: `2px solid ${
+                              col.highlight ? "var(--color-brand-deepseek)" : "var(--color-border-strong)"
+                            }`,
                           }}
                         >
                           <div
-                            className="text-[11px] font-semibold"
+                            className="text-xs font-bold"
                             style={{
-                              color: col.highlight
-                                ? 'var(--color-brand-deepseek)'
-                                : 'var(--color-text-secondary)',
+                              color: col.highlight ? "var(--color-brand-deepseek)" : "var(--color-text-muted)",
                             }}
                           >
                             {col.badge}
                           </div>
                           <div
-                            className="mt-1 text-[12.5px] font-semibold"
-                            style={{ color: 'var(--color-text-primary)' }}
+                            className="text-[15.5px] font-bold"
+                            style={{ color: "var(--color-text-primary)" }}
                           >
                             {col.heading}
                           </div>
                           <p
-                            className="mt-1 text-[11.5px] leading-relaxed"
-                            style={{ color: 'var(--color-text-secondary)' }}
+                            className="text-[13.5px] leading-[1.75]"
+                            style={{ color: "var(--color-text-secondary)" }}
                           >
                             <GlossaryText text={col.desc} />
                           </p>
@@ -593,98 +618,91 @@ export function DeepSeekContextView() {
                 )}
 
                 {selectedStage.strip && (
-                  <div
-                    className="rounded-xl p-3"
-                    style={{ backgroundColor: 'var(--color-bg-subtle)' }}
-                  >
-                    <div
-                      className="mb-2 text-[11px] font-semibold"
-                      style={{ color: 'var(--color-text-muted)' }}
-                    >
+                  <div className="space-y-2.5 pt-1">
+                    <div className="text-xs font-bold" style={{ color: "var(--color-text-muted)" }}>
                       {selectedStage.strip.title}
                     </div>
-                    <div className="space-y-1.5">
+                    <dl
+                      className="divide-y"
+                      style={{ borderColor: "var(--color-border-subtle)" }}
+                    >
                       {selectedStage.strip.items.map((item) => (
                         <div
                           key={item.label}
-                          className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 rounded-lg px-2.5 py-1.5"
-                          style={{
-                            backgroundColor: item.highlight
-                              ? 'var(--color-brand-deepseek-soft)'
-                              : 'var(--color-bg-nested)',
-                          }}
+                          className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2"
+                          style={{ borderColor: "var(--color-border-subtle)" }}
                         >
-                          <span
-                            className="text-[12px] font-semibold"
+                          <dt
+                            className="text-[13.5px] font-semibold"
                             style={{
-                              color: item.highlight
-                                ? 'var(--color-brand-deepseek)'
-                                : 'var(--color-text-primary)',
+                              color: item.highlight ? "var(--color-brand-deepseek)" : "var(--color-text-primary)",
                             }}
                           >
                             {item.label}
-                          </span>
-                          <span
-                            className="text-[11px]"
-                            style={{ color: 'var(--color-text-secondary)' }}
+                          </dt>
+                          <dd
+                            className="text-[13px]"
+                            style={{ color: "var(--color-text-secondary)" }}
                           >
                             {item.sub}
-                          </span>
+                          </dd>
                         </div>
                       ))}
-                    </div>
+                    </dl>
                     <p
-                      className="mt-2 text-[11.5px] leading-relaxed"
-                      style={{ color: 'var(--color-text-muted)' }}
+                      className="text-xs leading-relaxed"
+                      style={{ color: "var(--color-text-muted)" }}
                     >
                       <GlossaryText text={selectedStage.strip.note} />
                     </p>
                   </div>
                 )}
 
-                <ul className="space-y-2">
-                  {selectedStage.points.map((pt, i) => (
-                    <li
-                      key={pt.heading}
-                      className="rounded-xl px-3.5 py-2.5 text-[12.5px] leading-relaxed"
-                      style={{
-                        backgroundColor: 'var(--color-bg-subtle)',
-                        color: 'var(--color-text-primary)',
-                      }}
-                    >
-                      <div className="flex items-center gap-2 font-semibold">
-                        {selectedStage.points.length > 1 && (
-                          <span
-                            className="font-mono-num text-[11px] font-bold"
-                            style={{ color: 'var(--color-brand-deepseek)' }}
-                          >
-                            0{i + 1}
-                          </span>
-                        )}
-                        <span>
-                          <GlossaryText text={pt.heading} />
-                        </span>
-                      </div>
-                      <p
-                        className="mt-1 text-[12.5px] leading-relaxed"
-                        style={{ color: 'var(--color-text-secondary)' }}
-                      >
-                        <GlossaryText text={pt.summary} />
-                      </p>
-                      {pt.example && (
-                        <p
-                          className="mt-1.5 rounded-lg px-2.5 py-1.5 text-[11.5px] leading-relaxed"
-                          style={{
-                            backgroundColor: 'var(--color-bg-nested)',
-                            color: 'var(--color-text-secondary)',
-                          }}
+                {selectedStage.points.length > 0 && (
+                  <div className="space-y-4">
+                    {selectedStage.points.map((pt, i) => (
+                      <div key={pt.heading} className="space-y-1">
+                        <h4
+                          className="flex items-baseline gap-2.5 text-base font-bold md:text-[17px] leading-snug"
+                          style={{ color: "var(--color-text-primary)" }}
                         >
-                          <GlossaryText text={pt.example} />
+                          {selectedStage.points.length > 1 && (
+                            <span
+                              className="font-mono-num shrink-0 text-xs font-bold"
+                              style={{ color: "var(--color-brand-deepseek)" }}
+                            >
+                              0{i + 1}
+                            </span>
+                          )}
+                          <span>
+                            <GlossaryText text={pt.heading} />
+                          </span>
+                        </h4>
+                        <p
+                          className={`text-[15px] leading-[1.85] ${
+                            selectedStage.points.length > 1 ? "pl-6" : ""
+                          }`}
+                          style={{ color: "var(--color-text-secondary)" }}
+                        >
+                          <GlossaryText text={pt.summary} />
                         </p>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+                        {pt.example && (
+                          <p
+                            className={`mt-1.5 pl-4 text-[13.5px] leading-[1.75] ${
+                              selectedStage.points.length > 1 ? "ml-6" : ""
+                            }`}
+                            style={{
+                              borderLeft: `2px solid var(--color-brand-deepseek)`,
+                              color: "var(--color-text-secondary)",
+                            }}
+                          >
+                            <GlossaryText text={pt.example} />
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 <SourceDetailsFold
                   accentColor="var(--color-brand-deepseek)"
@@ -692,153 +710,9 @@ export function DeepSeekContextView() {
                   file={selectedStage.file}
                   codeSnippet={selectedStage.codeSnippet}
                 />
-              </div>
-
-              {/* Footer Stepper */}
-              <div className="mt-4 flex shrink-0 items-center justify-between pt-3">
-                <div className="flex items-center gap-1.5">
-                  {STAGES.map((s) => {
-                    const active = s.id === selectedStage.id;
-                    return (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => handleSelectNode(s.order, s.id)}
-                        title={s.label}
-                        className="h-1.5 rounded-full transition-all"
-                        style={{
-                          width: active ? '20px' : '6px',
-                          backgroundColor: active
-                            ? 'var(--color-brand-deepseek)'
-                            : 'var(--color-bg-subtle)',
-                        }}
-                      />
-                    );
-                  })}
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={selectedStage.order <= 1}
-                    onClick={() => handleStepNav(-1)}
-                    aria-label="上一步"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35"
-                    style={{
-                      backgroundColor: 'var(--color-bg-subtle)',
-                      color: 'var(--color-text-primary)',
-                    }}
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={selectedStage.order >= STAGES.length}
-                    onClick={() => handleStepNav(1)}
-                    aria-label="下一步"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:opacity-35"
-                    style={{
-                      backgroundColor: 'var(--color-bg-subtle)',
-                      color: 'var(--color-text-primary)',
-                    }}
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          ) : (
-            <motion.div
-              key="overview"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-              className="flex min-w-0 flex-1 min-h-0 flex-col"
-            >
-              <div className="min-w-0 flex-1 min-h-0 space-y-3 overflow-y-auto pr-1">
-                <span
-                  className="font-mono-num inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                  style={{
-                    backgroundColor: 'var(--color-brand-deepseek-soft)',
-                    color: 'var(--color-brand-deepseek)',
-                  }}
-                >
-                  架构总览
-                </span>
-
-                <div>
-                  <h3
-                    className="text-lg font-semibold leading-snug tracking-tight"
-                    style={{ color: 'var(--color-text-primary)' }}
-                  >
-                    <GlossaryText text={ARCHITECTURE_OVERVIEW.headline} />
-                  </h3>
-                  <p
-                    className="mt-1.5 text-sm leading-relaxed"
-                    style={{ color: 'var(--color-text-secondary)' }}
-                  >
-                    <GlossaryText text={ARCHITECTURE_OVERVIEW.summary} />
-                  </p>
-                </div>
-
-                <div className="space-y-2">
-                  {ARCHITECTURE_OVERVIEW.pillars.map((pillar) => (
-                    <div
-                      key={pillar.index}
-                      className="rounded-xl px-3.5 py-2.5"
-                      style={{ backgroundColor: 'var(--color-bg-subtle)' }}
-                    >
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="font-mono-num text-[11px] font-bold"
-                          style={{ color: 'var(--color-brand-deepseek)' }}
-                        >
-                          {pillar.index}
-                        </span>
-                        <span
-                          className="text-[13px] font-semibold"
-                          style={{ color: 'var(--color-text-primary)' }}
-                        >
-                          <GlossaryText text={pillar.title} />
-                        </span>
-                      </div>
-                      <p
-                        className="mt-1 text-xs leading-relaxed"
-                        style={{ color: 'var(--color-text-secondary)' }}
-                      >
-                        <GlossaryText text={pillar.detail} />
-                      </p>
-                    </div>
-                  ))}
-                </div>
-
-                <SourceDetailsFold
-                  accentColor="var(--color-brand-deepseek)"
-                  items={ARCHITECTURE_OVERVIEW.sourceDetails}
-                  file={ARCHITECTURE_OVERVIEW.sourceFiles}
-                  codeSnippet={ARCHITECTURE_OVERVIEW.codeSnippet}
-                />
-              </div>
-
-              <div className="mt-5 flex shrink-0 items-center justify-between pt-4">
-                <span className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
-                  点击左侧任意模块查看原理
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleSelectNode(1, STAGES[0].id)}
-                  className="inline-flex h-8 items-center gap-1 rounded-full px-3.5 text-xs font-semibold transition-colors"
-                  style={{
-                    backgroundColor: 'var(--color-bg-subtle)',
-                    color: 'var(--color-text-primary)',
-                  }}
-                >
-                  <span>从第 1 块开始</span>
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </motion.div>
-          )}
+              </section>
+            );
+          })}
         </div>
       </div>
     </div>
