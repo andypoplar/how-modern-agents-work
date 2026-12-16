@@ -608,7 +608,7 @@ export function DeepSeekVerticalLoop() {
       </div>
 
       {/* Overview + All Steps Stacked Sequentially */}
-      <div className="max-w-3xl space-y-12">
+      <div className="w-full space-y-12">
         {/* Architecture Overview */}
         <section id="loop-overview" data-book-section="执行总览" className="scroll-mt-24 space-y-3">
               <h2 className="text-xl font-bold leading-snug tracking-tight md:text-2xl">{OVERVIEW.title}</h2>

@@ -479,7 +479,7 @@ export function ClaudeCodeContextView() {
         </div>
 
         {/* Overview + All Stages Stacked Sequentially (Card-Free Book Prose) */}
-        <div className="max-w-3xl space-y-12">
+        <div className="w-full space-y-12">
           {/* Architecture Overview */}
           <section
             id="ctx-overview"

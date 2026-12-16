@@ -1062,22 +1062,46 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     category: 'general',
     oneLiner: '对经典 RNN 的门控改进架构，通过遗忘门、输入门、输出门动态控制历史保留与新词写入比例。',
     mechanism:
-      '相比普通 RNN 每步无差别覆盖隐状态，LSTM 新增一条细胞状态通路并用三个门控（遗忘门决定丢弃多少旧信息、输入门决定写入多少新词、输出门决定暴露多少给当前步）显著缓解了中短距离梯度消失。但它依然是固定维度向量且必须按时间步串行计算，超长距离仍会衰减且无法充分利用 GPU 并行。',
+      '相比普通 RNN 每步无差别覆盖隐藏状态，LSTM 新增一条细胞状态线性累加通路，并用三个门控（遗忘门决定丢弃多少旧信息、输入门决定写入多少新词、输出门决定暴露多少给当前步）显著缓解了中短距离梯度消失。但它依然是固定维度向量且必须按时间步串行计算，超长距离仍会衰减且无法充分利用 GPU 并行。',
     inProject:
-      '详见 L1《从 RNN 到 Transformer》第 01 节；因为 LSTM 仍受限于串行链与固定容量，最终在 2017 年被 Transformer 自注意力取代。',
-    related: ['hidden-state', 'self-attention'],
+      '详见第 01 章 1.1 节；因为 LSTM 仍受限于串行计算依赖与固定维度容量，最终在 2017 年被 Transformer 自注意力取代。',
+    related: ['hidden-state', 'vanishing-gradient', 'bptt', 'self-attention'],
   },
   {
     id: 'hidden-state',
-    term: '隐状态向量（Hidden State）',
-    aliases: ['隐状态向量', '隐状态'],
+    term: '隐藏状态（Hidden State）',
+    aliases: ['隐藏状态向量', '隐藏状态', '隐状态向量', '隐状态'],
     category: 'general',
-    oneLiner: 'RNN 在逐词读取序列时维护的一个固定维度向量，用来承载到当前位置为止的全部历史摘要。',
+    oneLiner: 'RNN 在逐词读取序列时维护的一条固定维度向量，用来汇总到当前位置为止的全部历史信息。',
     mechanism:
-      '每读入第 t 个词向量 xₜ，RNN 按 hₜ = tanh(W·hₜ₋₁ + U·xₜ) 将上一步的隐状态向量 hₜ₋₁ 与当前词向量混合，覆盖更新为新的 hₜ。因为向量维度（如 512 维）在建模时已固定，句子拉长后早期信息不可避免地被后续词稀释覆盖。',
+      '之所以叫「隐藏（Hidden）」，是因为外部直接可见的是输入词 xₜ 与输出预测 yₜ，而夹在网络内部传递记忆的中间向量 hₜ 对外部不可见。每读入新词 xₜ，RNN 按 hₜ = tanh(W·hₜ₋₁ + U·xₜ) 将上一时刻的 hₜ₋₁ 与当前词合并计算并覆盖更新为新的 hₜ。因为向量维度（如 512 维）在建模时已固定，句子变长后早期词的信息会持续被衰减覆盖。',
     inProject:
-      '详见 L1《从 RNN 到 Transformer》第 01 节交互演进图；Transformer 正是抛弃了这种固定维度递推向量，改用自注意力保留全句词向量。',
-    related: ['self-attention'],
+      '详见第 01 章 1.1 节交互演进图；Transformer 正是抛弃了这种固定维度递推向量，改用自注意力同时保留全句词向量。',
+    related: ['vanishing-gradient', 'bptt', 'lstm', 'self-attention'],
+  },
+  {
+    id: 'vanishing-gradient',
+    term: '梯度消失（Vanishing Gradient）',
+    aliases: ['梯度消失', 'Vanishing Gradient'],
+    category: 'general',
+    oneLiner: '神经网络训练反向传播误差时，用来指导权重调整的梯度信号在连乘多步后趋近于 0，导致早期层或远距离词的纠错信号被淹没。',
+    mechanism:
+      '训练神经网络时，「梯度」代表误差对权重的影响方向与幅度，相当于“该往哪调、调多少”的修正信号。在 RNN 中各时间步共享同一组权重 W，且第 1 步 h₁ 必须穿过中间所有步才能影响句尾误差 L。按链式法则从句尾倒推回第 1 步时，必须把经过每一关的传递系数（权重 W × 激活函数导数）全部连乘起来。由于 tanh 将数值压在 (-1, 1) 内，其导数（斜率）天生最大不超过 1，偏离 0 时很快跌到 0.5 以下：若每步综合系数为 0.5，隔 1 步剩 0.5，隔 7 步仅剩 0.5⁷ ≈ 0.0078，隔 13～20 步跌至 0.0001～0.000001——句尾近处词传回的梯度正常，来自句首远距离词的纠错信号几乎归零，导致权重更新几乎全被近期词主导，模型学不会跨长距离保留信息。（反之，若每步系数 > 1，连乘多步则会指数放大触发梯度爆炸。）',
+    inProject:
+      '详见第 01 章 1.1 节（RNN 瓶颈）与第 02 章 2.1 节（反向传播闭环）。RNN 的梯度消失催生了 LSTM 门控与 Transformer 自注意力（把路径长度从 O(N) 压缩为 O(1)）以及残差连接（Residual Connection）。',
+    related: ['bptt', 'hidden-state', 'lstm', 'self-attention'],
+  },
+  {
+    id: 'bptt',
+    term: 'BPTT（沿时间反向传播）',
+    aliases: ['沿时间反向传播', 'BPTT'],
+    category: 'general',
+    oneLiner: 'Backpropagation Through Time，训练 RNN 时把循环网络按时间步展开成一条深层链，从句尾一步步倒推计算误差梯度的算法。',
+    mechanism:
+      '因为 RNN 在每个时间步复用同一组权重矩阵 W，计算句尾误差对句首状态 h₁ 的影响时，必须沿着 hₜ → hₜ₋₁ → … → h₁ 逐级应用链式求导。句子越长，展开后的等效网络层数就越深：不仅计算必须沿时间步串行推进，权重矩阵的反复连乘还会引发梯度消失（系数 < 1）或梯度爆炸（系数 > 1）。',
+    inProject:
+      '详见第 01 章 1.1 节；Transformer 通过自注意力让所有位置并行计算且任意两词路径长度恒为 O(1)，从结构上摆脱了按时间步串行展开的 BPTT 瓶颈。',
+    related: ['vanishing-gradient', 'hidden-state', 'lstm'],
   },
   {
     id: 'self-attention',
@@ -1099,18 +1123,62 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     oneLiner: 'BPE 全称 Byte Pair Encoding（字节对编码），按语料词频反复合并高频相邻字节对，生成介于字符与整词之间的子词词表。',
     mechanism:
       '最初是 1994 年的数据压缩算法：扫描语料不断把最常相邻出现的字符/字节对合并成新符号。相比按字符切（序列过长、无语义）与按整词切（词表百万级、遇新词报错），子词 BPE 把高频词保为整词、低频词拆成词根（如 tokenization → token + ization），空格合并到后一词开头保证无损还原；底层预置 256 个原始字节兜底，生僻字（如「龘」→ [0xE9, 0xBE, 0x98]）退化为 UTF-8 字节永不报错。',
-    inProject: '详见 L1《从 RNN 到 Transformer》第 02 节 Step 1 分词推演。',
+    inProject: '详见第 01 章 1.2 节阶段 ① 文本数字化流水线。',
+    related: ['embedding', 'self-attention'],
+  },
+  {
+    id: 'embedding',
+    term: 'Embedding（词嵌入 / 词向量表）',
+    aliases: ['Embedding'],
+    category: 'general',
+    oneLiner: '一张在预训练中学出来的参数矩阵，按 Token ID 行号把离散整数映射成高维连续向量，使语义相近的词在空间中更接近。',
+    mechanism:
+      '词表 ID 只是没有大小含义的编号。Embedding 矩阵形状为「词表大小 × 隐藏维度」（如 128K × 4096），每个 ID 对应矩阵中的固定一行。训练初期全部是随机数，在海量语料梯度下降后，语义或语法相近的词会自动聚拢到相近方向。刚查出的 Embedding 仍是静态向量，要经过后续自注意力层才会融入上下文语境。',
+    inProject: '详见第 01 章 1.2 节阶段 ①；在 RAG 检索场景中，也会通过专门训练的句向量 Embedding 模型把整段文本压缩为单一向量存入向量库。',
+    related: ['bpe-tokenization', 'self-attention'],
+  },
+  {
+    id: 'softmax',
+    term: 'Softmax（归一化指数函数）',
+    aliases: ['Softmax'],
+    category: 'general',
+    oneLiner: '把一组任意正负实数得分，通过先取指数 e^x 再除以总和 Σe^x，平滑转换成总和为 100% 的概率或权重分布。',
+    mechanism:
+      '公式为 P(i) = e^(x_i) / Σ e^(x_j)。之所以先取 e^x 而不直接按比例归一化，是因为原始分（点积或 Logits）可能全为负数，真正有意义的是分差：e^x 把所有正负数都映射为正数、放大高分优势且处处可导便于反向传播。在 Transformer 中它出现两次：一次在注意力层把当前句子的词间得分转为注意力权重，另一次在输出层把全词表 50,000+ 候选词的 Logits 转为下一词概率。',
+    inProject: '详见第 01 章 1.2 节阶段 ③（注意力权重）与阶段 ④（全词表采样）。',
+    related: ['temperature', 'self-attention'],
+  },
+  {
+    id: 'ffn',
+    term: 'FFN（前馈神经网络）',
+    aliases: ['FFN', '前馈神经网络'],
+    category: 'general',
+    oneLiner: '紧跟在多头注意力之后的逐词非线性变换模块，承担模型约 2/3 的参数量，是存储与提取事实知识的主要位置。',
+    mechanism:
+      '如果说 Self-Attention 负责「词与词之间交换信息」，FFN（Feed-Forward Network）则对每个词向量独立做加工：先通过线性层将维度放大约 4 倍（相当于并行用上万个条件检测器扫描当前语境），再过非线性激活函数（GELU / SwiGLU）过滤未命中项，最后降维写回原向量。',
+    inProject: '详见第 01 章 1.2 节阶段 ③；第 04 章的 Sparse MoE 正是把单一大 FFN 拆成多个专家子网络按需激活，以降低推理算力。',
     related: ['self-attention'],
+  },
+  {
+    id: 'temperature',
+    term: 'Temperature（采样温度 T）',
+    aliases: ['Temperature'],
+    category: 'general',
+    oneLiner: '在全词表 Softmax 之前用于缩放原始得分（Logits ÷ T）的超参数，用来控制模型输出是更确定保守还是更多样发散。',
+    mechanism:
+      '因为 Softmax 放大的是得分差值：当 T < 1（如 0.5）时，除以小数会把分差拉大，高分词概率更集中；当 T > 1（如 2.0）时，分差被压扁，次优词也有更高机会被抽中；当 T = 0 时跳过除法直接取最高分（贪心解码）。注意 T=0 只保证稳定可复现，并不会消除模型幻觉。',
+    inProject: '详见第 01 章 1.2 节阶段 ④ 与第 02 章 2.1 节实时采样实验。',
+    related: ['softmax'],
   },
   {
     id: 'rope',
     term: 'RoPE（旋转位置编码）',
     aliases: ['RoPE', '旋转位置编码'],
     category: 'general',
-    oneLiner: '不把位置向量加到词向量上，而是按座位号旋转 Q 和 K，使注意力点积只取决于两词相对距离。',
+    oneLiner: '不把位置向量加到词向量上，而是在每层算出 Q 和 K 后按位置编号做二维旋转，使注意力点积只取决于两词相对距离。',
     mechanism:
-      '将 Q、K 的每对维度按角度 mθ 做二维旋转（V 保持不动）。计算 Q_m · K_n 时绝对位置偏移自动抵消，只剩相对距离 m − n。搭配频率缩放（如 YaRN），使模型能稳定外推到 128K~1M 长上下文。',
-    inProject: '详见上篇 L1 第 03 节 RoPE 旋转盘交互对比。',
+      '将 Q、K 每 2 个维度配成 1 对二维坐标（例如 4096 维拆为 2048 对，分配不同快慢转速 θ），在位置 m 处旋转角度 mθ：q0′ = q0·cos(mθ) − q1·sin(mθ)，q1′ = q0·sin(mθ) + q1·cos(mθ)。V 保持不旋转以保留纯净语义。计算 Q_m · K_n 时，由三角恒等式绝对位置偏移自动抵消，结果只取决于相对距离 m − n。搭配频率缩放（如 YaRN），可将模型上下文平滑扩展到 128K 乃至 1M。',
+    inProject: '详见第 01 章 1.3 节交互旋转盘对比。',
     related: ['self-attention', 'flash-attention'],
   },
   {

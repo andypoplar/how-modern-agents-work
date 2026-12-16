@@ -140,6 +140,6 @@ export interface TheaterModule {
   meta: PillarMeta;
   acts: TheaterAct[];
   defaultSandboxState?: Record<string, boolean | number | string>;
-  interviewBrief: InterviewBrief;
+  interviewBrief?: InterviewBrief;
   Stage: ComponentType<StageProps>;
 }

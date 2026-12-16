@@ -1,24 +1,29 @@
 import { useEffect, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
-import { BookSection } from '@/components/book/BookSection';
+import { BookSection, type BookConcept } from '@/components/book/BookSection';
+import { GlossaryText } from '@/components/glossary/GlossaryText';
 import type { SourceDetailItem } from '@/components/theater/SourceDetailsFold';
 import {
   ArchitectureSplitSvg,
-  Attention7StepsSvg,
-  L01_EXAMPLE_WORDS,
+  L01_SENTENCES,
   PositionRopeSvg,
   RnnVsTransformerSvg,
+  TransformerAttnAndStackSvg,
+  TransformerInputPipelineSvg,
+  TransformerOutputSamplingSvg,
+  TransformerPosQkvSvg,
   type ArchRouteId,
   type L01AspectId,
-  type Step7Mode,
+  type L01EndingMode,
 } from './L01TransformerSvgs';
 
 interface PanelContent {
   title: string;
   lead: string;
+  concepts?: BookConcept[];
   insights: { tag: string; heading: string; body: string }[];
-  details: SourceDetailItem[];
-  formula: string;
+  details?: SourceDetailItem[];
+  formula?: string;
 }
 
 interface AspectSpec extends PanelContent {
@@ -27,434 +32,219 @@ interface AspectSpec extends PanelContent {
   shortLabel: string;
 }
 
-/** Per-step synchronized right-panel content for Tab 02 (Steps 1..7) */
-const ATTENTION_STEP_PANELS: Record<number, PanelContent> = {
-  1: {
-    title: 'Step 1 · 文本切分（子词 BPE）：把原句切成 Token',
-    lead: 'BPE 全称 Byte Pair Encoding（字节对编码），最初是 1994 年的数据压缩算法：按语料频率反复合并最常相邻的字符/字节对，自动产出「高频保整词、低频拆词根」的子词词表。',
-    insights: [
+interface PipelineStage {
+  id: string;
+  badge: string;
+  heading: string;
+  lead: string;
+  points: { tag: string; heading: string; body: string }[];
+}
+
+const TRANSFORMER_PIPELINE_STAGES: PipelineStage[] = [
+  {
+    id: 'stage-input',
+    badge: '阶段 1/4',
+    heading: '输入数字化：BPE 分词 → 词表查 ID → 查 Embedding 表',
+    lead: '神经网络只能处理浮点数矩阵。我们先看 "it was tired" 如何变成一张 3 词 × 4 维的词向量表：',
+    points: [
       {
-        tag: '什么是子词 BPE',
-        heading: '兼顾词表大小与序列长度：为什么既不按字符切也不按整词切？',
-        body: '词表条目直接决定「入口 Embedding 表行数」与「出口预测打分的候选数」。按字符切会把序列拉长数倍（Attention 计算量按平方暴涨）；按整词切（run / runs / running、代码变量名与多语言各占一行）会把词表撑破百万行、拖垮两张矩阵并无法处理新词。子词 BPE 靠词频合并把词表控在 5 万～15 万行，高频保整词、低频拆词根。',
+        tag: '为什么用子词 BPE',
+        heading: '在词表规模与序列长度之间取平衡，并靠 256 个原始字节兜底',
+        body: '词表大小直接决定输入 Embedding 表与输出打分矩阵的规模。按单字符切会把句子拉长数倍（导致注意力 O(N²) 暴涨），按整词切则会把词表撑破百万行且无法处理新词。Byte-level BPE 按语料词频反复合并高频字节对，将词表控制在 5 万～20 万行：高频词保留整词、低频词拆为词根；空格 ␣ 随词保留保证解码无损，底层预置全部 256 个字节确保任何生僻字（如「龘」）都能退化为 UTF-8 字节序列而不报错。',
       },
       {
-        tag: '无损还原与字节兜底',
-        heading: '空格随词保留确保可逆，256 字节保证永不报未知词错',
-        body: 'Byte-level BPE 把空格合并到后一词开头（如 "␣was"），解码还原文本零损失；底层同时预置全部 256 个原始字节，生僻字（如「龘」）最多退化为 UTF-8 字节序列 [0xE9, 0xBE, 0x98]。',
-      },
-      {
-        tag: '切分 vs 理解与成本',
-        heading: '能不能切分看算法，能不能理解看训练语料覆盖',
-        body: '「龘」退化为 3 字节、「AIGC」拆成 ["AI", "GC"]，都能正常切分，但模型未必掌握其专有语义。英文语料占比高的模型处理中文常拆出更多 Token，直接增加上下文占用与 API 费用。',
-      },
-    ],
-    details: [
-      {
-        heading: '合并规则表是怎么训练出来的？',
-        detail: '先将语料拆为单字节，统计所有相邻字节对频次，把最高频一对合并成新符号并记入规则表；不断重复直至达到目标词表大小。推理分词时严格按训练得出的优先级顺序依次合并。',
-      },
-      {
-        heading: '主流大模型的词表规模参考',
-        detail: 'GPT-2 约 50K、GPT-4（cl100k）约 100K、GPT-4o / DeepSeek-V3 / Qwen 约 128K～200K。词表更大可减少中文与代码的 Token 数（压缩率更高），但 Embedding 表与输出层参数也会同步增大。',
+        tag: 'ID 只是行号，Embedding 才是向量',
+        heading: '查 Embedding 表把离散编号转为高维语义向量（3 词 × 4 维）',
+        body: '词表 ID（如 1234、892、4401）不包含大小关系，仅用于按行索引 Embedding 参数矩阵。矩阵里的数值全部由预训练梯度下降学出，使语义相近的词在向量空间里彼此靠近（图中简化为 4 维，真实大模型通常为 4096～12288 维）。不过此时 3 条向量彼此孤立，既还没有词序，也不知道上下文关系。',
       },
     ],
-    formula: 'Raw Text  →  Byte-level BPE (256 base bytes + learned merges)  →  Subword Tokens',
   },
-  2: {
-    title: 'Step 2 · 词表查号：把每个 Token 映射为整数 ID',
-    lead: '训练完成后词表固定为一张只读字典，每个 Token 对应唯一整数编号，将文本正式转成神经网络可索引的数字序列。',
-    insights: [
+  {
+    id: 'stage-pos-qkv',
+    badge: '阶段 2/4',
+    heading: '注入词序与 Q / K / V 线性投影',
+    lead: '要让这 3 条词向量互相交流，先得补齐两件事：写进词序，再把每条向量投影成负责发问、被匹配与交付内容的三组角色：',
+    points: [
       {
-        tag: 'ID 的本质',
-        heading: 'ID 只是行号，不能直接当数值送进网络计算',
-        body: '1234（"it"）与 1235 在语义上毫无关联；若直接拿 4401 和 892 做运算，模型会误以为 "␣tired" 是 "␣was" 的 5 倍大。ID 唯一的作用是在下一步去 Embedding 表里按行号取出对应向量。',
+        tag: '注入位置编码（PE）',
+        heading: '用多频率 sin/cos 区分词序，避免直接加整数淹没词义',
+        body: '若不加位置信息，「猫追狗」与「狗追猫」在自注意力眼里完全相同。直接加上整数 0、1、2 会在长句中用巨大数值淹没 [-1, 1] 量级的词义向量；原始 Transformer 用不同频率的 sin/cos 生成同维度位置向量相加（现代大模型则改为在投影出 Q、K 后施加 RoPE 旋转编码，详见 1.3 节）。',
       },
       {
-        tag: '固定词表边界',
-        heading: '词表与模型权重强绑定，训练后不可随意改动',
-        body: '每个 ID 绑定了 Embedding 矩阵中的固定一行与输出层中的固定一列，因此换模型必须同步切换对应的 Tokenizer。',
-      },
-      {
-        tag: '特殊控制 Token',
-        heading: '词表同时预留系统边界与工具调用控制符',
-        body: '除了普通文字，词表还内置如对话起始/结束符、思考链标记（<think>）与原生工具调用特殊 Token，供后训练协议使用。',
+        tag: '三组独立矩阵 Wq ≠ Wk ≠ Wv',
+        heading: '把「查询意图」「被检索标签」与「交付内容」彻底解耦',
+        body: '同一条词向量乘以 Wq 得到 Q（Query，我在找什么信息）、乘以 Wk 得到 K（Key，我能被什么特征匹配）、乘以 Wv 得到 V（Value，被选中后实际交出的语义内容）。Wq 与 Wk 必须分开训练：如果共用同一矩阵，每个词与自身的点积 Q·Q 往往最大，注意力权重会塌缩到自己身上，无法关联其他词。',
       },
     ],
-    details: [
-      {
-        heading: '为什么词表大小会影响推理速度与显存？',
-        detail: '最后一层预测下一个词时，需要把隐藏向量乘以「维度 × 词表大小」的输出矩阵再做 Softmax；词表越大，最后一步线性投影计算量也越大。',
-      },
-    ],
-    formula: 'vocab["it"] = 1234,  vocab["␣was"] = 892,  vocab["␣tired"] = 4401  →  [1234, 892, 4401]',
   },
-  3: {
-    title: 'Step 3 · 查 Embedding 表：整数 ID 变成稠密词向量',
-    lead: '用 Token ID 按行查询 Embedding 参数矩阵，把离散编号转化为高维连续向量，让语义相似的词在向量空间里彼此靠近。',
-    insights: [
+  {
+    id: 'stage-attn-stack',
+    badge: '阶段 3/4',
+    heading: '注意力权重计算与加权融合 V',
+    lead: '有了 Q、K、V，自注意力就能算出每个词对其他词的关注比例，并按权重把各词的 V 融合进新的词向量：',
+    points: [
       {
-        tag: '查表即取行',
-        heading: 'Embedding 表里的数值不是人工设定的，全由训练学出',
-        body: '矩阵形状为「词表大小 × 隐藏维度」（图中简化为 4 维，真实大模型常为 4096～12288 维）。没有人工规定 d0、d1 分别代表什么含义——训练前全是随机数，靠海量语料梯度下降自动把语义相近的词推向相近向量方向。',
+        tag: '为什么要除以 √d 再做 Softmax',
+        heading: '防止高维点积差值过大导致 Softmax 饱和、梯度归零',
+        body: 'Softmax 先计算指数 e^x 再归一化，决定权重悬殊程度的是两词得分的差值。当向量维度 d 达到 64 或 128 时，点积方差会按 d 倍放大，原始分差很容易把权重推向极端的 [99.97%, 0.03%]，使反向传播梯度趋近于 0。除以 √d 把方差稳回 1 左右，再经整行 Softmax 压成总和 100% 的权重。',
       },
       {
-        tag: '此时的局限',
-        heading: '每个词向量目前仍是孤立且静态的',
-        body: '刚查出来的 "it" 向量在任何句子里都完全相同，还不知道当前上下文里它指代的是 "animal" 还是 "car"，也还不知道词序先后。',
-      },
-      {
-        tag: '张量形状',
-        heading: '整句话变成「词数 × 维度」二维矩阵',
-        body: '3 个 Token 经查表后变成 3×4 矩阵，后续所有 Transformer 层都会保持这个形状向前传递并逐层注入上下文语义。',
+        tag: '从单头单层扩展到深度网络',
+        heading: '多头并行 + FFN 逐词加工，堆叠 N 层仍保持 3 词 × 4 维',
+        body: '单个注意力头一次只捕捉一种关联视角；实际模型每层会并行运行多组注意力（Multi-Head）再拼接融合，紧接着经过 FFN（前馈神经网络）对每个词独立做非线性加工与知识提取。把这一完整单元堆叠 N 层（如 32～96 层）后，浅层提取基础语法、深层汇总语义逻辑，而矩阵形状始终保持 3 词 × 4 维。',
       },
     ],
-    details: [
-      {
-        heading: 'Embedding 参数占比有多大？',
-        detail: '以 128K 词表 × 4096 维为例，仅输入 Embedding 矩阵就有约 5.2 亿参数（FP16 约 1GB）；小模型常让输入 Embedding 与输出 LM Head 共享权重（Weight Tying）以省参数。',
-      },
-    ],
-    formula: 'X = EmbeddingMatrix[token_ids]   // shape: [seq_len, d_model]',
   },
-  4: {
-    title: 'Step 4 · 注入位置信息：让无序集合分清词序',
-    lead: 'Self-Attention 本身对输入顺序不敏感，「猫追狗」与「狗追猫」在未加位置信号前点积完全相同，必须显式写入位置编码。',
-    insights: [
-      {
-        tag: '为什么不直接加 0, 1, 2',
-        heading: '直接加整数会失效且淹没词义向量',
-        body: '座位 0 加 0 等于没写位置；句子到几百上千词时，巨大整数值会把 0.2、−0.5 量级的词义彻底淹没。用不同频率的 sin/cos 可把任意位置唯一映射到 [-1, 1]。',
-      },
-      {
-        tag: '混在一起怎么分辨',
-        heading: '模型不会把位置拆回独立向量，而是靠一致性在训练中自动利用',
-        body: '词义与位置相加后会一起乘以 Wq / Wk。我们不需要人为设计“如何解析位置”，只要同一位置始终产生一致编码，训练为了区分「猫追狗」与「狗追猫」压低 Loss，Wq / Wk 自然会学会在点积方向中利用这份位置差异。',
-      },
-      {
-        tag: '现代演进：RoPE',
-        heading: '现代大模型改在 Step 5 旋转 Q/K 编码相对距离',
-        body: '直接相加把经验绑死了绝对编号，超长文本外推易失配；LLaMA、DeepSeek 等现代模型改为在投影出 Q、K 后做 RoPE 旋转（详见 Tab 03）。',
-      },
-    ],
-    details: [
-      {
-        heading: '多频率成对 sin/cos 公式（快频 + 慢频）',
-        detail: 'PE(pos, 2i) = sin(pos / 10000^(2i/d))，PE(pos, 2i+1) = cos(pos / 10000^(2i/d))。d=4 时前两维快频每步转 1 rad、后两维慢频每步转 0.01 rad，多频率组合保证任意位置编码唯一且不会周期撞车。',
-      },
-    ],
-    formula: 'X_pos = Embedding(token) + PE(pos)   // 原始绝对位置方案；现代改用 RoPE',
-  },
-  5: {
-    title: 'Step 5 · 生成 Q、K、V：同一词向量投影出三种角色',
-    lead: '一条词向量无法同时承担“发问、被检索、交内容”三项职责，因此分别乘以三组训练权重矩阵 Wq、Wk、Wv 投影出 Q、K、V。',
-    insights: [
-      {
-        tag: '三副滤镜而非拆分',
-        heading: '同一词向量经 Wq / Wk / Wv 投影出三个独立视角',
-        body: '结合本例：Q（"it"）表达“我在找什么状态”；K（"␣tired"）亮出检索标签“我是一种状态词”；V（"␣tired"）则是在被选中后实际交付的语义内容「疲惫」。K 负责匹配，V 负责传值，两者解耦。',
-      },
-      {
-        tag: '为什么 Wq ≠ Wk',
-        heading: '共用矩阵会让每个词永远最关注自己',
-        body: '若 Wq = Wk，则 Q = K，任何词与自身的点积 Q·Q 永远占优，注意力权重会塌缩在对角线上，无法有效关联其他词。',
-      },
-      {
-        tag: '参数主体所在',
-        heading: '大模型的百亿参数主要就存放在这类权重矩阵里',
-        body: 'Wq、Wk、Wv 与 FFN 矩阵在预训练中经百万次梯度更新，逐渐学会把语法、指代和语义角色投影到不同子空间。',
-      },
-    ],
-    details: [
-      {
-        heading: '现代大模型中 RoPE 是在这一步之后介入的',
-        detail: '在 LLaMA、DeepSeek、Qwen 等现代架构中，词向量不再在 Step 4 做位置加法，而是在 Step 5 线性投影出 Q、K、V 之后，直接对 Q 和 K 按位置执行 RoPE 二维旋转，V 保持不旋转以保留纯净语义。',
-      },
-      {
-        heading: 'K 和 V 为什么要拆开？',
-        detail: '“用来被搜到的标签”（例如「tired 是一种状态」）与“被选中后要融合进目标词的内容”（「疲惫的具体语义」）并不是同一份信息，拆开能让匹配与传递解耦。',
-      },
-    ],
-    formula: 'Q = X · Wq,   K = X · Wk,   V = X · Wv   (Wq ≠ Wk ≠ Wv)',
-  },
-  6: {
-    title: 'Step 6 · 计算注意力权重：3 步算出 31.8% 怎么来的',
-    lead: '每一个注意力权重（例如 Q:it 对 K:it 的 31.8%），都不是凭空来的，而是严格经过「① 向量点积 → ② 除以 √d 缩放 → ③ 整行 Softmax 归一化」三步算出的。',
-    insights: [
-      {
-        tag: '第 1 步 · 向量点积 (Q · K)',
-        heading: '把两个向量对应位相乘再相加，衡量方向有多一致',
-        body: '以 (Q:it, K:it) 为例：0.8×0.3 + 0.6×0.9 + 0.1×(−0.1) + (−0.2)×0.5 = 0.67；同理算出 it 对 was 得 0.44、对 tired 得 1.12。GPU 会用一次矩阵乘法 Q·Kᵀ 把 9 个格子同时算完。',
-      },
-      {
-        tag: '第 2 步 · 除以 √d 缩放',
-        heading: '同除一个数为何会改结果？因为 Softmax 看的是「差值」而非比值',
-        body: '普通求比例同除 8 确实不变，但 Softmax 先算 e^x，两词倍数是 e^(a−b)。例：d=64 时得分 [24, 16, 8]，24 与 16 差值达 8 → e^8 ≈ 2981 倍，直接过饱和成 [99.97%, 0.03%, 0%]（梯度归零学不动）；同除 √64(8) 变 [3, 2, 1] 后差值缩到 1 → e^1 ≈ 2.72 倍，权重回到 [66.5%, 24.5%, 9.0%]。',
-      },
-      {
-        tag: '第 3 步 · 整行 Softmax',
-        heading: '对整行取 e^x 再除以总和，压成和为 100% 的权重',
-        body: '先算指数 e^0.335 = 1.398、e^0.220 = 1.246、e^0.560 = 1.751，总和 4.395；再用 1.398 ÷ 4.395 = 31.8%。因为依赖整行总和，所以 31.8% 既取决于自己，也取决于同句其他词的得分。',
-      },
-    ],
-    details: [
-      {
-        heading: '双向注意力 vs 生成模型的因果掩码',
-        detail: '本步演示的是双向注意力（Encoder 视角，所以 "it" 能关注到后面的 "tired"）；在 GPT / Claude / DeepSeek 等 Decoder-only 生成模型中，会在第 3 步 Softmax 之前把矩阵右上角未来位置设为 −∞（e^(−∞)=0），只允许关注左侧历史词（详见 1.4 节）。',
-      },
-    ],
-    formula: '① score = Q·Kᵀ   →   ② scaled = score / √d   →   ③ weight = e^scaled / Σe^scaled',
-  },
-  7: {
-    title: 'Step 7 · 加权融合 V、多头多层堆叠与最终输出',
-    lead: '用第 6 步算出的注意力权重对所有词的 V 加权求和，得到融合上下文的新词向量；再通过多头并行与 FFN 堆叠 N 层，按任务分叉为「预测下词」或「Pooling 句向量」。',
-    insights: [
-      {
-        tag: '加权求和 V（不是取最大值）',
-        heading: '权重(3词×3词) × V(3词×4维) = 新向量(3词×4维)',
-        body: '第 6 步输出的是「混合配方表」，绝不是只挑每行最大词。以 "it" 为例：① 用 3 个权重分别乘进 3 条 4 维 V 进行缩放；② 再按 d0～d3 逐列纵向相加，合并成 "it" 的 1 条新 4 维向量 [0.314, 0.126, 0.110, 0.300]。was 与 tired 同理各算 1 行，输出仍是 3词×4维，可无缝堆叠下一层。',
-      },
-      {
-        tag: 'Multi-Head + FFN × N 层',
-        heading: '多头负责词间交互，FFN 负责单词非线性加工与知识提取',
-        body: '多头并行跑 H 组 Q/K/V 再拼接乘 Wo，自动分化出句法、指代等视角；紧接着 FFN 对每个词独立执行「升维 4 倍（条件匹配）→ 非线性激活（阈值开关）→ 降维（写回知识特征）」，占一层约 2/3 参数量。两者合成 1 层 Block 堆叠 N 层，逐层提炼语义。',
-      },
-      {
-        tag: '推理循环与两种出口',
-        heading: '每吐 1 词都完整走 1→N 层；出口分「生成」与「Pooling」',
-        body: '发消息时（推理，参数冻结）：先让输入词并行穿过 1→N 层吐出第 1 词，之后每生成 1 个新词都要再完整走一遍 1→N 层——这就是回复逐字输出且越长越慢、越贵的原因。训练时同样走完 1→N 层，只是末尾会算误差（Loss）并反向传播改写参数。检索/RAG 则在末层加一步 Pooling 聚合成句向量。',
-      },
-    ],
-    details: [
-      {
-        heading: '"it" 按列纵向相加的完整展开（3 行 4 维 → 1 行 4 维）',
-        detail: 'd0：+0.223 − 0.028 + 0.119 = 0.314；d1：−0.095 + 0.142 + 0.080 ≈ 0.126；d2：+0.127 − 0.057 + 0.040 = 0.110；d3：+0.254 + 0.085 − 0.040 ≈ 0.300（中间项展示为 3 位小数，求和保留完整精度后四舍五入）。was 与 tired 分别用权重表的第 2、3 行重复同样运算，3 行合回 3词×4维。',
-      },
-      {
-        heading: 'FFN 三步到底在算什么？（以「法国的首都是」为例）',
-        detail: 'Self-Attention 先把「法国」与「首都」的特征汇总进当前词向量；进入 FFN 后：① 升维矩阵（如 4096→16384 维）相当于并行用 16384 个条件检测器扫描当前语境；② 非线性激活函数（ReLU / GELU / SwiGLU）充当开关，把未命中的负分项归零，仅放行命中「法国 + 首都」的神经元；③ 降维矩阵（16384→4096 维）把亮灯神经元对应的「巴黎」特征写回原向量。',
-      },
-      {
-        heading: '发消息（推理）vs 训练：都走 1→N 层，区别在哪？',
-        detail: '① 发消息推理：所有权重只读冻结；输入段（Prefill）整句并行穿过 1→N 层，回答段（Decode）每吐 1 词串行再跑 1 遍 1→N 层（配合 KV Cache 避免重算历史词的 K/V）。② 模型训练：因整句标准答案已知，可借助因果掩码一次并行穿过 1→N 层算出全部位置的预测，再对比答案算 Loss 并从第 N 层反向传播回第 1 层更新参数。',
-      },
-      {
-        heading: '为什么专门的句向量模型（如 Sentence-BERT）检索更准？',
-        detail: '底座同样是 Transformer + Pooling（多用 Mean Pooling + L2 归一化），关键差别不在架构而在训练目标：句向量模型专门用对比学习直接优化“语义相近的句子向量距离更近”。',
-      },
-    ],
-    formula: 'Output = Weights · V   →   Multi-Head (Concat × Wo)   →   FFN  (× N layers)   →   Next Token / Pooling',
-  },
-  8: {
-    title: 'Step 8 · 末位向量 → 全词表打分 → ÷ 温度 T → 全词表 Softmax 吐字',
-    lead: '走完第 N 层出来的依然是「3词×4维」向量矩阵，人还看不懂。最后这一步把它变成词表里所有候选词的概率，并抽签吐出下一个字。',
-    insights: [
+  {
+    id: 'stage-output',
+    badge: '阶段 4/4',
+    heading: '全词表打分、温度采样与自回归输出',
+    lead: '走出最后一层，模型手里依然是一张 3 词 × 4 维的向量矩阵。最后一步把它翻译回人类文字——算出全词表候选词的概率，并选出下一个词：',
+    points: [
       {
         tag: '为什么只取矩阵最后一行',
-        heading: '只有最后一行看过全句，且每一行在训练时就专职预测“紧跟自己的下一词”',
-        body: '生成模型有因果掩码（只能看左侧前文）：out(it) 只看过 "it"（专职猜第 2 词），out(was) 只看过 "it was"（专职猜第 3 词），只有最后一行 out(tired) 经过 1→N 层融合了全句信息。输出矩阵 LM Head 每次只能接收 1 条固定维度（如 4 维）的向量，没法把不定长多行拼在一起送进去，也不能混着取平均稀释语境，所以预测第 4 词只取最后 1 行。',
+        heading: '在因果掩码下，只有最后一行融合了整句前文信息',
+        body: '生成模型中每个位置只能看到自身及左侧历史词：第 1 行只看过 "it"，第 2 行只看过 "it was"，只有最后一行 out(tired) 经过 1→N 层汇集了全句语境。将这 1 条向量乘以输出矩阵 LM Head（维度 × 词表大小），即可一次算出词表全部 50,000 个候选词的原始得分（Logits）。',
       },
       {
-        tag: 'LM Head 与全词表 Softmax（为何取 e^z）',
-        heading: '乘输出矩阵给全词表打分，再用「算 e^z → 除 Σe^z」转成 100% 概率',
-        body: '把末位向量乘「4维×50,000词」输出矩阵，给全词表每个词打原始分（Logits）。之所以先算 e^z 而不直接删负分，是因为原始分有时全是负数、真正有意义的是相对分差：e^z 能把任意正负数平滑映射成正数（低负分压近 0、高分指数拉开优势且可导），再除以全词表总和 Σe^z，两步合一即是全词表 Softmax。',
-      },
-      {
-        tag: 'Temperature 温度与 T=0 误区',
-        heading: 'T 越小越绝对（T=0 即贪心解码），但「更绝对」≠ 一定「更准确」',
-        body: '点击上方切换 T=0.0 / 0.5 / 1.0 / 2.0：T=0 时跳过 ÷0 直接 100% 选最高分（贪心解码），保证结果稳定可复现；但它不消除幻觉（最高分错了就稳定犯错），长推理与写作时还容易陷入局部死循环。工程参考：代码/JSON/工具调用 0~0.2，常规对话与推理模型 0.5~0.7，创意写作 0.8~1.0。',
+        tag: '全词表 Softmax 与 Temperature 误区',
+        heading: 'T 越小越确定（T=0 即贪心解码），但更确定不等于更准确',
+        body: '全词表 Softmax 先计算 e^(Logit/T) 将任意正负原始分平滑转为正数，再除以全词表总和 Σe^z 得到 100% 概率分布。T=0 时跳过除法直接 100% 选最高分，输出稳定可复现，但并不能消除模型幻觉（若最高分本身记错事实，则会稳定犯错），长文本生成也更容易重复循环。选出 "␣so" 后，模型把它拼回句尾变成 "it was tired so"，再配合 KV Cache 复用历史 K/V 进入下一轮前向计算。',
       },
     ],
-    details: [
-      {
-        heading: '为什么把 T 设成 0 不一定更准确？',
-        detail: '① 若模型本身记错事实，T=0 只会 100% 稳定输出同一个错误；② 局部最优不等于全局最优，每步死选第 1 名在长文本中易触发句式僵硬或复读循环；③ 推理模型（如 DeepSeek-R1 推荐 T≈0.6）需要适度随机性跳出错误思路或配合多次采样投票。',
-      },
-      {
-        heading: '为什么 Softmax 要先算 e^z，而不是直接把负分删掉？',
-        detail: '① 算 Softmax 前并未排除负分：Logits 的正负号本身没有绝对阈值意义（有时所有词的原始分都是负数，例如 [-0.5, -1.2, -3.0]，真正有意义的是分差），若把负数全删就会无词可选；② 取 e^z 既把所有数平滑映射为正数、把极低负分压到接近 0，又让“领先 1 分 = 权重乘 2.72 倍”且处处可导便于训练；③ 再把每个 e^z 除以总和 Σe^z（③a 与 ③b 合起来就是 1 次 Softmax），才得到总和 100% 的概率。',
-      },
-      {
-        heading: '为什么叫「全词表 Softmax」？它和第 6 步 Softmax 有啥区别？',
-        detail: '数学公式完全一样（都是 e^x ÷ Σe^x），只是作用对象不同：① 第 6 步 Softmax 作用在「当前句子的 3 个词」上，算出的是词与词之间的注意力权重；② 第 8 步 Softmax 作用在「整张词表的 50,000 个候选词」上，算出的是下一个字应该选谁的概率分布。',
-      },
-      {
-        heading: '输出矩阵 LM Head 里的参数是从哪来的？',
-        detail: 'LM Head 的形状（维度 × 词表大小）正好是第 3 步 Embedding 表（词表大小 × 维度）的转置。许多经典模型（如 GPT-2、Gemma、Qwen 部分尺寸）甚至直接共享同一块参数矩阵（Weight Tying）：查向量和打分复用同一份语义空间，既省显存又让输入输出语义对齐。',
-      },
-      {
-        heading: '真实采样除了 Temperature，还有 Top-K / Top-P',
-        detail: '哪怕经过全词表 Softmax，50,000 个无关词每人沾上 0.0001% 叠起来仍可能被偶尔抽中导致胡言乱语。工程上通常会在除以 T 之后再配合 Top-K（只保留前 K 个高分词）或 Top-P（只保留累计概率前 P% 的词，如 0.9）截断长尾，详见 L2。',
-      },
-    ],
-    formula: 'h_last (1×d) × LM_Head (d×V) = Logits (1×V)  →  P = softmax(Logits / T)  →  Sample Token ID',
   },
-};
+];
+
+const PIPELINE_OVERVIEW_STEPS = [
+  { id: 'stage-input', num: '01', label: '输入数字化（BPE → ID → Emb）' },
+  { id: 'stage-pos-qkv', num: '02', label: '位置编码与 Q/K/V 投影' },
+  { id: 'stage-attn-stack', num: '03', label: '注意力计算与融合 V' },
+  { id: 'stage-output', num: '04', label: '全词表打分与温度采样' },
+] as const;
 
 const ASPECTS: AspectSpec[] = [
   {
     id: 'rnn-vs-transformer',
     code: '01',
     shortLabel: 'RNN 瓶颈 vs 自注意力',
-    title: '以「猫追狗」为例：RNN 为何会遗忘早期信息且难以并行？',
-    lead: '以「猫追狗，穿过花园三条街，因为它饿了」为例，对比 RNN 的固定容量顺序递推与 Transformer 自注意力的并行关联机制。',
+    title: '',
+    lead: '自然语言是有先后顺序的序列：要判断「动物没有穿过马路，因为它太累了」里的「它」指代谁，模型必须把前文信息有效传递到当前词。2017 年前后，深度学习采用过两种不同的序列建模机制：',
+    concepts: [
+      {
+        term: '什么是 RNN（循环神经网络）？',
+        desc: '2017 年前的主流序列模型。按词序从左到右逐词处理，全程只维护一条固定维度的隐藏状态（Hidden State）向量 hₜ；每读入一个新词，都将上一时刻的隐藏状态与当前词向量合并计算，覆盖更新为新的隐藏状态。',
+      },
+      {
+        term: '什么是 Self-Attention（自注意力）？',
+        desc: '2017 年 Transformer 提出的核心机制。不再将整句历史压缩进单一向量，而是同时保留全句每个词的独立向量，直接计算任意两词的相关权重，并按权重聚合上下文信息。',
+      },
+    ],
     insights: [
       {
-        tag: '什么是隐状态向量',
-        heading: 'RNN 仅维护一个固定维度的历史摘要向量（隐状态）',
-        body: '隐状态向量是一组长度固定的数值（如 512 维），用来汇总“到当前位置为止读过的全部信息”。每读入一个新词，模型都会把旧向量与当前词向量混合后重新写回这同一个向量，容量不会随句长扩展。',
+        tag: '信息瓶颈 · 固定容量限制',
+        heading: '无论句子多长，RNN 只维护一条固定维度的隐藏状态 hₜ',
+        body: '观察上图上半区：隐藏状态 hₜ（例如固定 512 维）不会随句长增加而扩容，而是每读入一个新词就将旧状态与当前词合并计算并覆盖更新。经过 8 个词后，句首「动物」的信息从 100% 逐步衰减至 4%，长句中的远距离主语容易丢失。',
       },
       {
-        tag: '局限与 LSTM 的尝试',
-        heading: '覆盖衰减与串行阻塞：即使升级 LSTM 也未彻底解决',
-        body: '经过「花园」「三条街」再到「它」，句首「猫」的信号已被反复覆盖衰减（反向传播误差逐层变小，称作梯度消失）；且第 t 步必须等第 t−1 步算完，无法发挥 GPU 并行。后来的 LSTM 虽引入遗忘门、输入门、输出门改善了中短距离记忆，但既没换掉固定维度向量，也没打破串行链。',
+        tag: '梯度消失与串行依赖',
+        heading: '反向传播逐层衰减 + 无法并行计算，LSTM 虽有改善但未消除根因',
+        body: '训练时，模型靠梯度（告诉权重该往哪调、调多少的修正信号）更新参数。由于 RNN 每一步共享同一组权重，误差沿时间反向传播（BPTT）从句尾 h₈ 倒推回句首 h₁ 时，每退一步都会乘一个小于 1 的系数，连乘多步后来自早期词的修正信号几乎归零（梯度消失）——最终权重更新几乎完全由句尾附近几个词主导，模型只能学会短距离规律，学不会把句首信息保留到句尾。同时 hₜ 严格依赖 hₜ₋₁ 的计算结果，无法发挥大规模 GPU 的并行算力。后来的 LSTM 引入遗忘门、输入门、输出门与细胞状态缓解了中短距离遗忘，但仍受限于固定维度容量与串行计算依赖。',
       },
       {
-        tag: 'Transformer 的解法',
-        heading: '保留每个词的独立表示，通过自注意力并行计算词间关联',
-        body: 'Transformer 不再把全部历史压缩进单一向量，而是同时保留全句各词向量，通过自注意力并行计算任意两词的相关权重：「它」可直接匹配句首「猫 (68%)」，且整句同步完成矩阵运算。',
+        tag: '核心权衡 · O(1) 路径长度 vs O(N²) 复杂度',
+        heading: '自注意力实现了全句并行与直接关联，代价是平方级计算与显存开销',
+        body: '把上图句尾从「太累了」切换到「太宽了」，「它」会结合句尾语境，将最高注意力权重从「动物 (64%)」切换到「马路 (66%)」——任意两词间的信息传递路径长度恒为 O(1)，且整句可合并为一次矩阵乘法，充分利用 GPU 并行算力。但代价是每个词都要与全句所有词两两计算相关性，计算量与显存随序列长度按 O(N²) 增长，这也直接引出了第 3 章的 FlashAttention 与第 7 章的上下文工程。',
       },
     ],
-    details: [
-      {
-        heading: 'RNN 状态更新方程与 LSTM 三门控的天然限制',
-        detail: 'hₜ = tanh(W·hₜ₋₁ + U·xₜ) 决定了第 t 步严格依赖第 t−1 步，且 tanh 导数最大值不超过 1，长序列反向传播必然指数级衰减。LSTM 虽引入遗忘门、输入门与输出门缓解短中期遗忘，但仍未改变固定隐状态容量与串行计算链。',
-      },
-      {
-        heading: '为什么这一步决定了后来百亿参数的可能',
-        detail: '因为整句可以并行训练，实验室第一次能把上万块 GPU 喂给万亿级语料——没有并行化，就不存在后来的 GPT-3 与 Scaling Laws。',
-      },
-    ],
-    formula: 'RNN: O(N) serial hops  →  Transformer Self-Attention: O(1) direct hop, GPU parallel',
-  },
-  {
-    id: 'attention-7-steps',
-    code: '02',
-    shortLabel: 'Transformer 8 步推演',
-    title: '以 "it was tired" 为例，拆解从输入文本到吐出下一词的 8 步',
-    lead: '从文本切分、上下文融合到全词表概率采样，完整走完一次前向预测的 8 个核心步骤。',
-    insights: [
-      {
-        tag: 'BPE 与 Embedding',
-        heading: '任何生僻字都不会报错，语料覆盖决定理解深度',
-        body: 'Byte-level BPE 预先放入全部 256 个字节兜底，常见词合为整 Token，罕见字退化为 UTF-8 字节序列；Token ID 只是查 Embedding 表的行号。',
-      },
-      {
-        tag: 'Q · K · V 分工',
-        heading: '同一词向量经三副滤镜投影出三种角色',
-        body: 'Q 表示“我在找什么”，K 表示“我能被什么搜到”，V 表示“选中后交出什么内容”。Wq 与 Wk 必须分开，否则每个词只会最关注自己。',
-      },
-      {
-        tag: 'Multi-Head 与 KV Cache',
-        heading: '多头并行学不同关系，推理时缓存历史 K/V',
-        body: '多头注意力并行跑 H 组 QKV 自动分化出语法、指代等视角；生成第 100 词时复用前 99 词的 KV Cache，只给新词算 Q、K、V。',
-      },
-    ],
-    details: [
-      {
-        heading: '为什么不直接把整数索引 0、1、2 加进词向量？',
-        detail: '直接加整数有两个问题：座位 0 加上去仍是 0，等于未写入位置信号；当句子拉长到几百或几千词时，巨大整数值会彻底淹没 0.2、−0.5 量级的词义向量。用不同频率的成对 sin/cos 可把任意位置唯一映射到 [-1, 1] 区间。',
-      },
-      {
-        heading: '单层 Block 与 N 层堆叠分工',
-        detail: '每一层 Transformer Block 都包含 Self-Attention（提取词间关系）+ FFN（逐词非线性加工）。堆叠 96 层后，浅层自动学相邻语法、中层学指代、深层学语义与逻辑。',
-      },
-      {
-        heading: '词级向量与整句向量（Pooling）的区别',
-        detail: 'N 层跑完仍是「词数 × 维度」。生成模型取末位向量预测下词；检索/RAG 场景需再经 [CLS] / Mean Pooling 压缩成单个句向量再算余弦相似度。',
-      },
-    ],
-    formula: 'Attention(Q, K, V) = softmax(Q · Kᵀ / √d) · V',
   },
   {
     id: 'position-rope',
     code: '03',
     shortLabel: '绝对位置 vs RoPE 旋转',
-    title: '长上下文的基石：从“固定座位表”到“Q/K 旋转角度差”',
-    lead: '对比两种把词序写进模型的方式：老方案在 Step 4 给每个座位加固定向量；现代 RoPE 则取消 Step 4，改为在 Step 5→6 之间旋转 Q 与 K。',
+    title: '',
+    lead: '同样一句「猫追狗」，出现在文章开头和出现在长文第 3500 个词之后，语义关系一模一样——都是「追」紧跟在「猫」后面 1 格。但在模型眼里，怎么表达词序却有两种截然不同的思路：',
+    concepts: [
+      {
+        term: '「绝对位置」的绝对是指什么？',
+        desc: '指每个词从整段输入开头数起的位置编号（全文第 0 词、第 1 词……第 3500 词）。绝对位置编码把该编号对应的向量直接加进词向量，使输入向量与它在全文中的绝对位置编号强绑定。',
+      },
+      {
+        term: '「相对位置（RoPE）」的相对是指什么？',
+        desc: '指两个词之间相隔的距离（例如「追」永远在「猫」后 1 格）。RoPE 不往词向量里加位置编号，而是通过旋转 Q、K，让注意力点积只取决于两词相隔几格，与出现在全文的哪个位置无关。',
+      },
+    ],
     insights: [
       {
-        tag: '绝对位置的「固定」指什么',
-        heading: '在 Step 4 进第 1 层前，给每个座位号加一条写死的位置向量',
-        body: '所谓“固定/绝对”，是指提前给第 0、1、2…号座位各自配好一条专属向量（2017 用 sin/cos 公式算死，GPT-2 则是建一张固定 1024/2048 行的座位表学出来），在 Step 4 一次性加到词向量上。同一句「猫追狗」挪到第 3500 位，加进去的数字彻底变样，超出训练座位上限直接越界失配。',
+        tag: '绝对位置拉长后为什么会出问题',
+        heading: '两层原因：可学习位置表会直接越界，公式版则会产出训练时从未见过的数字组合',
+        body: '把上图从「原位 (0)」切到「+100 位」再切到「+3500 位」，留意左侧「猫」加完后的数字：在第 0 词是 [0.20, 0.50]，挪到第 100 词就变成了 [-0.31, 0.36]。如果模型训练时最大长度是 2048 词，挪到第 3500 词时会遇到两类故障：① 对 GPT-2 这类预先建好 2048 行「可学习位置表」的模型，第 3500 行物理上根本不存在，直接越界；② 对 2017 原论文的 sin/cos 公式版，虽然能算出 PE(3500)，但训练时模型从未见过「词向量 + PE(3500)」这种陌生数值分布，权重无法把它和第 0 位的「猫追狗」认作同一种关系，精度迅速下滑。',
       },
       {
-        tag: 'RoPE 出现在哪一步？怎么转？',
-        heading: '取消 Step 4，在每层 Step 5 算出 Q/K 后、Step 6 点积前做旋转',
-        body: '使用 RoPE 时，词向量不加位置编码直接进 Step 5 算出 Q、K、V；就在 Step 6 算 Q·K 点积之前（每一层都会做），把 Q、K 每 2 个维度配成 1 根 2D 指针，位置 m 就逆时针旋转 m×θ（图用 30° 演示，真实高维配成多组快慢指针），V 保持不动。',
+        tag: 'RoPE 怎么做到只看相对距离',
+        heading: '取消输入端相加，在每层算出 Q/K 后、点积前按全文编号旋转',
+        body: '使用 RoPE 时，词向量不加位置编码直接投影出 Q、K、V；在算 Q·K 点积之前，把 Q 和 K 每 2 个维度配成 1 组二维坐标，按全文位置 m 逆时针旋转 m×θ（图中以 30° 示意，真实高维会配成多组快慢转速）。因为只有 Q 和 K 参与点积决定“谁该关注谁”，所以只转 Q 和 K；V 负责交付语义内容，保持不旋转避免词义失真。',
       },
       {
-        tag: '角度差如何变成注意力分数',
-        heading: 'Step 6 点积 Q·K 取决于两根指针的夹角，平移偏移量自动相消',
-        body: '向量点积 Q·K = |Q||K|·cos(夹角)。无论「猫追狗」在 0 位（0° 与 30°）还是 +3500 位（105000° 与 105030°），所有指针同步多转相同角度，算夹角时偏移量被减掉，夹角恒为 30°。点积只看相对距离 m − n，这是 128K / 1M 长窗口的底层前提。',
+        tag: '偏移量自动抵消 → 支撑长上下文',
+        heading: '点积取决于两根向量的夹角，整句平移多少位夹角始终保持不变',
+        body: '向量点积 Q·K = |Q||K|·cos(夹角)。无论「猫追狗」在全文第 0～2 词（0° 与 30°），还是在长文第 3500～3502 词（105000° 与 105030°），两根向量同步转过了相同的偏移角度，算夹角时绝对位置相减归零，夹角恒为 30°。模型学到的“主语在动词前 1 格”规律在长文任意位置都能直接复用，再配合频率缩放（如 YaRN），即可平滑扩展到 128K 乃至百万级上下文。',
       },
     ],
-    details: [
-      {
-        heading: 'RoPE 二维旋转展开公式（4 维拆成 2 对平面指针）',
-        detail: '把 4 维向量拆成 (q0, q1) 和 (q2, q3) 两对坐标（4096 维拆成 2048 对，转速一快一慢）。对每一对在位置 m 旋转角度 mθ：q0′ = q0·cos(mθ) − q1·sin(mθ)，q1′ = q0·sin(mθ) + q1·cos(mθ)。两向量做内积时，三角恒等式 cos(mθ−nθ) 自动消去绝对位置，只剩相对距离 m − n。',
-      },
-      {
-        heading: '为什么只旋转 Q 和 K，不旋转 V？',
-        detail: 'Step 6 里只有 Q 和 K 负责做点积决定“谁该关注谁”（需要知道两词隔了多远）；Step 7 里的 V 负责被选中后交付的语义内容，不旋转可保持词义特征不被位置角度扭曲。',
-      },
-    ],
-    formula: 'Step 5 产出 Q/K  →  按位置旋转 mθ / nθ  →  Step 6 点积 Q·K 仅剩夹角 (m − n)θ',
   },
   {
     id: 'encoder-decoder-split',
     code: '04',
     shortLabel: 'Encoder vs Decoder 分叉',
-    title: '三条路线分道扬镳：为什么 Decoder-only 赢下大模型时代？',
-    lead: '2017 年原始 Transformer 为翻译设计了 Encoder + Decoder 两半；随后社区拆出三条路线，最终 Decoder-only 统一了现代对话与推理模型。',
+    title: '',
+    lead: '2017 年原始 Transformer 为机器翻译设计了「Encoder + Decoder」双模块结构；随后研究界拆出三条架构路线，最终由 Decoder-only 统一了今天的通用大模型：',
+    concepts: [
+      {
+        term: 'Encoder（编码器，负责读懂全文）',
+        desc: '采用双向注意力，句子里每个词都能同时看到左右两侧的全部上下文，擅长把整段输入压缩为高信息密度的语义向量。',
+      },
+      {
+        term: 'Decoder（解码器，负责逐词生成）',
+        desc: '在注意力矩阵上施加单向因果掩码，每个词只能看到自身及左侧历史词、屏蔽右侧未来词，从而按顺序逐词向后预测生成。',
+      },
+    ],
     insights: [
       {
-        tag: 'Encoder-only (BERT)',
-        heading: '双向读懂全文，但不能自回归生成',
-        body: '擅长分类、匹配与抽取；今天 BERT 路线依然活跃，但主要退守为 RAG 流水线里的 Embedding 句向量模型。',
+        tag: 'Encoder-only（BERT 路线）',
+        heading: '双向语义理解强，但不适合自回归逐词生成',
+        body: '由于训练时依赖左右双向完整上下文做填空式预测，而不是按“根据前文预测下一词”的单向因果链训练，BERT 路线无法直接流畅续写长文。今天它依然广泛活跃，但主要以 Embedding 句向量模型的形态服务于分类、匹配与 RAG 语义检索。',
       },
       {
-        tag: 'Encoder-Decoder (T5)',
-        heading: '参数分居两侧，规模扩展效率偏低',
-        body: '靠 Cross-Attention 连接编解码两侧，在翻译摘要上很强，但结构更复杂，同等算力下不如单一架构容易扩展到千亿级。',
+        tag: 'Encoder-Decoder（T5 / 原始 Transformer 路线）',
+        heading: '专为翻译摘要设计，但参数拆居两侧、规模化效率偏低',
+        body: '左侧 Encoder 双向读懂原文后产出 K 和 V，右侧 Decoder 逐词写译文时通过 Cross-Attention 不断回头检索原文。这种双塔结构在翻译与摘要任务上表现优秀，但参数分散在两套模块且多了跨注意力层，在千亿参数规模下的扩展效率不如单一架构。',
       },
       {
-        tag: 'Decoder-only (GPT 家族)',
-        heading: '直接在 Step 6 的 Q·Kᵀ 矩阵盖 -∞ 掩码，兼得并行与单向生成',
-        body: '矩阵正是 Step 6 并行算出的 Q·Kᵀ 分数表：在 Softmax 前把右上角填成 -∞（e^-∞=0），硬件上依然 1 次大矩阵吃满 GPU 并行，逻辑上又严格屏蔽未来词；全部参数集中在一套结构里，天然适配 KV Cache，成为现代大模型共同底座。',
+        tag: 'Decoder-only（GPT / Claude / DeepSeek 路线）',
+        heading: '在 Softmax 前将 Q·Kᵀ 右上角设为 -∞，兼得训练并行与单向生成',
+        body: '训练时整句标准答案已知，把注意力分数矩阵的右上角设为 -∞（经 Softmax 后 e^(-∞)=0）后，位置 i 只能看到第 1～i 个词，因此整句所有位置的“预测下一词”仍可在一次矩阵乘法中同步并行算完。同时全部参数集中在单一结构中、天然适配前缀 KV Cache 复用，成为现代大模型的共同底座。',
       },
     ],
-    details: [
-      {
-        heading: 'GPT-1 的关键豪赌（2018）',
-        detail: '当 Google 押注双向 BERT 刷爆理解榜单时，OpenAI 砍掉 Encoder 只保留 Decoder 做自回归预训练——这一选择让他们在规模化路线上抢先起跑。',
-      },
-      {
-        heading: '因果掩码如何保证训练并行？',
-        detail: '训练时整句一次性喂入，通过下三角掩码让位置 i 只能看到 ≤ i 的词，因此一句话 5 个预测位置仍可在一次前向中全部并行算完。',
-      },
-    ],
-    formula: 'Mask[i, j] = -∞ (if j > i)  →  softmax(-∞) = 0  // 严格屏蔽后续 Token',
   },
 ];
 
 export function L01TransformerView() {
   const [rnnStep, setRnnStep] = useState<number>(7);
   const [isPlayingRnn, setIsPlayingRnn] = useState<boolean>(false);
-  const [attnFocusIdx, setAttnFocusIdx] = useState<number>(7);
-  const [step, setStep] = useState<number>(1);
+  const [endingMode, setEndingMode] = useState<L01EndingMode>('tired');
+  const [attnFocusIdx, setAttnFocusIdx] = useState<number>(5);
   const [selectedToken, setSelectedToken] = useState<0 | 1 | 2>(0);
   const [selectedCol, setSelectedCol] = useState<0 | 1 | 2>(0);
-  const [step7Mode, setStep7Mode] = useState<Step7Mode>('weighted-v');
   const [temperature, setTemperature] = useState<0 | 0.5 | 1 | 2>(1);
   const [offset, setOffset] = useState<0 | 100 | 3500>(100);
   const [arch, setArch] = useState<ArchRouteId>('decoder');
+
+  const sentenceWords = L01_SENTENCES[endingMode];
 
   useEffect(() => {
     if (!isPlayingRnn) return;
     const timer = window.setInterval(() => {
       setRnnStep((prev) => {
-        if (prev >= L01_EXAMPLE_WORDS.length - 1) {
+        if (prev >= sentenceWords.length - 1) {
           setIsPlayingRnn(false);
           return prev;
         }
@@ -462,13 +252,11 @@ export function L01TransformerView() {
       });
     }, 950);
     return () => window.clearInterval(timer);
-  }, [isPlayingRnn]);
+  }, [isPlayingRnn, sentenceWords.length]);
 
   const s1 = ASPECTS[0];
-  const s2Base = ASPECTS[1];
-  const s2 = ATTENTION_STEP_PANELS[step] ?? s2Base;
-  const s3 = ASPECTS[2];
-  const s4 = ASPECTS[3];
+  const s3 = ASPECTS[1];
+  const s4 = ASPECTS[2];
 
   return (
     <div className="w-full space-y-12">
@@ -479,10 +267,11 @@ export function L01TransformerView() {
         shortLabel={s1.shortLabel}
         title={s1.title}
         lead={s1.lead}
+        concepts={s1.concepts}
         isFirst
         controls={
-          <div className="flex w-full flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+          <div className="flex w-full flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -502,48 +291,82 @@ export function L01TransformerView() {
                 {isPlayingRnn ? <Pause size={12} /> : <Play size={12} />}
                 <span>{isPlayingRnn ? '暂停演示' : '从第 1 词逐步演示'}</span>
               </button>
-              <span className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                或直接点击图中的词
-              </span>
+
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsPlayingRnn(false);
+                    setRnnStep((s) => Math.max(0, s - 1));
+                  }}
+                  disabled={rnnStep === 0}
+                  className="rounded-full px-2.5 py-1 text-[11px] font-semibold disabled:opacity-35"
+                  style={{
+                    backgroundColor: 'var(--color-bg-surface)',
+                    color: 'var(--color-text-secondary)',
+                  }}
+                >
+                  上一词
+                </button>
+                <span
+                  className="font-mono-num px-1.5 text-[11px] font-bold"
+                  style={{ color: 'var(--color-text-primary)' }}
+                >
+                  {rnnStep + 1} / {sentenceWords.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsPlayingRnn(false);
+                    setRnnStep((s) => Math.min(sentenceWords.length - 1, s + 1));
+                  }}
+                  disabled={rnnStep === sentenceWords.length - 1}
+                  className="rounded-full px-2.5 py-1 text-[11px] font-semibold disabled:opacity-35"
+                  style={{
+                    backgroundColor: 'var(--color-bg-surface)',
+                    color: 'var(--color-text-secondary)',
+                  }}
+                >
+                  下一词
+                </button>
+              </div>
             </div>
 
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsPlayingRnn(false);
-                  setRnnStep((s) => Math.max(0, s - 1));
-                }}
-                disabled={rnnStep === 0}
-                className="rounded-full px-2.5 py-1 text-[11px] font-semibold disabled:opacity-35"
-                style={{
-                  backgroundColor: 'var(--color-bg-surface)',
-                  color: 'var(--color-text-secondary)',
-                }}
-              >
-                上一词
-              </button>
-              <span
-                className="font-mono-num px-1.5 text-[11px] font-bold"
-                style={{ color: 'var(--color-text-primary)' }}
-              >
-                {rnnStep + 1} / {L01_EXAMPLE_WORDS.length}
+            {/* Context ending switch: flips "它" between 动物 and 马路 */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-semibold" style={{ color: 'var(--color-text-muted)' }}>
+                切换句尾：
               </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsPlayingRnn(false);
-                  setRnnStep((s) => Math.min(L01_EXAMPLE_WORDS.length - 1, s + 1));
-                }}
-                disabled={rnnStep === L01_EXAMPLE_WORDS.length - 1}
-                className="rounded-full px-2.5 py-1 text-[11px] font-semibold disabled:opacity-35"
-                style={{
-                  backgroundColor: 'var(--color-bg-surface)',
-                  color: 'var(--color-text-secondary)',
-                }}
+              <div
+                className="inline-flex items-center gap-1 rounded-full p-0.5"
+                style={{ backgroundColor: 'var(--color-tab-track)' }}
               >
-                下一词
-              </button>
+                {(
+                  [
+                    { id: 'tired', label: '…因为它太累了' },
+                    { id: 'wide', label: '…因为它太宽了' },
+                  ] as const
+                ).map((item) => {
+                  const active = endingMode === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setEndingMode(item.id);
+                        setAttnFocusIdx(5);
+                      }}
+                      className="rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors"
+                      style={{
+                        backgroundColor: active ? 'var(--color-tab-active-bg)' : 'transparent',
+                        color: active ? 'var(--color-tab-active-text)' : 'var(--color-text-secondary)',
+                      }}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         }
@@ -551,6 +374,7 @@ export function L01TransformerView() {
           <RnnVsTransformerSvg
             rnnStep={rnnStep}
             attnFocusIdx={attnFocusIdx}
+            endingMode={endingMode}
             onSelectRnnStep={(idx) => {
               setIsPlayingRnn(false);
               setRnnStep(idx);
@@ -564,143 +388,234 @@ export function L01TransformerView() {
         formula={s1.formula}
       />
 
-      {/* 1.2 Transformer 8-Step Forward Walkthrough */}
-      <BookSection
+      {/* 1.2 Transformer Complete Forward Calculation Flow (4 Sequential Wide-Format Book Stages) */}
+      <section
         id="sec-transformer-8steps"
-        numberLabel="1.2"
-        shortLabel={s2Base.shortLabel}
-        title={s2.title}
-        lead={s2.lead}
-        controls={
-          <div className="flex w-full flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                [
-                  { s: 1, label: '1. BPE' },
-                  { s: 2, label: '2. ID' },
-                  { s: 3, label: '3. Emb' },
-                  { s: 4, label: '4. Pos' },
-                  { s: 5, label: '5. QKV' },
-                  { s: 6, label: '6. Attn' },
-                  { s: 7, label: '7. 融合V' },
-                  { s: 8, label: '8. 吐字' },
-                ] as const
-              ).map(({ s, label }) => {
-                const active = step === s;
-                const done = s < step;
-                return (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => setStep(s)}
-                    className="font-mono-num rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors"
-                    style={{
-                      backgroundColor: active
-                        ? 'var(--color-accent)'
-                        : done
-                          ? 'var(--color-accent-soft)'
-                          : 'var(--color-bg-surface)',
-                      color: active
-                        ? '#ffffff'
-                        : done
-                          ? 'var(--color-accent)'
-                          : 'var(--color-text-secondary)',
-                    }}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {step === 6 && (
-              <div className="flex items-center gap-1">
-                {(['it', 'was', 'tired'] as const).map((t, idx) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => {
-                      setSelectedToken(idx as 0 | 1 | 2);
-                      setSelectedCol(idx as 0 | 1 | 2);
-                    }}
-                    className="font-mono-num rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                    style={{
-                      backgroundColor:
-                        selectedToken === idx ? 'var(--color-signal)' : 'var(--color-bg-surface)',
-                      color: selectedToken === idx ? '#ffffff' : 'var(--color-text-secondary)',
-                    }}
-                  >
-                    Q:{t}
-                  </button>
-                ))}
-              </div>
-            )}
-            {step === 7 && (
-              <div className="flex items-center gap-1">
-                {(
-                  [
-                    { id: 'weighted-v', label: '① 单头融合 V' },
-                    { id: 'scale-stack', label: '② 多头 · FFN · 堆叠 N 层' },
-                  ] as const
-                ).map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setStep7Mode(m.id)}
-                    className="rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors"
-                    style={{
-                      backgroundColor:
-                        step7Mode === m.id ? 'var(--color-signal)' : 'var(--color-bg-surface)',
-                      color: step7Mode === m.id ? '#ffffff' : 'var(--color-text-secondary)',
-                    }}
-                  >
-                    {m.label}
-                  </button>
-                ))}
-              </div>
-            )}
-            {step === 8 && (
-              <div className="flex items-center gap-1">
-                <span className="text-[11px] font-semibold" style={{ color: 'var(--color-text-muted)' }}>
-                  温度:
-                </span>
-                {([0, 0.5, 1, 2] as const).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setTemperature(t)}
-                    className="font-mono-num rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors"
-                    style={{
-                      backgroundColor:
-                        temperature === t ? 'var(--color-signal)' : 'var(--color-bg-surface)',
-                      color: temperature === t ? '#ffffff' : 'var(--color-text-secondary)',
-                    }}
-                  >
-                    T={t.toFixed(1)}
-                  </button>
-                ))}
-              </div>
-            )}
+        data-book-section="1.2 Transformer 完整计算流程"
+        className="scroll-mt-24 space-y-10 pt-12"
+        style={{ borderTop: '1px solid var(--color-border-subtle)' }}
+      >
+        <div className="w-full space-y-4">
+          <div className="space-y-2.5">
+            <h2
+              className="text-xl font-bold leading-snug tracking-tight md:text-2xl"
+              style={{ color: 'var(--color-text-primary)' }}
+            >
+              <span
+                className="font-mono-num mr-2.5 text-lg font-bold md:text-xl"
+                style={{ color: 'var(--color-accent)' }}
+              >
+                1.2
+              </span>
+              Transformer 完整计算流程
+            </h2>
+            <p
+              className="text-[15px] leading-[1.85]"
+              style={{ color: 'var(--color-text-secondary)' }}
+            >
+              模型读入文本并算出下一个词的整个单向计算过程，在深度学习里叫一次<strong>前向传播（Forward Pass）</strong>。下面从上一节的例句中取出 <code className="font-mono-num">"it was tired"</code>，按顺序拆成 <strong>4 个阶段</strong>逐一展开：
+            </p>
           </div>
-        }
-        figure={
-          <Attention7StepsSvg
-            step={step}
-            selectedToken={selectedToken}
-            selectedCol={selectedCol}
-            onSelectCell={(r, c) => {
-              setSelectedToken(r);
-              setSelectedCol(c);
-            }}
-            step7Mode={step7Mode}
-            temperature={temperature}
-          />
-        }
-        insights={s2.insights}
-        detailsTitle="展开当前步骤公式与补充"
-        details={s2.details}
-        formula={s2.formula}
-      />
+
+          {/* 4-Stage Overview Strip (Click to Jump) */}
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {PIPELINE_OVERVIEW_STEPS.map((st) => (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => {
+                  const el = document.getElementById(st.id);
+                  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                className="flex items-center gap-2 rounded-2xl px-3.5 py-2.5 text-left text-xs font-medium transition-colors hover:bg-[var(--color-bg-hover)]"
+                style={{
+                  backgroundColor: 'var(--color-bg-surface)',
+                  color: 'var(--color-text-primary)',
+                }}
+              >
+                <span
+                  className="font-mono-num shrink-0 text-[11px] font-bold"
+                  style={{ color: 'var(--color-accent)' }}
+                >
+                  {st.num}
+                </span>
+                <span className="truncate">{st.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-12">
+          {TRANSFORMER_PIPELINE_STAGES.map((stage) => {
+            const renderStageFigure = () => {
+              if (stage.id === 'stage-input') {
+                return (
+                  <div className="surface-outer p-3 sm:p-5">
+                    <div className="book-figure-canvas w-full">
+                      <TransformerInputPipelineSvg />
+                    </div>
+                  </div>
+                );
+              }
+              if (stage.id === 'stage-pos-qkv') {
+                return (
+                  <div className="surface-outer p-3 sm:p-5">
+                    <div className="book-figure-canvas w-full">
+                      <TransformerPosQkvSvg />
+                    </div>
+                  </div>
+                );
+              }
+              if (stage.id === 'stage-attn-stack') {
+                return (
+                  <div className="surface-outer flex flex-col gap-3.5 p-3 sm:p-5">
+                    <div
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2"
+                      style={{ backgroundColor: 'var(--color-bg-nested)' }}
+                    >
+                      <span
+                        className="text-xs font-medium"
+                        style={{ color: 'var(--color-text-secondary)' }}
+                      >
+                        快速切换查询行（或直接点击下方 3×3 矩阵格子）：
+                      </span>
+                      <div className="flex items-center gap-1">
+                        {(['it', 'was', 'tired'] as const).map((t, idx) => (
+                          <button
+                            key={t}
+                            type="button"
+                            onClick={() => {
+                              setSelectedToken(idx as 0 | 1 | 2);
+                              setSelectedCol(idx as 0 | 1 | 2);
+                            }}
+                            className="font-mono-num rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors"
+                            style={{
+                              backgroundColor:
+                                selectedToken === idx
+                                  ? 'var(--color-tab-active-bg)'
+                                  : 'var(--color-bg-surface)',
+                              color:
+                                selectedToken === idx
+                                  ? 'var(--color-tab-active-text)'
+                                  : 'var(--color-text-secondary)',
+                            }}
+                          >
+                            Q:{t}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="book-figure-canvas w-full">
+                      <TransformerAttnAndStackSvg
+                        selectedToken={selectedToken}
+                        selectedCol={selectedCol}
+                        onSelectCell={(r, c) => {
+                          setSelectedToken(r);
+                          setSelectedCol(c);
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              }
+              return (
+                <div className="surface-outer flex flex-col gap-3.5 p-3 sm:p-5">
+                  <div
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2"
+                    style={{ backgroundColor: 'var(--color-bg-nested)' }}
+                  >
+                    <span
+                      className="text-xs font-medium"
+                      style={{ color: 'var(--color-text-secondary)' }}
+                    >
+                      调节采样温度 Temperature，观察全词表概率分布变化：
+                    </span>
+                    <div
+                      className="inline-flex items-center gap-1 rounded-full p-0.5"
+                      style={{ backgroundColor: 'var(--color-tab-track)' }}
+                    >
+                      {([0, 0.5, 1, 2] as const).map((t) => {
+                        const active = temperature === t;
+                        return (
+                          <button
+                            key={t}
+                            type="button"
+                            onClick={() => setTemperature(t)}
+                            className="font-mono-num rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors"
+                            style={{
+                              backgroundColor: active
+                                ? 'var(--color-tab-active-bg)'
+                                : 'transparent',
+                              color: active
+                                ? 'var(--color-tab-active-text)'
+                                : 'var(--color-text-secondary)',
+                            }}
+                          >
+                            T={t.toFixed(1)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="book-figure-canvas w-full">
+                    <TransformerOutputSamplingSvg temperature={temperature} />
+                  </div>
+                </div>
+              );
+            };
+
+            return (
+              <div key={stage.id} id={stage.id} className="scroll-mt-24 space-y-5">
+                <div className="space-y-1.5">
+                  <h3
+                    className="flex flex-wrap items-baseline gap-2.5 text-lg font-bold leading-snug tracking-tight md:text-[19px]"
+                    style={{ color: 'var(--color-text-primary)' }}
+                  >
+                    <span
+                      className="font-mono-num text-sm font-bold"
+                      style={{ color: 'var(--color-accent)' }}
+                    >
+                      {stage.badge}
+                    </span>
+                    <span>{stage.heading}</span>
+                  </h3>
+                  <p
+                    className="text-[15px] leading-[1.85]"
+                    style={{ color: 'var(--color-text-secondary)' }}
+                  >
+                    <GlossaryText text={stage.lead} />
+                  </p>
+                </div>
+
+                {renderStageFigure()}
+
+                <div className="w-full space-y-5 pt-1">
+                  {stage.points.map((pt) => (
+                    <div key={pt.tag} className="space-y-1.5">
+                      <h4
+                        className="flex flex-wrap items-baseline gap-2 text-base font-bold leading-snug md:text-[16.5px]"
+                        style={{ color: 'var(--color-text-primary)' }}
+                      >
+                        <span style={{ color: 'var(--color-accent)' }}>{pt.tag}</span>
+                        <span className="font-normal" style={{ color: 'var(--color-text-muted)' }}>
+                          ·
+                        </span>
+                        <span>{pt.heading}</span>
+                      </h4>
+                      <p
+                        className="text-[15px] leading-[1.85]"
+                        style={{ color: 'var(--color-text-secondary)' }}
+                      >
+                        <GlossaryText text={pt.body} />
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       {/* 1.3 Absolute Position vs RoPE */}
       <BookSection
@@ -709,6 +624,7 @@ export function L01TransformerView() {
         shortLabel={s3.shortLabel}
         title={s3.title}
         lead={s3.lead}
+        concepts={s3.concepts}
         controls={
           <>
             <span className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
@@ -746,6 +662,7 @@ export function L01TransformerView() {
         shortLabel={s4.shortLabel}
         title={s4.title}
         lead={s4.lead}
+        concepts={s4.concepts}
         controls={
           <>
             <span className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>

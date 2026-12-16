@@ -889,7 +889,7 @@ function renderItemProse(
     <div
       key={item.id}
       id={`chunk-item-${item.id}`}
-      className="scroll-mt-24 max-w-3xl space-y-4 pt-6"
+      className="scroll-mt-24 w-full space-y-4 pt-6"
       style={{
         borderTop: "1px solid var(--color-border-subtle)",
         paddingLeft: highlighted ? "16px" : undefined,
@@ -1025,7 +1025,7 @@ export function ChunkingRetrievalView() {
             className={`scroll-mt-24 space-y-6 ${stepIdx === 0 ? "" : "pt-12"}`}
             style={stepIdx === 0 ? undefined : { borderTop: "1px solid var(--color-border-subtle)" }}
           >
-            <div className="max-w-3xl space-y-2.5">
+            <div className="w-full space-y-2">
               <h2
                 className="text-xl font-bold leading-snug tracking-tight md:text-2xl"
                 style={{ color: "var(--color-text-primary)" }}
@@ -1036,8 +1036,16 @@ export function ChunkingRetrievalView() {
                 >
                   {step.code}
                 </span>
-                {step.headline}
+                {step.tabLabel}
               </h2>
+              {step.headline !== step.tabLabel && (
+                <p
+                  className="text-[15.5px] font-semibold leading-snug"
+                  style={{ color: "var(--color-text-primary)" }}
+                >
+                  {step.headline}
+                </p>
+              )}
               <p
                 className="text-[15px] leading-[1.85]"
                 style={{ color: "var(--color-text-secondary)" }}
@@ -1085,7 +1093,7 @@ export function ChunkingRetrievalView() {
 
             {step.quickMatrix && step.quickMatrix.length > 0 && (
               <div
-                className="max-w-3xl space-y-3 pt-6"
+                className="w-full space-y-3 pt-6"
                 style={{ borderTop: "1px solid var(--color-border-subtle)" }}
               >
                 <h3 className="text-base font-bold md:text-[17px]" style={{ color: "var(--color-text-primary)" }}>

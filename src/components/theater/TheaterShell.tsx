@@ -295,7 +295,7 @@ export function TheaterShell({ module }: TheaterShellProps) {
 
           {/* Main Reading Column Inside the Rounded Sheet */}
           <main className="relative flex-1 px-5 pb-20 pt-2 md:px-10 md:pt-4">
-            <div ref={contentRef} className="mx-auto flex w-full max-w-4xl flex-col">
+            <div ref={contentRef} className="mx-auto flex w-full max-w-5xl flex-col">
               {/* Clean Single-Layer Chapter Opener */}
               <section
                 className="mb-8 space-y-2.5 pb-6 md:mb-10"
@@ -316,7 +316,7 @@ export function TheaterShell({ module }: TheaterShellProps) {
                 </h1>
 
                 <p
-                  className="max-w-3xl text-[15px] leading-[1.8]"
+                  className="w-full text-[15px] leading-[1.8]"
                   style={{ color: 'var(--color-text-secondary)' }}
                 >
                   {meta.summary}
@@ -326,7 +326,7 @@ export function TheaterShell({ module }: TheaterShellProps) {
               {/* Multi-step header (only for multi-act modules) */}
               {!isSingleCanvas && (
                 <div className="mb-6 flex flex-col gap-2.5 md:flex-row md:items-end md:justify-between">
-                  <div className="max-w-3xl">
+                  <div className="w-full">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
                         className="font-mono-num rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
@@ -384,8 +384,8 @@ export function TheaterShell({ module }: TheaterShellProps) {
                 onSelectAct={setActIndex}
               />
 
-              {/* End-of-Chapter Deep Dive & Trade-off Q&A */}
-              <InterviewSection meta={meta} brief={interviewBrief} />
+              {/* End-of-Chapter Deep Dive & Trade-off Q&A (Optional per chapter) */}
+              {interviewBrief && <InterviewSection meta={meta} brief={interviewBrief} />}
 
               {/* Book Page-Turner Navigation */}
               <nav

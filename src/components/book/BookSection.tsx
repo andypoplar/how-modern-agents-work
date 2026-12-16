@@ -8,12 +8,18 @@ export interface BookInsight {
   body: string;
 }
 
+export interface BookConcept {
+  term: string;
+  desc: string;
+}
+
 interface BookSectionProps {
   id: string;
   numberLabel: string;
   shortLabel?: string;
   title: string;
   lead: string;
+  concepts?: BookConcept[];
   controls: ReactNode;
   figure: ReactNode;
   insights: BookInsight[];
@@ -30,6 +36,7 @@ export function BookSection({
   shortLabel,
   title,
   lead,
+  concepts,
   controls,
   figure,
   insights,
@@ -39,15 +46,18 @@ export function BookSection({
   extraFooter,
   isFirst = false,
 }: BookSectionProps) {
+  const headingText = shortLabel ?? title;
+  const subheadingText = shortLabel && title !== shortLabel && title.trim().length > 0 ? title : null;
+
   return (
     <section
       id={id}
-      data-book-section={`${numberLabel} ${shortLabel ?? title}`}
+      data-book-section={`${numberLabel} ${headingText}`}
       className={`scroll-mt-24 space-y-6 ${isFirst ? '' : 'pt-12'}`}
       style={isFirst ? undefined : { borderTop: '1px solid var(--color-border-subtle)' }}
     >
-      {/* Section Heading + Editorial Lead Prose */}
-      <div className="max-w-3xl space-y-2.5">
+      {/* Section Heading (100% aligned with left sidebar TOC) + Editorial Lead Prose */}
+      <div className="w-full space-y-2.5">
         <h2
           className="text-xl font-bold leading-snug tracking-tight md:text-2xl"
           style={{ color: 'var(--color-text-primary)' }}
@@ -58,14 +68,48 @@ export function BookSection({
           >
             {numberLabel}
           </span>
-          {title}
+          {headingText}
         </h2>
+        {subheadingText && (
+          <p
+            className="text-[15.5px] font-semibold leading-snug"
+            style={{ color: 'var(--color-text-primary)' }}
+          >
+            {subheadingText}
+          </p>
+        )}
         <p
           className="text-[15px] leading-[1.85]"
           style={{ color: 'var(--color-text-secondary)' }}
         >
           <GlossaryText text={lead} />
         </p>
+
+        {/* Optional Clean Concept Primer Before Figure (No Grey Cards) */}
+        {concepts && concepts.length > 0 && (
+          <div className="grid grid-cols-1 gap-x-8 gap-y-4 pt-2 sm:grid-cols-2">
+            {concepts.map((c) => (
+              <div
+                key={c.term}
+                className="space-y-1 pl-3.5"
+                style={{ borderLeft: '2px solid var(--color-border-strong)' }}
+              >
+                <div
+                  className="text-[14.5px] font-bold"
+                  style={{ color: 'var(--color-text-primary)' }}
+                >
+                  {c.term}
+                </div>
+                <p
+                  className="text-[14px] leading-[1.75]"
+                  style={{ color: 'var(--color-text-secondary)' }}
+                >
+                  <GlossaryText text={c.desc} />
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Full-Width Unclamped Interactive Figure Plate */}
@@ -80,9 +124,9 @@ export function BookSection({
         <div className="book-figure-canvas w-full">{figure}</div>
       </div>
 
-      {/* Pure Book Prose Paragraphs (No Grey Cards) */}
+      {/* Pure Book Prose Paragraphs (No Grey Cards, Full Column Width) */}
       {insights.length > 0 && (
-        <div className="max-w-3xl space-y-6 pt-1">
+        <div className="w-full space-y-6 pt-1">
           {insights.map((item) => (
             <div key={item.tag} className="space-y-1.5">
               <h3

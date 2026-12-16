@@ -112,13 +112,48 @@ export const L01_INTERVIEW_BRIEF: InterviewBrief = {
       answer:
         'Encoder-only（BERT）虽然双向视野适合理解分类，但结构上无法流式逐词生成，如今主要以 Embedding 句向量模型形态服务 RAG 检索；Encoder-Decoder（T5）把参数分散在编解码两半并引入 Cross-Attention，在千亿参数级别扩展效率不如单一模块。Decoder-only 用极简下三角掩码把翻译、问答、写代码全部统一成“续写下一个词”，配合 Scaling Laws 展现出最强的通用涌现能力。',
     },
+    {
+      question: '5. 把采样温度（Temperature）调成 0，能不能提高 Agent 输出的准确度？',
+      summary:
+        '不能直接提高准确度。T = 0 只是让模型每一步都固定选概率第 1 名，改变的是“输出稳不稳定”，而不是“模型本身懂不懂”——如果第 1 名本来就是错的，T = 0 只会让它 100% 稳定地输出同一个错误。',
+      columns: [
+        {
+          label: 'T = 0 真正擅长什么（确定性）',
+          tone: 'success',
+          points: [
+            {
+              title: '每次都选概率第 1 名，结果稳定可复现',
+              detail: 'T = 0 会关闭随机抽签，永远只选得分最高的那一个词。同一段输入多跑几遍结果几乎一致，很适合分类、数据抽取与回归评测。',
+            },
+            {
+              title: '减少工具调用的格式出错',
+              detail: '生成 JSON 或工具调用参数时，不乱抽低概率词，能明显减少拼错字段名、漏括号等格式问题，工程上这类环节通常设在 0～0.2。',
+            },
+          ],
+        },
+        {
+          label: '为什么不等于「更准确」',
+          tone: 'warning',
+          points: [
+            {
+              title: '第 1 名错了，就会 100% 稳定犯错',
+              detail: 'T = 0 只是在最后挑词时更死板，并不会给模型增加知识，也不消除幻觉；模型原本记错事实时，调成 0 只会让错误答案每次都原样复现。',
+            },
+            {
+              title: '步步选第 1 名，长任务反而容易卡死',
+              detail: '写代码或做多步 Agent 规划时，前面某一步选了看似最稳的第 1 名，可能后面越走越偏甚至复读死循环；推理模型（如 DeepSeek-R1）反而推荐 T ≈ 0.6，留一点探索空间。',
+            },
+          ],
+        },
+      ],
+    },
   ],
   comparisonTitle: '序列建模路线核心对照',
   comparisonHeaders: ['维度', 'RNN / LSTM（2017 前）', 'Transformer Decoder-only（主流）'],
   comparison: [
     {
       dimension: '信息传递路径',
-      claudeCode: '固定隐状态逐步覆写，长距离路径 O(N)，易梯度消失',
+      claudeCode: '固定维度隐藏状态逐步覆写，长距离路径 O(N)，易梯度消失',
       deepseekHarness: 'Self-Attention 任意两词一步直接关联，路径恒为 O(1)',
     },
     {
