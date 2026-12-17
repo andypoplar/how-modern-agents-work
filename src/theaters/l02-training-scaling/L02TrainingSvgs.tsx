@@ -1,311 +1,406 @@
 const FONT = 'var(--font-sans)';
 const MONO = 'var(--font-mono)';
 
-export type L02AspectId = 'training-temp' | 'scaling-chinchilla' | 'gpt-evolution' | 'gpt3-walls';
-export type TrainStepId = 'forward' | 'loss' | 'backprop' | 'gd';
-export type ScalingPresetId = 'gpt3' | 'chinchilla' | 'llama3';
-export type GptGenId = 'gpt1' | 'gpt2' | 'gpt3';
-export type WallCaseId = 'instruction' | 'alignment' | 'cutoff';
-
-const RAW_LOGITS = [
-  { word: 'mat', logit: 3.2, isGold: true },
-  { word: 'floor', logit: 2.8, isGold: false },
-  { word: 'roof', logit: 1.5, isGold: false },
-  { word: 'sky', logit: 0.2, isGold: false },
-] as const;
-
-function computeSoftmax(temperature: number): number[] {
-  const scaled = RAW_LOGITS.map((item) => item.logit / temperature);
-  const maxVal = Math.max(...scaled);
-  const exps = scaled.map((v) => Math.exp(v - maxVal));
-  const sum = exps.reduce((acc, v) => acc + v, 0);
-  return exps.map((v) => v / sum);
-}
+export type L02AspectId = 'training-loop' | 'scaling-chinchilla' | 'gpt-evolution' | 'gpt3-walls';
+export type TrainStageId = 'init' | 'mid' | 'converged';
 
 /* ==========================================================================
-   01. 4-Step Training Loop + Real-Time Temperature Softmax Meter
+   01. Pre-training 4-Step Full Panorama (All 4 Steps Visible At Once, 920×242)
+   Single clean control: Training Progress (init / mid / converged)
    ========================================================================== */
-export function TrainingAndTempSvg({
-  trainStep,
-  temperature,
-}: {
-  trainStep: TrainStepId;
-  temperature: number;
-}) {
-  const probs = computeSoftmax(temperature);
-  const goldProb = probs[0];
-  // Cross-entropy Loss during training is ALWAYS evaluated on raw logits (T = 1.0)
-  const trainGoldProb = computeSoftmax(1.0)[0];
-  const lossVal = -Math.log(Math.max(trainGoldProb, 1e-6));
+const TRAIN_STAGE_DATA: Record<
+  TrainStageId,
+  {
+    label: string;
+    probs: { word: string; p: number; isGold: boolean }[];
+    grad1: number;
+    grad2: number;
+    w1Before: number;
+    w2Before: number;
+    lr: number;
+  }
+> = {
+  init: {
+    label: '刚初始化（随机权重）',
+    probs: [
+      { word: 'mat', p: 0.12, isGold: true },
+      { word: 'floor', p: 0.28, isGold: false },
+      { word: 'roof', p: 0.31, isGold: false },
+      { word: 'sky', p: 0.29, isGold: false },
+    ],
+    grad1: +0.184,
+    grad2: -0.242,
+    w1Before: 0.5,
+    w2Before: -0.2,
+    lr: 0.05,
+  },
+  mid: {
+    label: '训练中期（几十万步后）',
+    probs: [
+      { word: 'mat', p: 0.48, isGold: true },
+      { word: 'floor', p: 0.31, isGold: false },
+      { word: 'roof', p: 0.14, isGold: false },
+      { word: 'sky', p: 0.07, isGold: false },
+    ],
+    grad1: +0.046,
+    grad2: -0.072,
+    w1Before: 0.412,
+    w2Before: -0.084,
+    lr: 0.02,
+  },
+  converged: {
+    label: '收敛后期（数百万步后）',
+    probs: [
+      { word: 'mat', p: 0.91, isGold: true },
+      { word: 'floor', p: 0.06, isGold: false },
+      { word: 'roof', p: 0.02, isGold: false },
+      { word: 'sky', p: 0.01, isGold: false },
+    ],
+    grad1: +0.024,
+    grad2: -0.032,
+    w1Before: 0.388,
+    w2Before: -0.041,
+    lr: 0.005,
+  },
+};
 
-  const steps: { id: TrainStepId; num: string; title: string; sub: string; x: number }[] = [
-    { id: 'forward', num: '01', title: 'Forward Pass', sub: '算 logits 分布', x: 24 },
-    { id: 'loss', num: '02', title: '交叉熵 Loss', sub: '-log P(正确词)', x: 174 },
-    { id: 'backprop', num: '03', title: 'Backprop', sub: '链式求导算梯度', x: 324 },
-    { id: 'gd', num: '04', title: 'Gradient Descent', sub: 'W ← W - lr·∇', x: 474 },
-  ];
+export function TrainingLoopSvg({ trainStage }: { trainStage: TrainStageId }) {
+  const stage = TRAIN_STAGE_DATA[trainStage];
+  const goldProb = stage.probs[0].p;
+  const lossVal = -Math.log(Math.max(goldProb, 1e-6));
+  const w1After = stage.w1Before - stage.lr * stage.grad1;
+  const w2After = stage.w2Before - stage.lr * stage.grad2;
+
+  const lossTone =
+    lossVal > 1.5
+      ? 'var(--color-danger)'
+      : lossVal > 0.4
+        ? 'var(--color-warning)'
+        : 'var(--color-success)';
+  const lossSoft =
+    lossVal > 1.5
+      ? 'var(--color-danger-soft)'
+      : lossVal > 0.4
+        ? 'var(--color-warning-soft)'
+        : 'var(--color-success-soft)';
 
   return (
     <svg
-      viewBox="0 0 640 460"
+      viewBox="0 0 920 242"
       className="h-full w-full"
       role="img"
-      aria-label="大模型训练四步闭环与 Temperature 概率分布实时图解"
+      aria-label={`预训练四步完整闭环全景图：${stage.label}`}
     >
       <defs>
-        <marker id="l02-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <marker id="l02-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
           <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--color-accent)" />
         </marker>
       </defs>
 
-      {/* Top 4-Step Closed Loop */}
-      <rect x="16" y="14" width="608" height="106" rx="16" fill="var(--color-bg-nested)" />
-      {steps.map((s, idx) => {
-        const active = s.id === trainStep;
-        return (
-          <g key={s.id}>
-            <rect
-              x={s.x}
-              y="32"
-              width="138"
-              height="68"
-              rx="12"
-              fill={active ? 'var(--color-accent)' : 'var(--color-bg-surface)'}
-            />
-            <text
-              x={s.x + 12}
-              y="52"
-              fill={active ? 'rgba(255,255,255,0.85)' : 'var(--color-accent)'}
-              fontSize="10"
-              fontWeight="700"
-              fontFamily={MONO}
-            >
-              STEP {s.num}
-            </text>
-            <text
-              x={s.x + 12}
-              y="72"
-              fill={active ? '#ffffff' : 'var(--color-text-primary)'}
-              fontSize="12.5"
-              fontWeight="700"
-              fontFamily={FONT}
-            >
-              {s.title}
-            </text>
-            <text
-              x={s.x + 12}
-              y="90"
-              fill={active ? 'rgba(255,255,255,0.82)' : 'var(--color-text-muted)'}
-              fontSize="10"
-              fontFamily={MONO}
-            >
-              {s.sub}
-            </text>
-            {idx < 3 && (
-              <line
-                x1={s.x + 139}
-                y1="66"
-                x2={s.x + 148}
-                y2="66"
-                stroke="var(--color-accent)"
-                strokeWidth="2"
-                markerEnd="url(#l02-arr)"
-              />
-            )}
-          </g>
-        );
-      })}
+      {/* Outer Main Loop Card: All 4 Steps Side-by-Side (No Step Switching Needed!) */}
+      <rect x="8" y="8" width="904" height="226" rx="16" fill="var(--color-bg-nested)" />
 
-      {/* Middle: Interactive Softmax(logits / T) Probability Bars */}
-      <rect x="16" y="134" width="376" height="206" rx="16" fill="var(--color-bg-nested)" />
-      <text x="34" y="160" fill="var(--color-text-primary)" fontSize="13" fontWeight="700" fontFamily={FONT}>
-        输入："The cat sat on the ___"
+      {/* STEP 01: Forward Pass */}
+      <rect x="22" y="22" width="224" height="198" rx="13" fill="var(--color-bg-surface)" />
+      <text x="36" y="44" fill="var(--color-accent)" fontSize="10.2" fontWeight="700" fontFamily={MONO}>
+        STEP 01 · 前向传播
       </text>
-      <text x="376" y="160" textAnchor="end" fill="var(--color-accent)" fontSize="11.5" fontWeight="700" fontFamily={MONO}>
-        T = {temperature.toFixed(1)}
+      <text x="36" y="64" fill="var(--color-text-primary)" fontSize="11.5" fontWeight="700" fontFamily={FONT}>
+        "The cat sat on the ___"
+      </text>
+      <text x="36" y="81" fill="var(--color-text-muted)" fontSize="9.8" fontFamily={FONT}>
+        标准答案：mat（训练不调温度）
       </text>
 
-      {RAW_LOGITS.map((item, idx) => {
-        const p = probs[idx];
-        const y = 182 + idx * 38;
-        const barW = Math.max(4, Math.round(p * 204));
+      {stage.probs.map((item, idx) => {
+        const y = 96 + idx * 28;
+        const barW = Math.max(4, Math.round(item.p * 98));
         return (
           <g key={item.word}>
             <text
-              x="34"
-              y={y + 16}
+              x="36"
+              y={y + 13}
               fill={item.isGold ? 'var(--color-success)' : 'var(--color-text-secondary)'}
-              fontSize="12"
+              fontSize="10.5"
               fontWeight={item.isGold ? '700' : '600'}
               fontFamily={MONO}
             >
               {item.word}
             </text>
-            <text x="86" y={y + 16} fill="var(--color-text-muted)" fontSize="10.5" fontFamily={MONO}>
-              ({item.logit.toFixed(1)})
-            </text>
-            <rect x="128" y={y + 3} width="204" height="18" rx="9" fill="var(--color-bg-surface)" />
+            <rect x="84" y={y + 3} width="98" height="12" rx="6" fill="var(--color-bg-nested)" />
             <rect
-              x="128"
+              x="84"
               y={y + 3}
               width={barW}
-              height="18"
-              rx="9"
+              height="12"
+              rx="6"
               fill={item.isGold ? 'var(--color-success)' : 'var(--color-signal)'}
+              opacity={item.isGold ? 1 : 0.55}
             />
             <text
-              x="376"
-              y={y + 16}
+              x="234"
+              y={y + 13}
               textAnchor="end"
               fill={item.isGold ? 'var(--color-success)' : 'var(--color-text-primary)'}
-              fontSize="11.5"
+              fontSize="10.2"
               fontWeight="700"
               fontFamily={MONO}
             >
-              {(p * 100).toFixed(1)}%
+              {(item.p * 100).toFixed(0)}%
             </text>
           </g>
         );
       })}
 
-      {/* Right Box: Live Loss & Backprop/GD Numerical Readout */}
-      <rect x="404" y="134" width="220" height="206" rx="16" fill="var(--color-bg-nested)" />
-      {trainStep === 'forward' && (
-        <g>
-          <text x="420" y="162" fill="var(--color-accent)" fontSize="12.5" fontWeight="700" fontFamily={FONT}>
-            前向传播与 Temperature
-          </text>
-          <foreignObject x="420" y="174" width="188" height="70">
-            <div
-              style={{
-                color: 'var(--color-text-secondary)',
-                fontSize: '11.2px',
-                lineHeight: '1.45',
-                fontFamily: 'var(--font-sans)',
-              }}
-            >
-              {temperature <= 0.4
-                ? '低温 (≤0.4)：差距放大，最高分词几乎垄断，适合代码/路由/JSON。'
-                : temperature >= 1.3
-                  ? '高温 (≥1.3)：分布拉平，低分词也有机会，更有创意但易跑偏。'
-                  : '中温 (0.5~1.2)：兼顾准确与自然度，适合日常对话与写作。'}
-            </div>
-          </foreignObject>
-          <rect x="420" y="252" width="188" height="68" rx="10" fill="var(--color-bg-surface)" />
-          <text x="432" y="274" fill="var(--color-text-muted)" fontSize="10" fontFamily={MONO}>
-            Softmax(logits ÷ T)
-          </text>
-          <text x="432" y="294" fill="var(--color-text-primary)" fontSize="11.2" fontWeight="700" fontFamily={MONO}>
-            mat: {(RAW_LOGITS[0].logit / temperature).toFixed(1)} → {(goldProb * 100).toFixed(1)}%
-          </text>
-          <text x="432" y="311" fill="var(--color-text-secondary)" fontSize="10.5" fontFamily={MONO}>
-            floor: {(RAW_LOGITS[1].logit / temperature).toFixed(1)} → {(probs[1] * 100).toFixed(1)}%
-          </text>
-        </g>
-      )}
+      <line x1="248" y1="120" x2="264" y2="120" stroke="var(--color-accent)" strokeWidth="1.8" markerEnd="url(#l02-arr)" />
 
-      {trainStep === 'loss' && (
-        <g>
-          <text x="420" y="162" fill="var(--color-warning)" fontSize="12.5" fontWeight="700" fontFamily={FONT}>
-            交叉熵 Loss = −log(P_gold)
-          </text>
-          <rect x="420" y="176" width="188" height="62" rx="10" fill="var(--color-warning-soft)" />
-          <text x="514" y="198" textAnchor="middle" fill="var(--color-warning)" fontSize="10.5" fontFamily={MONO}>
-            训练固定 T=1.0 · P(mat)={(trainGoldProb * 100).toFixed(1)}%
-          </text>
-          <text x="514" y="222" textAnchor="middle" fill="var(--color-warning)" fontSize="16.5" fontWeight="700" fontFamily={MONO}>
-            Loss = {lossVal.toFixed(3)}
-          </text>
-          <text x="420" y="258" fill="var(--color-text-secondary)" fontSize="10.8" fontFamily={FONT}>
-            • P = 1.00 → Loss = 0.00
-          </text>
-          <text x="420" y="278" fill="var(--color-text-secondary)" fontSize="10.8" fontFamily={FONT}>
-            • P = 0.50 → Loss = 0.69
-          </text>
-          <text x="420" y="298" fill="var(--color-danger)" fontSize="10.8" fontWeight="600" fontFamily={FONT}>
-            • P = 0.01 → Loss = 4.60（重罚）
-          </text>
-          <text x="420" y="320" fill="var(--color-text-muted)" fontSize="10" fontFamily={FONT}>
-            注：Temperature 仅在推理采样生效
-          </text>
-        </g>
-      )}
-
-      {trainStep === 'backprop' && (
-        <g>
-          <text x="420" y="162" fill="var(--color-signal)" fontSize="12.5" fontWeight="700" fontFamily={FONT}>
-            Backprop：只算梯度不改权重
-          </text>
-          <foreignObject x="420" y="172" width="188" height="44">
-            <div style={{ color: 'var(--color-text-secondary)', fontSize: '10.8px', lineHeight: '1.4', fontFamily: 'var(--font-sans)' }}>
-              从 Loss 反向穿过 Layer 96 → Layer 1，用链式法则算每个参数的责任：
-            </div>
-          </foreignObject>
-          <rect x="420" y="222" width="188" height="100" rx="10" fill="var(--color-bg-surface)" />
-          <text x="434" y="246" fill="var(--color-danger)" fontSize="11" fontWeight="700" fontFamily={MONO}>
-            ∇Wq[0][0] = +0.023
-          </text>
-          <text x="434" y="264" fill="var(--color-text-muted)" fontSize="10" fontFamily={FONT}>
-            增大它让 Loss 升 → 应减小
-          </text>
-          <text x="434" y="290" fill="var(--color-success)" fontSize="11" fontWeight="700" fontFamily={MONO}>
-            ∇Wq[0][1] = −0.051
-          </text>
-          <text x="434" y="308" fill="var(--color-text-muted)" fontSize="10" fontFamily={FONT}>
-            增大它让 Loss 降 → 应增大
-          </text>
-        </g>
-      )}
-
-      {trainStep === 'gd' && (
-        <g>
-          <text x="420" y="162" fill="var(--color-success)" fontSize="12.5" fontWeight="700" fontFamily={FONT}>
-            Gradient Descent：迈步更新
-          </text>
-          <text x="420" y="182" fill="var(--color-text-secondary)" fontSize="10.8" fontFamily={MONO}>
-            W ← W − lr × 梯度 (lr=0.01)
-          </text>
-          <rect x="420" y="194" width="188" height="86" rx="10" fill="var(--color-success-soft)" />
-          <text x="432" y="216" fill="var(--color-text-primary)" fontSize="10.8" fontWeight="700" fontFamily={MONO}>
-            0.500 − 0.01×(+0.023)
-          </text>
-          <text x="432" y="233" fill="var(--color-success)" fontSize="11.2" fontWeight="700" fontFamily={MONO}>
-            = 0.4998 ↓
-          </text>
-          <text x="432" y="255" fill="var(--color-text-primary)" fontSize="10.8" fontWeight="700" fontFamily={MONO}>
-            −0.200 − 0.01×(−0.051)
-          </text>
-          <text x="432" y="272" fill="var(--color-success)" fontSize="11.2" fontWeight="700" fontFamily={MONO}>
-            = −0.1995 ↑
-          </text>
-          <foreignObject x="420" y="286" width="188" height="44">
-            <div style={{ color: 'var(--color-text-muted)', fontSize: '10px', lineHeight: '1.35', fontFamily: 'var(--font-sans)' }}>
-              lr 过大易震荡跨过最优点，过小收敛极慢；训练常先 Warmup 再余弦衰减。
-            </div>
-          </foreignObject>
-        </g>
-      )}
-
-      {/* Bottom: One Sentence = Multiple Parallel Next-Token Signals */}
-      <rect x="16" y="354" width="608" height="92" rx="16" fill="var(--color-bg-nested)" />
-      <text x="34" y="380" fill="var(--color-text-primary)" fontSize="12.5" fontWeight="700" fontFamily={FONT}>
-        一句 6 词的话，一次前向同时产生 5 个自监督训练样本（平均 Loss）：
+      {/* STEP 02: Cross-Entropy Loss */}
+      <rect x="270" y="22" width="184" height="198" rx="13" fill="var(--color-bg-surface)" />
+      <text x="284" y="44" fill={lossTone} fontSize="10.2" fontWeight="700" fontFamily={MONO}>
+        STEP 02 · 计算 Loss
       </text>
-      {[
-        { x: 34, ctx: 'The', pred: 'cat' },
-        { x: 152, ctx: 'The cat', pred: 'sat' },
-        { x: 270, ctx: '… sat', pred: 'on' },
-        { x: 388, ctx: '… on', pred: 'the' },
-        { x: 506, ctx: '… the', pred: 'mat' },
-      ].map((pair) => (
-        <g key={pair.pred}>
-          <rect x={pair.x} y="394" width="106" height="36" rx="10" fill="var(--color-bg-surface)" />
-          <text x={pair.x + 53} y="416" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="10.5" fontFamily={MONO}>
-            {pair.ctx} →{' '}
-            <tspan fill="var(--color-accent)" fontWeight="700">
-              {pair.pred}
-            </tspan>
+      <text x="284" y="64" fill="var(--color-text-primary)" fontSize="11.5" fontWeight="700" fontFamily={FONT}>
+        交叉熵 −log(P)
+      </text>
+
+      <rect x="284" y="78" width="156" height="72" rx="10" fill={lossSoft} />
+      <text x="362" y="100" textAnchor="middle" fill={lossTone} fontSize="10.5" fontFamily={MONO}>
+        −log({goldProb.toFixed(2)})
+      </text>
+      <text x="362" y="132" textAnchor="middle" fill={lossTone} fontSize="22" fontWeight="800" fontFamily={MONO}>
+        {lossVal.toFixed(3)}
+      </text>
+
+      <text x="284" y="172" fill="var(--color-text-secondary)" fontSize="10" fontFamily={FONT}>
+        {lossVal > 1.5
+          ? '猜错很离谱 → 触发大惩罚'
+          : lossVal > 0.4
+            ? '误差已明显收窄，继续纠偏'
+            : '几乎猜准 → 惩罚趋近于 0'}
+      </text>
+      <text x="284" y="192" fill="var(--color-text-muted)" fontSize="9.6" fontFamily={MONO}>
+        P=0.01 → 4.61 | P=1 → 0
+      </text>
+
+      <line x1="456" y1="120" x2="472" y2="120" stroke="var(--color-accent)" strokeWidth="1.8" markerEnd="url(#l02-arr)" />
+
+      {/* STEP 03: Backpropagation */}
+      <rect x="478" y="22" width="194" height="198" rx="13" fill="var(--color-bg-surface)" />
+      <text x="492" y="44" fill="var(--color-signal)" fontSize="10.2" fontWeight="700" fontFamily={MONO}>
+        STEP 03 · 反向传播
+      </text>
+      <text x="492" y="64" fill="var(--color-text-primary)" fontSize="11.5" fontWeight="700" fontFamily={FONT}>
+        倒算梯度（不改权重）
+      </text>
+
+      <rect x="492" y="78" width="166" height="58" rx="10" fill="var(--color-bg-nested)" />
+      <text x="504" y="100" fill="var(--color-danger)" fontSize="11.2" fontWeight="700" fontFamily={MONO}>
+        ∇W₁ = +{stage.grad1.toFixed(3)}
+      </text>
+      <text x="504" y="121" fill="var(--color-text-secondary)" fontSize="10" fontFamily={FONT}>
+        正梯度 → 下步应调小 W₁
+      </text>
+
+      <rect x="492" y="146" width="166" height="58" rx="10" fill="var(--color-bg-nested)" />
+      <text x="504" y="168" fill="var(--color-success)" fontSize="11.2" fontWeight="700" fontFamily={MONO}>
+        ∇W₂ = {stage.grad2.toFixed(3)}
+      </text>
+      <text x="504" y="189" fill="var(--color-text-secondary)" fontSize="10" fontFamily={FONT}>
+        负梯度 → 下步应调大 W₂
+      </text>
+
+      <line x1="674" y1="120" x2="690" y2="120" stroke="var(--color-accent)" strokeWidth="1.8" markerEnd="url(#l02-arr)" />
+
+      {/* STEP 04: Gradient Descent */}
+      <rect x="696" y="22" width="202" height="198" rx="13" fill="var(--color-success-soft)" />
+      <text x="710" y="44" fill="var(--color-success)" fontSize="10.2" fontWeight="700" fontFamily={MONO}>
+        STEP 04 · 梯度下降
+      </text>
+      <text x="710" y="64" fill="var(--color-text-primary)" fontSize="11.5" fontWeight="700" fontFamily={FONT}>
+        按学习率 {stage.lr} 更新权重
+      </text>
+
+      <rect x="710" y="78" width="174" height="58" rx="10" fill="var(--color-bg-nested)" />
+      <text x="720" y="99" fill="var(--color-text-muted)" fontSize="9.6" fontFamily={MONO}>
+        {stage.w1Before.toFixed(3)} − {stage.lr}×(+{stage.grad1.toFixed(3)})
+      </text>
+      <text x="720" y="121" fill="var(--color-success)" fontSize="11.5" fontWeight="700" fontFamily={MONO}>
+        W₁ → {w1After.toFixed(4)} ↓
+      </text>
+
+      <rect x="710" y="146" width="174" height="58" rx="10" fill="var(--color-bg-nested)" />
+      <text x="720" y="167" fill="var(--color-text-muted)" fontSize="9.6" fontFamily={MONO}>
+        {stage.w2Before.toFixed(3)} − {stage.lr}×({stage.grad2.toFixed(3)})
+      </text>
+      <text x="720" y="189" fill="var(--color-success)" fontSize="11.5" fontWeight="700" fontFamily={MONO}>
+        W₂ → {w2After.toFixed(4)} ↑
+      </text>
+    </svg>
+  );
+}
+
+/* ==========================================================================
+   02. Scaling Laws, Emergence & All-3-Cases Side-by-Side Comparison (920×296)
+   Zero Hidden Tabs — Compare GPT-3, Chinchilla & LLaMA-3 Simultaneously
+   ========================================================================== */
+export function ScalingChinchillaSvg() {
+  const cases = [
+    {
+      name: 'GPT-3 (2020)',
+      tag: '欠训练',
+      params: '175B',
+      tokens: '300B',
+      ratio: '1.7 tok/参数',
+      paramPct: 88,
+      dataPct: 14,
+      tone: 'var(--color-warning)',
+      soft: 'var(--color-warning-soft)',
+      y: 48,
+    },
+    {
+      name: 'Chinchilla (2022)',
+      tag: '训练最优',
+      params: '70B',
+      tokens: '1.4T',
+      ratio: '20 tok/参数',
+      paramPct: 52,
+      dataPct: 50,
+      tone: 'var(--color-success)',
+      soft: 'var(--color-success-soft)',
+      y: 126,
+    },
+    {
+      name: 'LLaMA-3 8B (2024)',
+      tag: '推理最优',
+      params: '8B',
+      tokens: '15T',
+      ratio: '1,875 tok/参数',
+      paramPct: 16,
+      dataPct: 96,
+      tone: 'var(--color-signal)',
+      soft: 'var(--color-signal-soft)',
+      y: 204,
+    },
+  ];
+
+  return (
+    <svg
+      viewBox="0 0 920 296"
+      className="h-full w-full"
+      role="img"
+      aria-label="Scaling Laws 幂律下降、能力涌现与 GPT-3、Chinchilla、LLaMA-3 8B 参数数据配比同屏对照"
+    >
+      {/* Left Panel: Power-Law Loss Curve */}
+      <rect x="8" y="8" width="248" height="280" rx="16" fill="var(--color-bg-nested)" />
+      <text x="24" y="34" fill="var(--color-text-primary)" fontSize="12.2" fontWeight="700" fontFamily={FONT}>
+        ① 规模法则：算力越大，误差越低
+      </text>
+      <text x="24" y="52" fill="var(--color-text-muted)" fontSize="9.8" fontFamily={FONT}>
+        总计算量 C ≈ 6 × 参数量 N × 词数 D
+      </text>
+
+      <line x1="48" y1="74" x2="48" y2="230" stroke="var(--color-border-strong)" strokeWidth="1.5" />
+      <line x1="48" y1="230" x2="238" y2="230" stroke="var(--color-border-strong)" strokeWidth="1.5" />
+      <text x="42" y="82" textAnchor="end" fill="var(--color-text-muted)" fontSize="9" fontFamily={FONT}>
+        误差高
+      </text>
+      <text x="42" y="226" textAnchor="end" fill="var(--color-text-muted)" fontSize="9" fontFamily={FONT}>
+        误差低
+      </text>
+      <text x="236" y="248" textAnchor="end" fill="var(--color-text-muted)" fontSize="9.2" fontFamily={FONT}>
+        训练总算力（每格 ×10）→
+      </text>
+
+      <path
+        d="M 60 92 Q 134 162, 228 212"
+        fill="none"
+        stroke="var(--color-accent)"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      />
+      <circle cx="118" cy="118" r="5" fill="var(--color-warning)" />
+      <text x="127" y="116" fill="var(--color-warning)" fontSize="9.5" fontWeight="700" fontFamily={FONT}>
+        GPT-3 欠训练
+      </text>
+      <circle cx="144" cy="160" r="5.5" fill="var(--color-success)" />
+      <text x="153" y="172" fill="var(--color-success)" fontSize="9.5" fontWeight="700" fontFamily={FONT}>
+        Chinchilla 最优线
+      </text>
+      <text x="24" y="272" fill="var(--color-text-secondary)" fontSize="9.8" fontFamily={FONT}>
+        算力每扩大 10 倍，Loss 稳定下降
+      </text>
+
+      {/* Middle Panel: Emergent Capabilities */}
+      <rect x="268" y="8" width="224" height="280" rx="16" fill="var(--color-bg-nested)" />
+      <text x="284" y="34" fill="var(--color-text-primary)" fontSize="12.2" fontWeight="700" fontFamily={FONT}>
+        ② 能力涌现（Emergence）
+      </text>
+      <text x="284" y="52" fill="var(--color-text-muted)" fontSize="9.8" fontFamily={FONT}>
+        复杂任务准确率跨门槛跃升
+      </text>
+
+      <line x1="298" y1="74" x2="298" y2="230" stroke="var(--color-border-strong)" strokeWidth="1.5" />
+      <line x1="298" y1="230" x2="474" y2="230" stroke="var(--color-border-strong)" strokeWidth="1.5" />
+      <text x="292" y="82" textAnchor="end" fill="var(--color-text-muted)" fontSize="9" fontFamily={FONT}>
+        准确
+      </text>
+      <text x="292" y="226" textAnchor="end" fill="var(--color-text-muted)" fontSize="9" fontFamily={MONO}>
+        0%
+      </text>
+
+      <path
+        d="M 306 220 L 372 216 C 384 214, 392 106, 408 102 L 466 98"
+        fill="none"
+        stroke="var(--color-success)"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      />
+      <line x1="388" y1="84" x2="388" y2="230" stroke="var(--color-warning)" strokeWidth="1.4" strokeDasharray="4 3" />
+      <text x="388" y="78" textAnchor="middle" fill="var(--color-warning)" fontSize="9.5" fontWeight="700" fontFamily={MONO}>
+        门槛 (~100B)
+      </text>
+      <text x="338" y="248" textAnchor="middle" fill="var(--color-text-muted)" fontSize="9.5" fontFamily={MONO}>
+        GPT-2 (1.5B)
+      </text>
+      <text x="434" y="248" textAnchor="middle" fill="var(--color-success)" fontSize="9.5" fontWeight="700" fontFamily={MONO}>
+        GPT-3 (175B)
+      </text>
+      <text x="284" y="272" fill="var(--color-text-secondary)" fontSize="9.8" fontFamily={FONT}>
+        多步算术与少样本学习集中显现
+      </text>
+
+      {/* Right Panel: All 3 Real-World N/D Ratios Side-by-Side (No Tab Needed!) */}
+      <rect x="504" y="8" width="408" height="280" rx="16" fill="var(--color-bg-nested)" />
+      <text x="522" y="34" fill="var(--color-text-primary)" fontSize="12.2" fontWeight="700" fontFamily={FONT}>
+        ③ 三代真实配比对照（参数量 N vs 数据量 D）
+      </text>
+
+      {cases.map((c) => (
+        <g key={c.name}>
+          <rect x="520" y={c.y} width="376" height="68" rx="12" fill={c.soft} />
+          <text x="534" y={c.y + 20} fill={c.tone} fontSize="11.5" fontWeight="700" fontFamily={FONT}>
+            {c.name}
           </text>
+          <rect x="668" y={c.y + 7} width="64" height="18" rx="9" fill="var(--color-bg-nested)" />
+          <text x="700" y={c.y + 20} textAnchor="middle" fill={c.tone} fontSize="9.5" fontWeight="700" fontFamily={FONT}>
+            {c.tag}
+          </text>
+          <text x="884" y={c.y + 20} textAnchor="end" fill={c.tone} fontSize="10.8" fontWeight="700" fontFamily={MONO}>
+            {c.ratio}
+          </text>
+
+          {/* Compact N & D dual bars */}
+          <text x="534" y={c.y + 40} fill="var(--color-text-secondary)" fontSize="9.8" fontFamily={MONO}>
+            N {c.params}
+          </text>
+          <rect x="598" y={c.y + 32} width="224" height="9" rx="4.5" fill="var(--color-bg-nested)" />
+          <rect x="598" y={c.y + 32} width={Math.round((c.paramPct / 100) * 224)} height="9" rx="4.5" fill="var(--color-accent)" />
+
+          <text x="534" y={c.y + 57} fill="var(--color-text-secondary)" fontSize="9.8" fontFamily={MONO}>
+            D {c.tokens}
+          </text>
+          <rect x="598" y={c.y + 49} width="224" height="9" rx="4.5" fill="var(--color-bg-nested)" />
+          <rect x="598" y={c.y + 49} width={Math.round((c.dataPct / 100) * 224)} height="9" rx="4.5" fill={c.tone} />
         </g>
       ))}
     </svg>
@@ -313,480 +408,222 @@ export function TrainingAndTempSvg({
 }
 
 /* ==========================================================================
-   02. Scaling Laws, Chinchilla 20x Balance & Emergent Capabilities
+   03. GPT-1 → GPT-2 → GPT-3 All-In-One 3-Column Evolution (920×286)
+   Zero Hidden Tabs — Read The Complete 3-Gen Jump In One Glance
    ========================================================================== */
-const SCALING_PRESETS: Record<
-  ScalingPresetId,
-  {
-    name: string;
-    params: string;
-    tokens: string;
-    ratio: string;
-    paramPct: number;
-    dataPct: number;
-    tone: string;
-    soft: string;
-    verdict: string;
-    pointX: number;
-    pointY: number;
-  }
-> = {
-  gpt3: {
-    name: 'GPT-3 (2020 · 欠训练)',
-    params: '175B 参数',
-    tokens: '300B Token',
-    ratio: '1.7 tok / param',
-    paramPct: 86,
-    dataPct: 24,
-    tone: 'var(--color-warning)',
-    soft: 'var(--color-warning-soft)',
-    verdict: '参数堆得过大、语料喂得太少，同等算力预算下大量参数未充分训练（落在最优前沿上方）。',
-    pointX: 196,
-    pointY: 126,
-  },
-  chinchilla: {
-    name: 'Chinchilla (2022 · 训练算力最优)',
-    params: '70B 参数',
-    tokens: '1.4T Token',
-    ratio: '20 tok / param',
-    paramPct: 54,
-    dataPct: 58,
-    tone: 'var(--color-success)',
-    soft: 'var(--color-success-soft)',
-    verdict: 'DeepMind 证明同等算力下 20:1 配比 Loss 显著更低——70B 全面反超 175B/280B 模型。',
-    pointX: 251,
-    pointY: 172,
-  },
-  llama3: {
-    name: 'LLaMA-3 8B (2024 · 推理成本最优)',
-    params: '8B 参数',
-    tokens: '15T Token',
-    ratio: '1,875 tok / param',
-    paramPct: 22,
-    dataPct: 94,
-    tone: 'var(--color-signal)',
-    soft: 'var(--color-signal-soft)',
-    verdict: '工业界有意打破 Chinchilla 上限超量喂数据，换取小模型极低推理显存与极高吞吐。',
-    pointX: 332,
-    pointY: 195,
-  },
-};
-
-export function ScalingChinchillaSvg({ preset }: { preset: ScalingPresetId }) {
-  const info = SCALING_PRESETS[preset];
+export function GptEvolutionSvg() {
+  const gens = [
+    {
+      x: 20,
+      year: '2018',
+      name: 'GPT-1',
+      params: '1.17 亿参数 (117M)',
+      data: '约 8 亿词 (BooksCorpus)',
+      paradigm: '每任务单独微调',
+      weight: '须重新训练并修改权重',
+      input: '喂 5,000 条标注影评重训',
+      output: '好评（换翻译得另训一套）',
+      barW: 36,
+      tone: 'var(--color-signal)',
+      soft: 'var(--color-bg-surface)',
+    },
+    {
+      x: 320,
+      year: '2019',
+      name: 'GPT-2',
+      params: '15 亿参数 (1.5B · 13×)',
+      data: '40GB 网页 (约 80 亿词)',
+      paradigm: '零样本提示（不给例子）',
+      weight: '权重锁死不变（不用重训）',
+      input: 'Translate EN→FR: cheese =>',
+      output: 'fromage（直接续写完成）',
+      barW: 112,
+      tone: 'var(--color-signal)',
+      soft: 'var(--color-bg-surface)',
+    },
+    {
+      x: 620,
+      year: '2020',
+      name: 'GPT-3',
+      params: '1750 亿参数 (175B · 1500×)',
+      data: '3000 亿 Token 混合语料',
+      paradigm: '少样本学习（给几个例子）',
+      weight: '权重锁死（照例子直接推理）',
+      input: '苹果→apple | 猫→cat | 狗→',
+      output: 'dog（准确率逼近单独微调）',
+      barW: 248,
+      tone: 'var(--color-accent)',
+      soft: 'var(--color-accent-soft)',
+    },
+  ];
 
   return (
     <svg
-      viewBox="0 0 640 460"
+      viewBox="0 0 920 286"
       className="h-full w-full"
       role="img"
-      aria-label="Scaling Laws 幂律下降曲线与 Chinchilla 参数数据配比图"
-    >
-      {/* Top Left: Power-Law Loss Curve */}
-      <rect x="16" y="14" width="388" height="244" rx="16" fill="var(--color-bg-nested)" />
-      <text x="34" y="42" fill="var(--color-text-primary)" fontSize="13" fontWeight="700" fontFamily={FONT}>
-        Scaling Laws：Loss ∝ 1 / C^α（双对数直线）
-      </text>
-      <text x="34" y="62" fill="var(--color-text-muted)" fontSize="10.5" fontFamily={MONO}>
-        算力 C ≈ 6 × 参数量 N × 数据量 D
-      </text>
-
-      {/* Axes */}
-      <line x1="60" y1="84" x2="60" y2="222" stroke="var(--color-border-strong)" strokeWidth="1.5" />
-      <line x1="60" y1="222" x2="384" y2="222" stroke="var(--color-border-strong)" strokeWidth="1.5" />
-      <text x="52" y="96" textAnchor="end" fill="var(--color-text-muted)" fontSize="9.5" fontFamily={MONO}>
-        高 Loss
-      </text>
-      <text x="52" y="218" textAnchor="end" fill="var(--color-text-muted)" fontSize="9.5" fontFamily={MONO}>
-        低
-      </text>
-      <text x="380" y="242" textAnchor="end" fill="var(--color-text-muted)" fontSize="9.5" fontFamily={MONO}>
-        有效训练规模 (log scale) →
-      </text>
-
-      {/* Smooth power-law DOWNWARD Loss curve (top-left high Loss -> bottom-right low Loss) */}
-      <path
-        d="M 74 102 Q 186 162, 372 204"
-        fill="none"
-        stroke="var(--color-accent)"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-      {/* Highlight current preset on curve */}
-      <circle cx={info.pointX} cy={info.pointY} r="8" fill={info.tone} />
-      <circle cx={info.pointX} cy={info.pointY} r="15" fill={info.tone} opacity="0.2" />
-      <text x={info.pointX} y={info.pointY - 16} textAnchor="middle" fill={info.tone} fontSize="10.5" fontWeight="700" fontFamily={MONO}>
-        {preset === 'gpt3' ? 'GPT-3（欠训练偏高）' : preset === 'chinchilla' ? 'Chinchilla 最优' : 'LLaMA-3 8B'}
-      </text>
-
-      {/* Top Right: Emergent Capabilities Step */}
-      <rect x="416" y="14" width="208" height="244" rx="16" fill="var(--color-bg-nested)" />
-      <text x="432" y="42" fill="var(--color-text-primary)" fontSize="12.5" fontWeight="700" fontFamily={FONT}>
-        能力涌现（Emergence）
-      </text>
-      <text x="432" y="62" fill="var(--color-text-muted)" fontSize="10.5" fontFamily={FONT}>
-        Loss 平滑下降，复杂任务准确率阶跃
-      </text>
-      <line x1="446" y1="218" x2="604" y2="218" stroke="var(--color-border-strong)" strokeWidth="1.5" />
-      <line x1="446" y1="90" x2="446" y2="218" stroke="var(--color-border-strong)" strokeWidth="1.5" />
-      <text x="441" y="100" textAnchor="end" fill="var(--color-text-muted)" fontSize="9" fontFamily={FONT}>
-        准确
-      </text>
-      <text x="441" y="216" textAnchor="end" fill="var(--color-text-muted)" fontSize="9" fontFamily={MONO}>
-        0%
-      </text>
-      {/* Step curve (accuracy going UP) */}
-      <path
-        d="M 452 208 L 518 204 C 528 202, 536 114, 550 110 L 596 106"
-        fill="none"
-        stroke="var(--color-success)"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-      <line x1="532" y1="96" x2="532" y2="218" stroke="var(--color-warning)" strokeWidth="1.5" strokeDasharray="4 3" />
-      <text x="532" y="90" textAnchor="middle" fill="var(--color-warning)" fontSize="9.5" fontWeight="700" fontFamily={MONO}>
-        涌现阈值 (~100B)
-      </text>
-      <text x="478" y="236" textAnchor="middle" fill="var(--color-text-muted)" fontSize="9.5" fontFamily={MONO}>
-        GPT-2 (1.5B)
-      </text>
-      <text x="568" y="236" textAnchor="middle" fill="var(--color-success)" fontSize="9.5" fontWeight="700" fontFamily={MONO}>
-        GPT-3 (175B)
-      </text>
-
-      {/* Bottom: Parameter vs Data Balance Inspector */}
-      <rect x="16" y="272" width="608" height="174" rx="16" fill={info.soft} />
-      <text x="36" y="302" fill={info.tone} fontSize="14" fontWeight="700" fontFamily={FONT}>
-        {info.name}
-      </text>
-      <text x="604" y="302" textAnchor="end" fill={info.tone} fontSize="12" fontWeight="700" fontFamily={MONO}>
-        数据参数比：{info.ratio}
-      </text>
-
-      {/* Param bar */}
-      <text x="36" y="336" fill="var(--color-text-primary)" fontSize="11.5" fontWeight="600" fontFamily={FONT}>
-        模型参数量 N
-      </text>
-      <rect x="148" y="323" width="320" height="18" rx="9" fill="var(--color-bg-nested)" />
-      <rect x="148" y="323" width={Math.round((info.paramPct / 100) * 320)} height="18" rx="9" fill="var(--color-accent)" />
-      <text x="604" y="336" textAnchor="end" fill="var(--color-text-primary)" fontSize="11.5" fontWeight="700" fontFamily={MONO}>
-        {info.params}
-      </text>
-
-      {/* Data bar */}
-      <text x="36" y="372" fill="var(--color-text-primary)" fontSize="11.5" fontWeight="600" fontFamily={FONT}>
-        训练数据量 D
-      </text>
-      <rect x="148" y="359" width="320" height="18" rx="9" fill="var(--color-bg-nested)" />
-      <rect x="148" y="359" width={Math.round((info.dataPct / 100) * 320)} height="18" rx="9" fill={info.tone} />
-      <text x="604" y="372" textAnchor="end" fill={info.tone} fontSize="11.5" fontWeight="700" fontFamily={MONO}>
-        {info.tokens}
-      </text>
-
-      {/* Verdict */}
-      <rect x="36" y="394" width="568" height="36" rx="10" fill="var(--color-bg-nested)" />
-      <text x="50" y="417" fill="var(--color-text-secondary)" fontSize="11.5" fontWeight="500" fontFamily={FONT}>
-        {info.verdict}
-      </text>
-    </svg>
-  );
-}
-
-/* ==========================================================================
-   03. GPT-1 -> GPT-2 -> GPT-3 Paradigm Jump
-   ========================================================================== */
-const GPT_SPECS: Record<
-  GptGenId,
-  {
-    year: string;
-    name: string;
-    params: string;
-    data: string;
-    paradigm: string;
-    weightUpdate: string;
-    prompt: string;
-    output: string;
-    breakthrough: string;
-    barW: number;
-  }
-> = {
-  gpt1: {
-    year: '2018',
-    name: 'GPT-1',
-    params: '117M',
-    data: 'BooksCorpus (800M 词)',
-    paradigm: 'Pre-train → 每任务单独 Fine-tune',
-    weightUpdate: '需要更新权重（ΔW ≠ 0）',
-    prompt: '[分类头 + 几千条标注数据微调后] 输入：电影太精彩了',
-    output: '输出：正面情绪（94%） · 但换做翻译就得重训一个模型',
-    breakthrough: '验证“只用 Decoder 自回归预训练 + 下游微调”路线跑通。',
-    barW: 40,
-  },
-  gpt2: {
-    year: '2019',
-    name: 'GPT-2',
-    params: '1.5B (13×)',
-    data: 'WebText (40GB)',
-    paradigm: 'Zero-Shot（不改参数直接给提示）',
-    weightUpdate: '权重冻结（ΔW = 0）',
-    prompt: 'Translate English to French: cheese => ',
-    output: '输出：fromage · 文末加 "TL;DR:" 就能直接总结',
-    breakthrough: '首次证明规模堆大后无需微调即可零样本泛化，但仍在“续写”而非听指令。',
-    barW: 136,
-  },
-  gpt3: {
-    year: '2020',
-    name: 'GPT-3',
-    params: '175B (1500×)',
-    data: '570GB 混合语料 (300B tok)',
-    paradigm: 'Few-Shot / 上下文学习 (ICL)',
-    weightUpdate: '权重冻结（ΔW = 0，推理时即时学习）',
-    prompt: '苹果 → apple | 猫 → cat | 狗 → ',
-    output: '输出：dog（10-Shot 准确率 85%，逼近专门微调的 90%）',
-    breakthrough: '涌现上下文学习（ICL）与多位数算术，确立通用大模型时代；单次训练约 $4.6M。',
-    barW: 332,
-  },
-};
-
-export function GptEvolutionSvg({ gen }: { gen: GptGenId }) {
-  const cur = GPT_SPECS[gen];
-
-  return (
-    <svg
-      viewBox="0 0 640 460"
-      className="h-full w-full"
-      role="img"
-      aria-label={`GPT 三代规模与任务范式演进：${cur.name}`}
-    >
-      {/* Top: 3-Gen Log-Scale Bars */}
-      <rect x="16" y="14" width="608" height="170" rx="16" fill="var(--color-bg-nested)" />
-      <text x="34" y="42" fill="var(--color-text-primary)" fontSize="13" fontWeight="700" fontFamily={FONT}>
-        三年参数暴涨 1,500 倍（对数刻度直观对比）
-      </text>
-
-      {(['gpt1', 'gpt2', 'gpt3'] as const).map((id, idx) => {
-        const g = GPT_SPECS[id];
-        const active = id === gen;
-        const y = 62 + idx * 38;
-        return (
-          <g key={id}>
-            <text
-              x="34"
-              y={y + 18}
-              fill={active ? 'var(--color-accent)' : 'var(--color-text-secondary)'}
-              fontSize="12"
-              fontWeight={active ? '700' : '600'}
-              fontFamily={MONO}
-            >
-              {g.name} ({g.year})
-            </text>
-            <rect x="148" y={y + 3} width="350" height="22" rx="11" fill="var(--color-bg-surface)" />
-            <rect
-              x="148"
-              y={y + 3}
-              width={g.barW}
-              height="22"
-              rx="11"
-              fill={active ? 'var(--color-accent)' : 'var(--color-signal)'}
-              opacity={active ? 1 : 0.35}
-            />
-            <text
-              x="510"
-              y={y + 18}
-              fill={active ? 'var(--color-accent)' : 'var(--color-text-muted)'}
-              fontSize="11"
-              fontWeight="700"
-              fontFamily={MONO}
-            >
-              {g.params}
-            </text>
-          </g>
-        );
-      })}
-
-      {/* Bottom: Selected Generation Inspector */}
-      <rect x="16" y="198" width="608" height="248" rx="16" fill="var(--color-accent-soft)" />
-      <text x="36" y="226" fill="var(--color-accent)" fontSize="14.5" fontWeight="700" fontFamily={FONT}>
-        {cur.name}（{cur.year}）· {cur.paradigm}
-      </text>
-      <text x="36" y="245" fill="var(--color-text-secondary)" fontSize="11" fontWeight="600" fontFamily={MONO}>
-        训练语料：{cur.data}
-      </text>
-
-      {/* Weight update status chip */}
-      <rect x="36" y="258" width="286" height="32" rx="10" fill="var(--color-bg-nested)" />
-      <text x="50" y="278" fill="var(--color-text-primary)" fontSize="11" fontWeight="700" fontFamily={FONT}>
-        参数状态：{cur.weightUpdate}
-      </text>
-
-      <rect x="332" y="258" width="272" height="32" rx="10" fill="var(--color-bg-nested)" />
-      <text x="346" y="278" fill="var(--color-signal)" fontSize="11" fontWeight="700" fontFamily={FONT}>
-        {gen === 'gpt1' ? '范式：专模专用' : gen === 'gpt2' ? '范式：零样本提示' : '范式：上下文即程序 (ICL)'}
-      </text>
-
-      {/* Prompt & Output Box */}
-      <rect x="36" y="302" width="568" height="80" rx="12" fill="var(--color-bg-nested)" />
-      <text x="52" y="328" fill="var(--color-text-muted)" fontSize="10.5" fontWeight="700" fontFamily={MONO}>
-        PROMPT INPUT
-      </text>
-      <text x="150" y="328" fill="var(--color-text-primary)" fontSize="11.5" fontWeight="600" fontFamily={MONO}>
-        {cur.prompt}
-      </text>
-      <text x="52" y="362" fill="var(--color-success)" fontSize="10.5" fontWeight="700" fontFamily={MONO}>
-        MODEL OUTPUT
-      </text>
-      <text x="150" y="362" fill="var(--color-success)" fontSize="11.5" fontWeight="700" fontFamily={FONT}>
-        {cur.output}
-      </text>
-
-      <rect x="36" y="394" width="568" height="38" rx="10" fill="var(--color-bg-nested)" />
-      <text x="52" y="418" fill="var(--color-text-secondary)" fontSize="11.5" fontWeight="600" fontFamily={FONT}>
-        核心里程碑：{cur.breakthrough}
-      </text>
-    </svg>
-  );
-}
-
-/* ==========================================================================
-   04. The Three Walls Exposed by Base GPT-3 -> Subsequent Solutions
-   ========================================================================== */
-const WALL_CASES: Record<
-  WallCaseId,
-  {
-    title: string;
-    userPrompt: string;
-    baseOutput: string;
-    rootCause: string;
-    nextEra: string;
-    bridgeNote: string;
-  }
-> = {
-  instruction: {
-    title: '墙 ① 指令遵循缺失（只会续写，不会回答）',
-    userPrompt: '用户问："法国首都是哪里？"',
-    baseOutput: 'Base GPT-3 续写："...是一个历史悠久的问题。法国位于西欧，面积约 55 万平方公里，以下将列出 10 个关于法国的地理测验题：2. 德国首都是哪里？"',
-    rootCause: '预训练目标只是「预测互联网文本下一个词」，它在模仿试卷或百科文章继续往下写，而非把你当提问者来服务。',
-    nextEra: '2022 · InstructGPT / SFT（监督微调教对话格式）',
-    bridgeNote: '进入 L3：如何用数万条示范对话教会模型“助手角色”',
-  },
-  alignment: {
-    title: '墙 ② 对齐缺口与自信幻觉（Alignment & Hallucination）',
-    userPrompt: '用户问："给我总结《2019 深度量子浏览器》这篇论文的三大结论"',
-    baseOutput: 'Base GPT-3 编造："该论文由 MIT 团队发表，提出了三大核心结论：1. 量子缓存延迟降低 74%……"（完全凭空捏造）',
-    rootCause: '互联网语料本身充满谬误与噪声；模型追求的是“语言统计上像真的”，与人类的“有用、诚实、无害”目标不一致。',
-    nextEra: '2022–2023 · RLHF / DPO 对齐 + RAG 检索溯源',
-    bridgeNote: '进入 L3 & 05 记忆检索：对齐排序 + 外部知识校验',
-  },
-  cutoff: {
-    title: '墙 ③ 知识截止与无外部行动力（Knowledge Cutoff）',
-    userPrompt: '用户问："帮我查一下今天生产库里最新的报错日志并修复它"',
-    baseOutput: 'Base GPT-3 瘫痪：知识冻结在训练截止日期，既看不到今天的新闻与本地代码，也没办法执行命令、读写文件或验证真假。',
-    rootCause: '静态权重矩阵是一个只读压缩包——模型既不知道截止日期之后发生了什么，也“不知道自己不知道”。',
-    nextEra: '2023–2026 · 实时搜索 / Native Tool Calling / MCP / Agent Loop',
-    bridgeNote: '直通下篇 01~07：给大模型装上工具、状态循环与安全沙箱',
-  },
-};
-
-export function Gpt3WallsSvg({ wall }: { wall: WallCaseId }) {
-  const cur = WALL_CASES[wall];
-
-  return (
-    <svg
-      viewBox="0 0 640 460"
-      className="h-full w-full"
-      role="img"
-      aria-label={`GPT-3 基座模型暴露的问题：${cur.title}`}
+      aria-label="GPT-1 到 GPT-3 三代参数放大 1500 倍与范式从微调演进至上下文学习全景对比"
     >
       <defs>
-        <marker id="l02-wall-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <marker id="l02-evo-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+          <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--color-accent)" />
+        </marker>
+      </defs>
+
+      <rect x="8" y="8" width="904" height="270" rx="16" fill="var(--color-bg-nested)" />
+
+      {gens.map((g, idx) => (
+        <g key={g.name}>
+          <rect x={g.x} y="22" width="280" height="242" rx="14" fill={g.soft} />
+
+          {/* Header */}
+          <text x={g.x + 16} y="48" fill={g.tone} fontSize="15" fontWeight="800" fontFamily={MONO}>
+            {g.name}
+          </text>
+          <text x={g.x + 264} y="47" textAnchor="end" fill="var(--color-text-muted)" fontSize="11" fontWeight="700" fontFamily={MONO}>
+            {g.year}
+          </text>
+
+          {/* Scale Bar */}
+          <text x={g.x + 16} y="70" fill="var(--color-text-primary)" fontSize="11.2" fontWeight="700" fontFamily={MONO}>
+            {g.params}
+          </text>
+          <rect x={g.x + 16} y="78" width="248" height="10" rx="5" fill="var(--color-bg-nested)" />
+          <rect x={g.x + 16} y="78" width={g.barW} height="10" rx="5" fill={g.tone} />
+          <text x={g.x + 16} y="104" fill="var(--color-text-muted)" fontSize="10" fontFamily={FONT}>
+            语料：{g.data}
+          </text>
+
+          {/* Paradigm & Weight Status */}
+          <rect x={g.x + 14} y="116" width="252" height="46" rx="10" fill="var(--color-bg-nested)" />
+          <text x={g.x + 24} y="135" fill={g.tone} fontSize="11" fontWeight="700" fontFamily={FONT}>
+            {g.paradigm}
+          </text>
+          <text x={g.x + 24} y="153" fill="var(--color-text-secondary)" fontSize="10" fontFamily={FONT}>
+            {g.weight}
+          </text>
+
+          {/* Concrete Input -> Output */}
+          <rect x={g.x + 14} y="172" width="252" height="78" rx="10" fill="var(--color-bg-nested)" />
+          <text x={g.x + 24} y="191" fill="var(--color-text-muted)" fontSize="9.2" fontWeight="700" fontFamily={MONO}>
+            INPUT
+          </text>
+          <text x={g.x + 24} y="208" fill="var(--color-text-primary)" fontSize="10.2" fontWeight="600" fontFamily={MONO}>
+            {g.input}
+          </text>
+          <text x={g.x + 24} y="226" fill="var(--color-success)" fontSize="9.2" fontWeight="700" fontFamily={MONO}>
+            OUTPUT
+          </text>
+          <text x={g.x + 24} y="242" fill="var(--color-success)" fontSize="10.2" fontWeight="700" fontFamily={FONT}>
+            {g.output}
+          </text>
+
+          {/* Arrow to next generation */}
+          {idx < 2 && (
+            <line
+              x1={g.x + 282}
+              y1="142"
+              x2={g.x + 296}
+              y2="142"
+              stroke="var(--color-accent)"
+              strokeWidth="2"
+              markerEnd="url(#l02-evo-arr)"
+            />
+          )}
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/* ==========================================================================
+   04. All 3 Base GPT-3 Limitations → Subsequent Solutions In One Table (920×296)
+   Zero Hidden Tabs — Read All 3 Walls & Solutions Top-to-Bottom
+   ========================================================================== */
+export function Gpt3WallsSvg() {
+  const rows = [
+    {
+      y: 52,
+      badge: '局限 ① 只会续写不听指令',
+      ask: '问："法国首都是哪里？"',
+      fail: '基座续写："...以下列出 10 道地理测试题：2. 德国首都是哪里？"（模仿试卷续写）',
+      solve: '监督微调（SFT / InstructGPT）',
+      chapter: '→ 第 03 章：教会对话助手角色',
+    },
+    {
+      y: 132,
+      badge: '局限 ② 容易编造事实(幻觉)',
+      ask: '问："总结《2019 深度量子浏览器》论文结论"',
+      fail: '基座编造："MIT 团队发表，量子缓存延迟降低 74%……"（论文根本不存在）',
+      solve: '偏好对齐（RLHF）+ 外部检索（RAG）',
+      chapter: '→ 第 03 章 & 第 10 章：后训练对齐与查资料',
+    },
+    {
+      y: 212,
+      badge: '局限 ③ 知识过时不能用工具',
+      ask: '问："查一下今天生产库最新报错日志并修复"',
+      fail: '基座无法完成：知识停在训练截止日，也不能读本地文件或跑命令',
+      solve: '工具调用（Tool Calling）+ Agent',
+      chapter: '→ 第 04 章 & 第 05–12 章：现代 Agent 系统',
+    },
+  ];
+
+  return (
+    <svg
+      viewBox="0 0 920 296"
+      className="h-full w-full"
+      role="img"
+      aria-label="GPT-3 未对齐基座模型暴露的三大局限及其直接催生的后续技术解法路线"
+    >
+      <defs>
+        <marker id="l02-wall-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
           <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--color-success)" />
         </marker>
       </defs>
 
-      {/* Top: Base Model Failure Simulation */}
-      <rect x="16" y="14" width="608" height="238" rx="16" fill="var(--color-danger-soft)" />
-      <text x="36" y="44" fill="var(--color-danger)" fontSize="14" fontWeight="700" fontFamily={FONT}>
-        {cur.title}
+      <rect x="8" y="8" width="904" height="280" rx="16" fill="var(--color-bg-nested)" />
+
+      {/* Column Headers */}
+      <text x="26" y="34" fill="var(--color-danger)" fontSize="12" fontWeight="700" fontFamily={FONT}>
+        纯预训练基座模型（Base GPT-3）的三大典型失效
+      </text>
+      <text x="614" y="34" fill="var(--color-success)" fontSize="12" fontWeight="700" fontFamily={FONT}>
+        直接催生的后续技术路线
       </text>
 
-      <rect x="36" y="62" width="568" height="40" rx="10" fill="var(--color-bg-nested)" />
-      <text x="52" y="87" fill="var(--color-text-primary)" fontSize="12" fontWeight="700" fontFamily={FONT}>
-        {cur.userPrompt}
-      </text>
+      {rows.map((r) => (
+        <g key={r.badge}>
+          {/* Left Failure Box */}
+          <rect x="22" y={r.y} width="548" height="68" rx="12" fill="var(--color-danger-soft)" />
+          <text x="36" y={r.y + 22} fill="var(--color-danger)" fontSize="11.2" fontWeight="700" fontFamily={FONT}>
+            {r.badge}
+          </text>
+          <text x="210" y={r.y + 22} fill="var(--color-text-primary)" fontSize="10.8" fontWeight="600" fontFamily={FONT}>
+            {r.ask}
+          </text>
+          <rect x="34" y={r.y + 32} width="524" height="26" rx="8" fill="var(--color-bg-nested)" />
+          <text x="46" y={r.y + 49} fill="var(--color-text-secondary)" fontSize="10.4" fontFamily={FONT}>
+            {r.fail}
+          </text>
 
-      <rect x="36" y="114" width="568" height="66" rx="12" fill="var(--color-bg-nested)" />
-      <text x="52" y="138" fill="var(--color-danger)" fontSize="10.5" fontWeight="700" fontFamily={MONO}>
-        PRE-TRAINED BASE MODEL（未对齐基座的真实输出）
-      </text>
-      <foreignObject x="52" y="144" width="538" height="34">
-        <div
-          style={{
-            color: 'var(--color-text-secondary)',
-            fontSize: '11.5px',
-            lineHeight: '1.35',
-            fontFamily: 'var(--font-sans)',
-          }}
-        >
-          {cur.baseOutput}
-        </div>
-      </foreignObject>
-
-      <rect x="36" y="192" width="568" height="46" rx="10" fill="var(--color-bg-surface)" />
-      <foreignObject x="50" y="198" width="540" height="36">
-        <div
-          style={{
-            color: 'var(--color-text-secondary)',
-            fontSize: '11px',
-            lineHeight: '1.4',
-            fontFamily: 'var(--font-sans)',
-          }}
-        >
-          <strong style={{ color: 'var(--color-text-primary)' }}>病根：</strong>
-          {cur.rootCause}
-        </div>
-      </foreignObject>
-
-      {/* Causal Arrow Down */}
-      <line x1="320" y1="256" x2="320" y2="294" stroke="var(--color-success)" strokeWidth="2.5" markerEnd="url(#l02-wall-arr)" />
-      <rect x="210" y="262" width="220" height="24" rx="12" fill="var(--color-bg-nested)" />
-      <text x="320" y="278" textAnchor="middle" fill="var(--color-success)" fontSize="11" fontWeight="700" fontFamily={FONT}>
-        直接催生下一阶段技术突破
-      </text>
-
-      {/* Bottom: Solution Roadmap */}
-      <rect x="16" y="302" width="608" height="144" rx="16" fill="var(--color-success-soft)" />
-      <text x="36" y="334" fill="var(--color-success)" fontSize="14" fontWeight="700" fontFamily={FONT}>
-        解法路线：{cur.nextEra}
-      </text>
-      <text x="36" y="360" fill="var(--color-text-secondary)" fontSize="12" fontFamily={FONT}>
-        {cur.bridgeNote}
-      </text>
-
-      {/* Mini roadmap pills */}
-      {[
-        { x: 36, label: '对齐 → RLHF / DPO', active: wall === 'instruction' || wall === 'alignment' },
-        { x: 224, label: '幻觉 → RAG / 外部校验', active: wall === 'alignment' },
-        { x: 422, label: '实效 → Tool Calling / Agent', active: wall === 'cutoff' },
-      ].map((p) => (
-        <g key={p.label}>
-          <rect
-            x={p.x}
-            y="386"
-            width="178"
-            height="38"
-            rx="19"
-            fill={p.active ? 'var(--color-success)' : 'var(--color-bg-nested)'}
+          {/* Center Arrow */}
+          <line
+            x1="576"
+            y1={r.y + 34}
+            x2="604"
+            y2={r.y + 34}
+            stroke="var(--color-success)"
+            strokeWidth="2"
+            markerEnd="url(#l02-wall-arr)"
           />
-          <text
-            x={p.x + 89}
-            y="409"
-            textAnchor="middle"
-            fill={p.active ? 'var(--color-bg-canvas)' : 'var(--color-text-secondary)'}
-            fontSize="11.5"
-            fontWeight="700"
-            fontFamily={FONT}
-          >
-            {p.label}
+
+          {/* Right Solution Box */}
+          <rect x="612" y={r.y} width="286" height="68" rx="12" fill="var(--color-success-soft)" />
+          <text x="626" y={r.y + 26} fill="var(--color-success)" fontSize="11.5" fontWeight="700" fontFamily={FONT}>
+            {r.solve}
+          </text>
+          <text x="626" y={r.y + 50} fill="var(--color-text-secondary)" fontSize="10.5" fontWeight="600" fontFamily={FONT}>
+            {r.chapter}
           </text>
         </g>
       ))}

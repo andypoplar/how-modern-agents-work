@@ -277,18 +277,30 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   },
   {
     id: 'kv-cache',
-    term: 'KV Cache / Prompt Cache（前缀缓存）',
+    term: 'KV Cache / Prompt Cache（键值缓存与前缀缓存）',
     aliases: ['Prompt Cache', 'KV Cache', '前缀缓存'],
     category: 'general',
-    oneLiner: '大模型服务端按“精确字节前缀匹配”复用的注意力键值缓存，命中时输入成本与首字延迟可下降一个数量级。',
+    oneLiner: '把历史词已算好的 K、V 向量缓存在显存里，单轮生成时每步只算 1 个新词，多轮对话时还能直接跳过未变输入前缀的 Prefill 计算。',
     mechanism:
-      '推理引擎按照严格顺序（tools → system → messages）逐字节比对请求前缀。只要前缀任意位置发生 1 个字节改动、删除或顺序漂移，该位置之后的全部缓存条目都会失效并重新执行 Prefill 计算。',
+      '单轮生成中，Prefill 阶段 1 遍算完所有输入词后将它们的 K、V 存入显存，后续 Decode 每吐 1 个新词只需算该词的 Q/K/V 并查表复用历史缓存，避免从头重算整篇文章。跨轮场景（Prompt Cache）下，推理引擎按严格顺序（tools → system → messages）逐字节比对请求前缀，只要前缀任意位置改动 1 字节，其后的缓存就会失效并重新执行 Prefill。',
     inProject:
-      'Claude Code 依靠静态/动态边界切割与会话锁存守护 4 层缓存链；DeepSeek Harness 依靠第 0 条系统提示锁死、末尾增量补丁与原样回放前缀来维持长会话高缓存命中率。',
+      '第 01 章讲清了 KV Cache 在 Prefill/Decode 阶段的作用；第 07 章（上下文工程）拆解了 Claude Code 静态/动态边界与 DeepSeek Harness 尾部增量补丁如何守护跨轮缓存命中率。',
     sourceRef: 'Claude Code: src/services/api/claude.ts · DeepSeek: packages/core/system-prompt/src/index.ts',
     interviewTip:
       '上下文工程的核心矛盾就是“既要控制窗口长度，又不能随意改动前缀打碎 KV Cache”。',
-    related: ['dynamic-boundary', 'microcompact', 'compaction-basic'],
+    related: ['prefill-decode', 'dynamic-boundary', 'microcompact', 'compaction-basic'],
+  },
+  {
+    id: 'prefill-decode',
+    term: 'Prefill 与 Decode（预填充与解码）',
+    aliases: ['Prefill', 'Decode', '预填充'],
+    category: 'general',
+    oneLiner: '大模型推理的两个物理阶段：Prefill 一次性并行算完所有输入词（只跑 1 遍），Decode 必须逐词串行吐出所有输出词（吐 N 个词跑 N 遍）。',
+    mechanism:
+      'Prefill 阶段 GPU 只需把整套模型权重从显存读取 1 遍，就能并行算完上千个输入 Token 并写入初始 KV Cache，算力利用率极高；Decode 阶段即便有 KV Cache 免去重算历史词，每吐 1 个新词仍须完整读取 1 遍模型权重与历史缓存，受限于显存带宽，因此单个输出 Token 成本通常是输入的 3～5 倍。',
+    inProject:
+      '第 01 章 1.2 节拆解了 Prefill / Decode 与输出定价差异的底层原因；第 07 章围绕 Prefill 缓存复用展开上下文成本控制。',
+    related: ['kv-cache', 'decoder-only'],
   },
   {
     id: 'dynamic-boundary',
@@ -1112,7 +1124,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     mechanism:
       '同一词向量分别乘以 Wq / Wk / Wv 投影出 Query（找谁）、Key（被谁找）、Value（交出什么）；计算 softmax(QKᵀ / √d) 得到注意力权重，再对 V 加权求和。所有位置可一次矩阵乘法并行算完，彻底打破 RNN 的串行瓶颈。',
     inProject:
-      '详见 L1《从 RNN 到 Transformer》的 8 步前向推演机；也是 02 上下文工程中 KV Cache 前缀匹配与成本优化的底层物理来源。',
+      '详见第 01 章 1.2 节 4 阶段前向计算流程；也是第 07 章上下文工程中 KV Cache 前缀匹配与成本优化的底层物理来源。',
     related: ['rope', 'kv-cache', 'flash-attention'],
   },
   {
@@ -1167,7 +1179,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     oneLiner: '在全词表 Softmax 之前用于缩放原始得分（Logits ÷ T）的超参数，用来控制模型输出是更确定保守还是更多样发散。',
     mechanism:
       '因为 Softmax 放大的是得分差值：当 T < 1（如 0.5）时，除以小数会把分差拉大，高分词概率更集中；当 T > 1（如 2.0）时，分差被压扁，次优词也有更高机会被抽中；当 T = 0 时跳过除法直接取最高分（贪心解码）。注意 T=0 只保证稳定可复现，并不会消除模型幻觉。',
-    inProject: '详见第 01 章 1.2 节阶段 ④ 与第 02 章 2.1 节实时采样实验。',
+    inProject: '详见第 01 章 1.2 节阶段 ④ 实时采样实验与章末问答。',
     related: ['softmax'],
   },
   {
@@ -1189,8 +1201,30 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     oneLiner: '砍掉原始 Transformer 的 Encoder 与 Cross-Attention，只保留带因果掩码的 Decoder 统一堆叠的架构路线。',
     mechanism:
       '将注意力矩阵右上角设为 -∞，确保每个词只看左侧历史词，天然适配自回归逐词生成与 KV Cache。全部参数集中在单一结构中，在大规模预训练下展现出最强的通用涌现能力。',
-    inProject: 'GPT、Claude、Gemini、DeepSeek、LLaMA、Qwen 全部采用此架构，详见上篇 L1 第 04 节。',
+    inProject: 'GPT、Claude、Gemini、DeepSeek、LLaMA、Qwen 全部采用此架构，详见第 01 章 1.4 节。',
     related: ['self-attention', 'kv-cache'],
+  },
+  {
+    id: 'cross-entropy-loss',
+    term: '交叉熵 Loss（Cross-Entropy Loss）',
+    aliases: ['交叉熵 Loss', '交叉熵损失', '损失函数'],
+    category: 'general',
+    oneLiner: '语言模型预训练的核心误差指标，公式为 −log(P_gold)，用来衡量模型给标准答案分配的概率离 100% 差多远。',
+    mechanism:
+      '如果标准答案是 "mat"：模型猜中概率为 0.91 时，−log(0.91) ≈ 0.094（惩罚极小）；概率为 0.50 时，Loss = 0.693；概率跌到 0.01 时，Loss 飙升至 4.605。这种对“严重猜错”的非线性重罚，会在反向传播时产生大梯度，推动权重快速纠偏。',
+    inProject: '详见第 02 章 2.1 节预训练四步闭环。',
+    related: ['gradient-descent', 'softmax'],
+  },
+  {
+    id: 'gradient-descent',
+    term: '梯度下降与学习率（Gradient Descent）',
+    aliases: ['梯度下降', '学习率', 'Learning Rate'],
+    category: 'general',
+    oneLiner: '在反向传播算出每个参数的梯度后，按 W ← W − lr · ∇ 沿误差下降方向迈步更新权重的优化步骤。',
+    mechanism:
+      '梯度 ∇ 指向 Loss 上升最快的方向，因此减去 lr · ∇ 就是朝 Loss 下降的方向移动。学习率（lr）控制单步步长：过大容易跨过最优点导致震荡发散，过小则收敛极慢。现代预训练普遍配合 AdamW 优化器与「前期 Warmup 升温 + 后期余弦衰减」动态调整学习率。',
+    inProject: '详见第 02 章 2.1 节预训练四步闭环与章末问答。',
+    related: ['cross-entropy-loss', 'vanishing-gradient'],
   },
   {
     id: 'scaling-laws',
@@ -1200,7 +1234,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     oneLiner: '模型交叉熵 Loss 随参数量 N、数据量 D 与计算量 C 呈平滑幂律下降，且效果可提前预测的经验规律。',
     mechanism:
       '算力估算约 C ≈ 6ND。2022 年 Chinchilla 修正指出训练算力最优配比约为 20 Token/参数；而 2024 年后为了压低线上推理成本，小尺寸模型（如 8B）常故意喂入 10T+ Token 过训练。',
-    inProject: '详见上篇 L2《训练力学、规模法则与 GPT 演进》与 L4 Test-Time Scaling 第二条曲线。',
+    inProject: '详见第 02 章 2.2 节与第 04 章 Test-Time Scaling 第二条曲线。',
     related: ['chinchilla', 'test-time-compute'],
   },
   {
@@ -1210,8 +1244,8 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     category: 'general',
     oneLiner: 'DeepMind 在 2022 年提出的训练算力最优配比结论：数据 Token 数应约为模型参数量的 20 倍。',
     mechanism:
-      '证明早期大模型（如 GPT-3 175B 仅喂 300B Token）严重欠训练；在同等算力下，70B 参数 × 1.4T Token 的 Chinchilla 显著击败更大但数据不足的模型。',
-    inProject: '详见上篇 L2 第 02 节 Chinchilla 算力配比盘。',
+      '证明早期大模型（如 GPT-3 175B 与 Gopher 280B 均仅喂 300B Token）严重欠训练；在同等算力下，70B 参数 × 1.4T Token 的 Chinchilla 显著击败 Gopher 等更大但数据不足的模型。',
+    inProject: '详见第 02 章 2.2 节 Chinchilla 配比对照。',
     related: ['scaling-laws'],
   },
   {
@@ -1222,29 +1256,40 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     oneLiner: '不更新模型任何权重，仅在 Prompt 里给出少量示例，让模型在单次前向计算中即时推断并执行新任务。',
     mechanism:
       'GPT-3（175B）规模下突然涌现的标志性能力。零训练启动、改 Prompt 秒级生效，但示例会持续占用上下文窗口与输入 Token 成本。',
-    inProject: '详见上篇 L2 第 03 节 GPT-1/2/3 范式三连跳。',
+    inProject: '详见第 02 章 2.3 节 GPT-1/2/3 范式三连跳。',
     related: ['scaling-laws'],
+  },
+  {
+    id: 'sft',
+    term: 'SFT（监督微调）',
+    aliases: ['SFT', '监督微调'],
+    category: 'general',
+    oneLiner: '用几万条人工写好的“用户提问 → 助手回答”标准示范继续微调基座权重，教会模型一问一答的对话格式。',
+    mechanism:
+      '训练方式与预训练一样，仍用交叉熵 Loss 预测下一个词，但数据从海量互联网网页换成了高质量问答示范，只算回答部分的误差，从而快速把“续写机器”改造成听懂指令的助手。',
+    inProject: '详见第 03 章 3.1 节 RLHF 三步对齐。',
+    related: ['rlhf', 'dpo'],
   },
   {
     id: 'rlhf',
     term: 'RLHF（人类反馈强化学习）',
     aliases: ['RLHF'],
     category: 'general',
-    oneLiner: '用“SFT 监督微调 → 奖励模型排序打分 → PPO 带 KL 约束强化学习”三步让基座模型对齐人类意图。',
+    oneLiner: '用“SFT 监督微调 → 奖励模型排序打分 → PPO 强化学习”三步，把只会续写的基座模型对齐成有用、诚实、无害的对话助手。',
     mechanism:
-      '基座模型只会续写文本。SFT 教会一问一答格式，Reward Model 把人类对候选回答的排序泛化为打分器，PPO 借助打分持续优化生成策略，同时用冻结参考模型的 KL 惩罚防止讨好作弊（Reward Hacking）。',
-    inProject: '详见上篇 L3 第 01 节 RLHF 三步流水线。',
-    related: ['dpo', 'grpo', 'rlvr'],
+      'SFT 先教会一问一答格式；接着人类对同一问题的多个回答排优劣，训出自动打分裁判（奖励模型）；最后在强化学习中强化高分回答，并用锁死的原始参考模型算 KL 散度约束，防止模型钻裁判空子胡说刷分（Reward Hacking）。',
+    inProject: '详见第 03 章 3.1 节 RLHF 三步对齐。',
+    related: ['sft', 'dpo', 'grpo', 'rlvr'],
   },
   {
     id: 'dpo',
     term: 'DPO（直接偏好优化）',
     aliases: ['DPO'],
     category: 'general',
-    oneLiner: '通过数学推导消去独立奖励模型与 Critic，直接在“好回答/差回答”偏好对上做分类式微调的轻量对齐算法。',
+    oneLiner: '通过数学化简省去独立奖励模型与 Critic，直接在提前准备好的“好回答 / 差回答”偏好对上微调的轻量对齐算法。',
     mechanism:
-      '显存需求从 PPO 的 4 个模型减半至 2 个模型（策略 + 冻结参考），无需在线采样且训练高度稳定，大幅推动了 2023–2024 年开源对话模型爆发。',
-    inProject: '详见上篇 L3 第 02 节 PPO vs DPO vs GRPO 显存槽位消融图。',
+      '显存占用从 PPO 的 4 个模型减半到 2 个模型（主模型 + 锁死参考模型），无需在线生成试错，训练像普通微调一样稳定，大幅推动了 2023–2024 年开源对话模型爆发。',
+    inProject: '详见第 03 章 3.2 节后训练算法演进。',
     related: ['rlhf', 'grpo'],
   },
   {
@@ -1252,10 +1297,10 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'GRPO（组相对策略优化）',
     aliases: ['GRPO'],
     category: 'general',
-    oneLiner: '对同一问题采样一组回答并用组内平均分代替独立 Critic 价值网络，大幅节省显存的在线强化学习算法。',
+    oneLiner: '对同一题并行生成一组回答，用组内平均分代替占显存的 Critic 估分模型，省一半显存跑通在线强化学习。',
     mechanism:
-      '由 DeepSeek 提出并用于 DeepSeek-R1。砍掉与主模型等大的 Critic 网络，搭配代码单测或数学标准答案等确定性验证器（RLVR），让大规模推理强化学习在合理算力内跑通。',
-    inProject: '详见上篇 L3 第 02 节与 L4 第 02 节推理缩放图解。',
+      '2024 年由 DeepSeek 在 DeepSeekMath 中提出，2025 年规模化用于 DeepSeek-R1。省去与主模型等大的 Critic 模型，搭配代码单元测试或数学验算这类不占显存的客观程序裁判（RLVR），让大规模推理强化学习在可控算力下跑通。',
+    inProject: '详见第 03 章 3.2 节与第 04 章 4.2 节推理缩放图解。',
     related: ['rlhf', 'dpo', 'rlvr'],
   },
   {
@@ -1263,10 +1308,10 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'FlashAttention',
     aliases: ['FlashAttention'],
     category: 'general',
-    oneLiner: 'IO 感知的精确注意力算法，通过 GPU 片上 SRAM 分块融合与在线 Softmax 将显存占用从 O(N²) 降到 O(N)。',
+    oneLiner: '通过把 Q/K/V 切小块塞进 GPU 极速片上缓存（SRAM）算完、全程不把 N×N 中间矩阵写回大显存（HBM），将显存从 O(N²) 压到 O(N) 的精确注意力算法。',
     mechanism:
-      '标准实现把完整的 N×N 注意力矩阵反复写回慢速 HBM 显存，长序列极易 OOM；FlashAttention 全程在极速片上 SRAM 分块算完再写回最终输出，数学上零近似且提速 2~4 倍。',
-    inProject: '详见上篇 L3 第 03 节 GPU HBM vs SRAM 分块搬运图解。',
+      '现代 GPU 乘法极快但主显存 HBM 读写慢近 10 倍。FlashAttention 利用增量 Softmax 在片上 SRAM 内一次性完成分块计算并直接写回最终输出，数学公式严格等价（非近似）且训练推理提速 2～4 倍。',
+    inProject: '详见第 03 章 3.3 节 FlashAttention 实验图解。',
     related: ['self-attention', 'rope'],
   },
   {
@@ -1274,10 +1319,10 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'Sparse MoE（稀疏混合专家）',
     aliases: ['Sparse MoE', 'MoE'],
     category: 'general',
-    oneLiner: '将超大前馈网络拆分为多个专家子网，每个 Token 经路由器仅激活共享专家与少数 Top-K 专家的条件计算架构。',
+    oneLiner: '把巨大的前馈网络拆成几十上百个小“专家”，每来一个词只由路由器挑少数几个专长专家干活，其余跳过。',
     mechanism:
-      '解耦“模型知识容量（总参数）”与“单步计算开销（激活参数）”。例如 DeepSeek-V3 总参 671B 但每 Token 仅激活 37B，并采用无辅助损失动态偏置维持专家负载均衡。',
-    inProject: '详见上篇 L4 第 01 节 MoE 路由网关。',
+      '把「装知识的总容量（总参数）」和「每吐一个词的计算量（激活参数）」拆开。例如 DeepSeek-V3 总参 671B，但每个 Token 仅激活 37B，并用动态偏置维持各专家负载均衡。',
+    inProject: '详见第 04 章 4.1 节 MoE 路由演示。',
     related: ['mla', 'kv-cache'],
   },
   {
@@ -1285,10 +1330,10 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'MLA（多头潜在注意力）',
     aliases: ['MLA', 'Multi-head Latent Attention'],
     category: 'general',
-    oneLiner: '先将 K 和 V 联合压缩为低秩潜在向量再存入 KV Cache，兼顾极低显存占用与完整表达能力的注意力结构。',
+    oneLiner: '先把 K 和 V 压缩成一条极短的低维浓缩向量存入 KV Cache，省下 90% 以上显存又不损失精度的注意力结构。',
     mechanism:
-      '相比 MHA 全量存 K/V 和 GQA 减少头数共享，DeepSeek-V2/V3 提出的 MLA 将单 Token KV 缓存体积压缩超 90%，并借矩阵吸收在推理期高效还原计算，极大提升长上下文吞吐。',
-    inProject: '详见上篇 L4 第 01 节 MHA → GQA → MLA 压缩对比。',
+      '相比 MHA 每头独存 K/V 和 GQA 分组共用，DeepSeek-V2/V3 提出的 MLA 将单个 Token 的 KV 缓存压缩到原来的 5%～8%，并在计算时利用矩阵合并直接参与运算，大幅提升长文本并发能力。',
+    inProject: '详见第 04 章 4.1 节 MHA → GQA → MLA 显存压缩对照。',
     related: ['kv-cache', 'sparse-moe'],
   },
   {
@@ -1296,22 +1341,33 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'RLVR（可验证奖励强化学习）',
     aliases: ['RLVR'],
     category: 'general',
-    oneLiner: '用单元测试通过率、数学最终答案验算等客观 0/1 自动裁判替代主观人工打分的强化学习范式。',
+    oneLiner: '用代码测试通不通过、数学最终答案对不对等客观 0/1 程序裁判，替代人类主观打分的强化学习方法。',
     mechanism:
-      '避免了奖励模型被讨好作弊的问题；模型在海量试错中自发涌现出分解问题、验证边界条件、发现错误主动回溯等深度推理能力。',
-    inProject: 'OpenAI o1/o3 与 DeepSeek-R1 的核心后训练引擎，详见上篇 L4 第 02 节。',
+      '堵死了模型靠空洞套话向奖励模型刷分的漏洞；在海量试错中倒逼模型自发练出拆解问题、代入边界验算、出错推翻重来等深度思考能力。',
+    inProject: 'OpenAI o1/o3 与 DeepSeek-R1 的核心后训练引擎，详见第 04 章 4.2 节。',
     related: ['grpo', 'test-time-compute'],
   },
   {
     id: 'test-time-compute',
-    term: 'Test-Time Compute（测试时推理缩放）',
+    term: 'Test-Time Compute（测试时算力缩放）',
     aliases: ['Test-Time Compute', 'Test-Time Scaling'],
     category: 'general',
-    oneLiner: '在推理回答前动态分配更多内部思考 Token 预算做探索、验算与自我纠错，以推理算力换取高难问题准确率跃升。',
+    oneLiner: '在正式回答前给模型分配更多内部“思考草稿”预算做推演与验算，用推理时间换高难题准确率跃升。',
     mechanism:
-      '构成独立于预训练堆参的“第二条 Scaling 曲线”，让模型从直觉快答（System 1）进化到深度推演（System 2），并延伸至多轮工具交互的 Agentic Scaling。',
-    inProject: '详见上篇 L4 第 02 节思考预算拨盘。',
+      '在互联网公开预训练文本趋近见顶后开辟了第二条提升曲线：简单问题少想快答，复杂问题展开几千至上万 Token 推演回溯，并进一步延伸到多轮调用工具的现代 Agent。',
+    inProject: '详见第 04 章 4.2 节思考预算实验。',
     related: ['rlvr', 'scaling-laws'],
+  },
+  {
+    id: 'constrained-decoding',
+    term: '约束解码（Constrained Decoding）',
+    aliases: ['约束解码', 'Constrained Decoding', 'Structured Outputs'],
+    category: 'general',
+    oneLiner: '推理引擎在每步 Softmax 前，把违反目标 JSON 语法的候选词得分强行改成 −∞（概率归零），从物理上 100% 保证输出格式合法。',
+    mechanism:
+      '服务端先把工具要求的 JSON Schema 编译为语法状态机，每吐 1 个词前对照当前状态检查词表：合法词保留模型原始得分，违规词得分全部置为 −∞（经 Softmax 后 e^(−∞)=0 绝不可能被抽中），选完词状态机再前进一格。注意它只锁死“格式合法”，不保证填入的语义内容正确。',
+    inProject: '详见第 04 章 4.3 节工具调用稳定输出机制。',
+    related: ['softmax', 'decoder-only'],
   },
 ];
 

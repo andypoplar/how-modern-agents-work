@@ -2,418 +2,297 @@ const FONT = 'var(--font-sans)';
 const MONO = 'var(--font-mono)';
 
 export type L03AspectId = 'rlhf-pipeline' | 'ppo-dpo-grpo' | 'flash-attention' | 'open-multimodal';
-export type RlhfStageId = 'base' | 'sft' | 'rm' | 'ppo';
-export type AlignAlgoId = 'ppo' | 'dpo' | 'grpo';
 export type ContextLenId = 4 | 32 | 128;
-export type Milestone2224Id = 'chatgpt' | 'gpt4' | 'llama2' | 'multimodal' | 'claude35';
 
 /* ==========================================================================
-   01. RLHF 3-Step Pipeline (Base -> SFT -> Reward Model -> PPO)
+   01. RLHF 3-Step Panorama (All 4 Stages Visible Side-by-Side, 920×278)
+   Zero Hidden Tabs — Watch The Exact Same Question Evolve Across All 4 Stages
    ========================================================================== */
-export function RlhfPipelineSvg({ stage }: { stage: RlhfStageId }) {
-  const nodes: { id: RlhfStageId; step: string; title: string; sub: string; x: number }[] = [
-    { id: 'base', step: '00', title: 'GPT-3 基座', sub: '只会续写文本', x: 24 },
-    { id: 'sft', step: '01', title: 'SFT 监督微调', sub: '学会助手格式', x: 174 },
-    { id: 'rm', step: '02', title: 'Reward Model', sub: '学会好坏打分', x: 324 },
-    { id: 'ppo', step: '03', title: 'PPO 强化学习', sub: '对齐偏好输出', x: 474 },
-  ];
-
+export function RlhfPipelineSvg() {
   return (
     <svg
-      viewBox="0 0 640 460"
+      viewBox="0 0 920 278"
       className="h-full w-full"
       role="img"
-      aria-label="RLHF 三步对齐流水线：从 GPT-3 基座到 ChatGPT"
+      aria-label="RLHF 三步对齐全景图：同一问题从预训练基座，经 SFT 监督微调、奖励模型打分到 PPO 强化学习的完整演进"
     >
       <defs>
-        <marker id="l03-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <marker
+          id="l03-arr"
+          viewBox="0 0 10 10"
+          refX="8"
+          refY="5"
+          markerWidth="5.5"
+          markerHeight="5.5"
+          orient="auto-start-reverse"
+        >
           <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--color-accent)" />
         </marker>
       </defs>
 
-      {/* Top 4-Stage Pipeline */}
-      <rect x="16" y="14" width="608" height="106" rx="16" fill="var(--color-bg-nested)" />
-      {nodes.map((n, idx) => {
-        const active = n.id === stage;
-        return (
-          <g key={n.id}>
-            <rect
-              x={n.x}
-              y="32"
-              width="138"
-              height="68"
-              rx="12"
-              fill={active ? 'var(--color-accent)' : 'var(--color-bg-surface)'}
-            />
-            <text
-              x={n.x + 12}
-              y="52"
-              fill={active ? 'rgba(255,255,255,0.85)' : 'var(--color-accent)'}
-              fontSize="10"
-              fontWeight="700"
-              fontFamily={MONO}
-            >
-              STAGE {n.step}
-            </text>
-            <text
-              x={n.x + 12}
-              y="72"
-              fill={active ? '#ffffff' : 'var(--color-text-primary)'}
-              fontSize="12.5"
-              fontWeight="700"
-              fontFamily={FONT}
-            >
-              {n.title}
-            </text>
-            <text
-              x={n.x + 12}
-              y="90"
-              fill={active ? 'rgba(255,255,255,0.82)' : 'var(--color-text-muted)'}
-              fontSize="10.5"
-              fontFamily={FONT}
-            >
-              {n.sub}
-            </text>
-            {idx < 3 && (
-              <line x1={n.x + 139} y1="66" x2={n.x + 148} y2="66" stroke="var(--color-accent)" strokeWidth="2" markerEnd="url(#l03-arr)" />
-            )}
-          </g>
-        );
-      })}
+      <rect x="8" y="8" width="904" height="262" rx="16" fill="var(--color-bg-nested)" />
 
-      {/* Stage Detail Canvas */}
-      <rect x="16" y="134" width="608" height="222" rx="16" fill="var(--color-bg-nested)" />
+      {/* Stage 00: Base Model */}
+      <rect x="22" y="22" width="204" height="234" rx="13" fill="var(--color-danger-soft)" />
+      <text x="34" y="43" fill="var(--color-danger)" fontSize="10" fontWeight="700" fontFamily={MONO}>
+        起点 · 预训练基座
+      </text>
+      <text x="34" y="63" fill="var(--color-text-primary)" fontSize="12" fontWeight="700" fontFamily={FONT}>
+        只会接着续写网页
+      </text>
+      <rect x="34" y="76" width="180" height="32" rx="8" fill="var(--color-bg-nested)" />
+      <text x="44" y="96" fill="var(--color-text-primary)" fontSize="10.2" fontWeight="600" fontFamily={FONT}>
+        问：怎么学好英语？
+      </text>
+      <rect x="34" y="116" width="180" height="92" rx="9" fill="var(--color-bg-surface)" />
+      <text x="44" y="135" fill="var(--color-danger)" fontSize="9.8" fontWeight="700" fontFamily={FONT}>
+        基座续写结果：
+      </text>
+      <text x="44" y="155" fill="var(--color-text-secondary)" fontSize="10.2" fontFamily={FONT}>
+        “怎么学好日语？点击
+      </text>
+      <text x="44" y="172" fill="var(--color-text-secondary)" fontSize="10.2" fontFamily={FONT}>
+        下方领取 99 节免费外
+      </text>
+      <text x="44" y="189" fill="var(--color-text-secondary)" fontSize="10.2" fontFamily={FONT}>
+        语公开课广告……”
+      </text>
+      <text x="34" y="236" fill="var(--color-danger)" fontSize="10" fontWeight="600" fontFamily={FONT}>
+        不知道自己在扮演助手
+      </text>
 
-      {stage === 'base' && (
-        <g>
-          <text x="36" y="164" fill="var(--color-danger)" fontSize="13.5" fontWeight="700" fontFamily={FONT}>
-            起点：未对齐的预训练基座（能力已强，但不听指令）
+      <line x1="228" y1="138" x2="242" y2="138" stroke="var(--color-accent)" strokeWidth="1.8" markerEnd="url(#l03-arr)" />
+
+      {/* Stage 01: SFT */}
+      <rect x="246" y="22" width="204" height="234" rx="13" fill="var(--color-bg-surface)" />
+      <text x="258" y="43" fill="var(--color-signal)" fontSize="10" fontWeight="700" fontFamily={MONO}>
+        STEP 01 · SFT 监督微调
+      </text>
+      <text x="258" y="63" fill="var(--color-text-primary)" fontSize="12" fontWeight="700" fontFamily={FONT}>
+        人工示范教对话格式
+      </text>
+      <rect x="258" y="76" width="180" height="32" rx="8" fill="var(--color-signal-soft)" />
+      <text x="268" y="96" fill="var(--color-signal)" fontSize="10" fontWeight="700" fontFamily={FONT}>
+        人工写几万条标准问答
+      </text>
+      <rect x="258" y="116" width="180" height="92" rx="9" fill="var(--color-bg-nested)" />
+      <text x="268" y="135" fill="var(--color-signal)" fontSize="9.8" fontWeight="700" fontFamily={FONT}>
+        微调后回答：
+      </text>
+      <text x="268" y="155" fill="var(--color-text-secondary)" fontSize="10.2" fontFamily={FONT}>
+        “可以多背单词、听英
+      </text>
+      <text x="268" y="172" fill="var(--color-text-secondary)" fontSize="10.2" fontFamily={FONT}>
+        文播客并练习口语。”
+      </text>
+      <text x="268" y="196" fill="var(--color-text-muted)" fontSize="9.5" fontFamily={FONT}>
+        会回答了，但好坏不够细
+      </text>
+      <text x="258" y="236" fill="var(--color-signal)" fontSize="10" fontWeight="600" fontFamily={FONT}>
+        学会「一问一答」助手角色
+      </text>
+
+      <line x1="452" y1="138" x2="466" y2="138" stroke="var(--color-accent)" strokeWidth="1.8" markerEnd="url(#l03-arr)" />
+
+      {/* Stage 02: Reward Model */}
+      <rect x="470" y="22" width="204" height="234" rx="13" fill="var(--color-bg-surface)" />
+      <text x="482" y="43" fill="var(--color-warning)" fontSize="10" fontWeight="700" fontFamily={MONO}>
+        STEP 02 · 奖励模型
+      </text>
+      <text x="482" y="63" fill="var(--color-text-primary)" fontSize="12" fontWeight="700" fontFamily={FONT}>
+        人类排序训出打分裁判
+      </text>
+      <text x="482" y="84" fill="var(--color-text-muted)" fontSize="9.8" fontFamily={FONT}>
+        同一问题排优劣（A &gt; B &gt; C）
+      </text>
+
+      {[
+        { y: 96, name: 'A · 精听+跟读计划', score: '+2.4', tone: 'var(--color-success)', soft: 'var(--color-success-soft)' },
+        { y: 136, name: 'B · 先背完词典', score: '+0.6', tone: 'var(--color-signal)', soft: 'var(--color-signal-soft)' },
+        { y: 176, name: 'C · 太难不如放弃', score: '−2.1', tone: 'var(--color-danger)', soft: 'var(--color-danger-soft)' },
+      ].map((r) => (
+        <g key={r.name}>
+          <rect x="482" y={r.y} width="180" height="30" rx="8" fill={r.soft} />
+          <text x="492" y={r.y + 19} fill="var(--color-text-primary)" fontSize="9.8" fontWeight="600" fontFamily={FONT}>
+            {r.name}
           </text>
-          <rect x="36" y="182" width="568" height="44" rx="10" fill="var(--color-bg-surface)" />
-          <text x="52" y="209" fill="var(--color-text-primary)" fontSize="12" fontWeight="600" fontFamily={FONT}>
-            用户问："怎么学好英语？"
-          </text>
-          <rect x="36" y="238" width="568" height="96" rx="12" fill="var(--color-danger-soft)" />
-          <text x="52" y="264" fill="var(--color-danger)" fontSize="11" fontWeight="700" fontFamily={MONO}>
-            BASE MODEL 续写输出（把提问当成了文章开头）
-          </text>
-          <text x="52" y="290" fill="var(--color-text-secondary)" fontSize="12" fontFamily={FONT}>
-            "怎么学好英语？怎么学好日语？点击下方领取 99 节免费外语公开课……"
-          </text>
-          <text x="52" y="316" fill="var(--color-text-muted)" fontSize="11" fontFamily={FONT}>
-            目标错位：它在预测互联网文本的下一段，不知道自己应当扮演“助手”。
+          <text x="652" y={r.y + 19} textAnchor="end" fill={r.tone} fontSize="10.2" fontWeight="700" fontFamily={MONO}>
+            {r.score}
           </text>
         </g>
-      )}
-
-      {stage === 'sft' && (
-        <g>
-          <text x="36" y="164" fill="var(--color-signal)" fontSize="13.5" fontWeight="700" fontFamily={FONT}>
-            Step 1 · SFT（监督微调）：收集几万条人工示范对话微调基座
-          </text>
-          <rect x="36" y="184" width="268" height="148" rx="12" fill="var(--color-bg-surface)" />
-          <text x="52" y="210" fill="var(--color-signal)" fontSize="11.5" fontWeight="700" fontFamily={MONO}>
-            人工编写示范集（~1万~10万条）
-          </text>
-          <text x="52" y="236" fill="var(--color-text-primary)" fontSize="11.5" fontWeight="600" fontFamily={FONT}>
-            User：帮我解释一下黑洞
-          </text>
-          <text x="52" y="260" fill="var(--color-text-secondary)" fontSize="11" fontFamily={FONT}>
-            Assistant：黑洞是引力极强的天体，
-          </text>
-          <text x="52" y="278" fill="var(--color-text-secondary)" fontSize="11" fontFamily={FONT}>
-            连光都无法逃脱它的事件视界……
-          </text>
-          <text x="52" y="312" fill="var(--color-text-muted)" fontSize="10.5" fontFamily={FONT}>
-            依然使用 Next-Token 交叉熵 Loss 微调
-          </text>
-
-          <line x1="308" y1="258" x2="340" y2="258" stroke="var(--color-accent)" strokeWidth="2" markerEnd="url(#l03-arr)" />
-
-          <rect x="348" y="184" width="256" height="148" rx="12" fill="var(--color-signal-soft)" />
-          <text x="364" y="210" fill="var(--color-signal)" fontSize="12" fontWeight="700" fontFamily={FONT}>
-            SFT 效果与局限
-          </text>
-          <text x="364" y="238" fill="var(--color-success)" fontSize="11.5" fontWeight="600" fontFamily={FONT}>
-            ✓ 学会了「一问一答」助手格式
-          </text>
-          <text x="364" y="264" fill="var(--color-success)" fontSize="11.5" fontWeight="600" fontFamily={FONT}>
-            ✓ 能遵循常见任务指令
-          </text>
-          <text x="364" y="294" fill="var(--color-warning)" fontSize="11.5" fontWeight="600" fontFamily={FONT}>
-            △ 人工写满分答案太贵，覆盖面有限，
-          </text>
-          <text x="364" y="314" fill="var(--color-warning)" fontSize="11" fontFamily={FONT}>
-            难以区分“80分”与“95分”回答差异
-          </text>
-        </g>
-      )}
-
-      {stage === 'rm' && (
-        <g>
-          <text x="36" y="164" fill="var(--color-warning)" fontSize="13.5" fontWeight="700" fontFamily={FONT}>
-            Step 2 · Reward Model：人类给多个候选排序，训出“裁判打分模型”
-          </text>
-          <text x="36" y="186" fill="var(--color-text-muted)" fontSize="11" fontFamily={FONT}>
-            人类“写”出满分答案很难，但对 3 个回答“排个序”（A &gt; B &gt; C）非常快且便宜：
-          </text>
-
-          {[
-            { y: 202, tag: '回答 A', text: '制定每天精听+跟读计划，配合场景输出练习…', score: '+2.4 分（首选）', tone: 'var(--color-success)', soft: 'var(--color-success-soft)' },
-            { y: 248, tag: '回答 B', text: '先买一本好词典，把四六级单词全背完。', score: '+0.6 分（一般）', tone: 'var(--color-signal)', soft: 'var(--color-signal-soft)' },
-            { y: 294, tag: '回答 C', text: '英语太难了，不如直接用翻译软件放弃吧。', score: '−2.1 分（低分）', tone: 'var(--color-danger)', soft: 'var(--color-danger-soft)' },
-          ].map((row) => (
-            <g key={row.tag}>
-              <rect x="36" y={row.y} width="414" height="36" rx="10" fill="var(--color-bg-surface)" />
-              <text x="50" y={row.y + 22} fill={row.tone} fontSize="11.5" fontWeight="700" fontFamily={FONT}>
-                {row.tag}
-              </text>
-              <text x="104" y={row.y + 22} fill="var(--color-text-secondary)" fontSize="11" fontFamily={FONT}>
-                {row.text}
-              </text>
-              <rect x="462" y={row.y} width="142" height="36" rx="10" fill={row.soft} />
-              <text x="533" y={row.y + 22} textAnchor="middle" fill={row.tone} fontSize="11.5" fontWeight="700" fontFamily={MONO}>
-                {row.score}
-              </text>
-            </g>
-          ))}
-        </g>
-      )}
-
-      {stage === 'ppo' && (
-        <g>
-          <text x="36" y="164" fill="var(--color-success)" fontSize="13.5" fontWeight="700" fontFamily={FONT}>
-            Step 3 · PPO 强化学习闭环：高分强化、低分抑制，加 KL 防止跑偏
-          </text>
-
-          <rect x="36" y="188" width="166" height="62" rx="12" fill="var(--color-accent-soft)" />
-          <text x="119" y="214" textAnchor="middle" fill="var(--color-accent)" fontSize="12" fontWeight="700" fontFamily={FONT}>
-            Actor 策略模型
-          </text>
-          <text x="119" y="234" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="10.5" fontFamily={FONT}>
-            生成候选回答 y
-          </text>
-
-          <line x1="204" y1="219" x2="236" y2="219" stroke="var(--color-accent)" strokeWidth="2" markerEnd="url(#l03-arr)" />
-
-          <rect x="242" y="188" width="166" height="62" rx="12" fill="var(--color-warning-soft)" />
-          <text x="325" y="214" textAnchor="middle" fill="var(--color-warning)" fontSize="12" fontWeight="700" fontFamily={FONT}>
-            Reward Model
-          </text>
-          <text x="325" y="234" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="10.5" fontFamily={FONT}>
-            给出人类偏好分 r(x, y)
-          </text>
-
-          <line x1="410" y1="219" x2="442" y2="219" stroke="var(--color-accent)" strokeWidth="2" markerEnd="url(#l03-arr)" />
-
-          <rect x="448" y="188" width="156" height="62" rx="12" fill="var(--color-success-soft)" />
-          <text x="526" y="214" textAnchor="middle" fill="var(--color-success)" fontSize="12" fontWeight="700" fontFamily={FONT}>
-            PPO 权重更新
-          </text>
-          <text x="526" y="234" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="10.5" fontFamily={FONT}>
-            循环数十万次优化
-          </text>
-
-          {/* Reference KL guard */}
-          <rect x="36" y="268" width="568" height="68" rx="12" fill="var(--color-bg-surface)" />
-          <text x="54" y="294" fill="var(--color-signal)" fontSize="12" fontWeight="700" fontFamily={FONT}>
-            关键防作弊阀：KL 散度惩罚（对比冻结的 Reference SFT 模型）
-          </text>
-          <text x="54" y="318" fill="var(--color-text-secondary)" fontSize="11" fontFamily={FONT}>
-            若只追高分，模型会学会讨好裁判的乱码套话（Reward Hacking）；KL 约束逼迫它不能偏离原语言分布太远。
-          </text>
-        </g>
-      )}
-
-      {/* Bottom Summary: Solved vs Unsolved */}
-      <rect x="16" y="370" width="298" height="76" rx="14" fill="var(--color-success-soft)" />
-      <text x="34" y="396" fill="var(--color-success)" fontSize="12" fontWeight="700" fontFamily={FONT}>
-        RLHF 解决了什么
-      </text>
-      <text x="34" y="416" fill="var(--color-text-secondary)" fontSize="11" fontFamily={FONT}>
-        指令遵循 · 拒答有害内容 · 对话助手对齐
-      </text>
-      <text x="34" y="434" fill="var(--color-text-muted)" fontSize="10.5" fontFamily={FONT}>
-        让预训练基座遵循人类指令（ChatGPT 破圈）
+      ))}
+      <text x="482" y="236" fill="var(--color-warning)" fontSize="10" fontWeight="600" fontFamily={FONT}>
+        排序比手写快 10 倍，自动打分
       </text>
 
-      <rect x="326" y="370" width="298" height="76" rx="14" fill="var(--color-bg-nested)" />
-      <text x="344" y="396" fill="var(--color-warning)" fontSize="12" fontWeight="700" fontFamily={FONT}>
-        仍未彻底解决
+      <line x1="676" y1="138" x2="690" y2="138" stroke="var(--color-accent)" strokeWidth="1.8" markerEnd="url(#l03-arr)" />
+
+      {/* Stage 03: PPO */}
+      <rect x="694" y="22" width="204" height="234" rx="13" fill="var(--color-success-soft)" />
+      <text x="706" y="43" fill="var(--color-success)" fontSize="10" fontWeight="700" fontFamily={MONO}>
+        STEP 03 · PPO 强化学习
       </text>
-      <text x="344" y="416" fill="var(--color-text-secondary)" fontSize="11" fontFamily={FONT}>
-        自信幻觉 · 复杂多步推理 · 静态知识截止
+      <text x="706" y="63" fill="var(--color-text-primary)" fontSize="12" fontWeight="700" fontFamily={FONT}>
+        高分强化 + 安全绳约束
       </text>
-      <text x="344" y="434" fill="var(--color-text-muted)" fontSize="10.5" fontFamily={FONT}>
-        推动 2024–2026 走向 RLVR 推理与 Agent 工具系统
+
+      <rect x="706" y="78" width="180" height="62" rx="9" fill="var(--color-bg-nested)" />
+      <text x="716" y="98" fill="var(--color-success)" fontSize="10.2" fontWeight="700" fontFamily={FONT}>
+        反复试错调权重：
+      </text>
+      <text x="716" y="116" fill="var(--color-text-secondary)" fontSize="9.8" fontFamily={FONT}>
+        生成回答 → 裁判打分 →
+      </text>
+      <text x="716" y="131" fill="var(--color-text-secondary)" fontSize="9.8" fontFamily={FONT}>
+        高分加大概率，低分压低
+      </text>
+
+      <rect x="706" y="148" width="180" height="60" rx="9" fill="var(--color-bg-surface)" />
+      <text x="716" y="167" fill="var(--color-accent)" fontSize="10.2" fontWeight="700" fontFamily={FONT}>
+        KL 散度安全绳（防作弊）
+      </text>
+      <text x="716" y="185" fill="var(--color-text-secondary)" fontSize="9.6" fontFamily={FONT}>
+        对照锁死的 SFT 原模型，
+      </text>
+      <text x="716" y="200" fill="var(--color-text-secondary)" fontSize="9.6" fontFamily={FONT}>
+        不许为刷高分胡说套话
+      </text>
+
+      <text x="706" y="236" fill="var(--color-success)" fontSize="10" fontWeight="600" fontFamily={FONT}>
+        成为有用、诚实、无害的助手
       </text>
     </svg>
   );
 }
 
 /* ==========================================================================
-   02. Post-Training Ablation: PPO vs DPO vs GRPO GPU Memory Slots
+   02. PPO vs DPO vs GRPO GPU Memory Slot Matrix (All 3 Stacked, 920×296)
+   Zero Hidden Tabs — Compare All 3 Algorithms Across The Same 4 GPU Slots
    ========================================================================== */
-const ALGO_SPECS: Record<
-  AlignAlgoId,
-  {
-    name: string;
-    year: string;
-    vramLabel: string;
-    slots: { label: string; active: boolean; role: string }[];
-    mechanism: string;
-    bestFor: string;
-  }
-> = {
-  ppo: {
-    name: 'RLHF · PPO（四模型同驻显存）',
-    year: '2022 · InstructGPT / ChatGPT',
-    vramLabel: '4× 模型显存占用（训练链路重）',
-    slots: [
-      { label: 'Actor Policy', active: true, role: '训练更新 · 生成回答' },
-      { label: 'Ref Policy', active: true, role: '冻结 · KL 散度约束' },
-      { label: 'Reward Model', active: true, role: '冻结 · 打偏好分' },
-      { label: 'Critic Value', active: true, role: '训练更新 · 估基准分' },
-    ],
-    mechanism: '在线采样 + 独立裁判打分 + Critic 估计优势函数，效果上限高但超参敏感、显存极贵。',
-    bestFor: '算力充沛的头部实验室做精细人类偏好对齐。',
-  },
-  dpo: {
-    name: 'DPO · 直接偏好优化（砍掉 RM 与 Critic）',
-    year: '2023 · Stanford · 开源社区普及',
-    vramLabel: '2× 模型显存（省一半显存，零在线采样）',
-    slots: [
-      { label: 'Actor Policy', active: true, role: '训练更新 · 拉高优选概率' },
-      { label: 'Ref Policy', active: true, role: '冻结 · 隐式奖励基准' },
-      { label: 'Reward Model', active: false, role: '已数学消去（无需训练）' },
-      { label: 'Critic Value', active: false, role: '已移除（非在线 RL）' },
-    ],
-    mechanism: '直接用「好回答 y_w / 差回答 y_l」偏好对构造二分类损失，把强化学习化简成稳定的监督训练。',
-    bestFor: '中小团队与开源模型快速做风格、安全与指令对齐。',
-  },
-  grpo: {
-    name: 'GRPO · 组相对策略优化（砍掉 Critic）',
-    year: '2024–2025 · DeepSeekMath / DeepSeek-R1',
-    vramLabel: '2× 模型显存 + 规则验证器（零 Critic）',
-    slots: [
-      { label: 'Actor Policy', active: true, role: '每题采样 G 条推理链' },
-      { label: 'Ref Policy', active: true, role: '冻结 · KL 约束防崩溃' },
-      { label: 'Rule Verifier', active: true, role: '代码单测 / 数学验算（零显存）' },
-      { label: 'Critic Value', active: false, role: '用组内均值替代，彻底省掉！' },
-    ],
-    mechanism: '对同一题并行生成一组回答，按组内平均分计算相对优势，搭配可验证客观奖励（RLVR），引爆推理时代。',
-    bestFor: '数学、编程、Agent 工具调用等有客观对错裁判的推理训练。',
-  },
-};
+export function AlignAlgoAblationSvg() {
+  const rows = [
+    {
+      y: 52,
+      name: 'PPO-RLHF（2022 普及）',
+      meta: '4 模型驻留 · 在线探索',
+      tone: 'var(--color-warning)',
+      slots: [
+        { state: 'active' as const, badge: '占显存 · 更新', title: '主模型 Actor', sub: '现场生成回答' },
+        { state: 'active' as const, badge: '占显存 · 锁死', title: '参考模型 Ref', sub: 'KL 约束防跑偏' },
+        { state: 'active' as const, badge: '占显存 · 锁死', title: '奖励模型 RM', sub: '给回答打主观分' },
+        { state: 'active' as const, badge: '占显存 · 更新', title: '估分模型 Critic', sub: '估计每步基准分' },
+      ],
+    },
+    {
+      y: 134,
+      name: 'DPO（2023）',
+      meta: '2 模型驻留 · 离线题库',
+      tone: 'var(--color-accent)',
+      slots: [
+        { state: 'active' as const, badge: '占显存 · 更新', title: '主模型 Actor', sub: '拉高好回答概率' },
+        { state: 'active' as const, badge: '占显存 · 锁死', title: '参考模型 Ref', sub: '对比基准防跑偏' },
+        { state: 'removed' as const, badge: '已省去', title: '无需奖励模型', sub: '数学公式直接消掉' },
+        { state: 'removed' as const, badge: '已省去', title: '无需 Critic', sub: '不用在线试错估分' },
+      ],
+    },
+    {
+      y: 216,
+      name: 'GRPO（2024–2025）',
+      meta: '2 模型驻留 · 在线探索',
+      tone: 'var(--color-success)',
+      slots: [
+        { state: 'active' as const, badge: '占显存 · 更新', title: '主模型 Actor', sub: '每题生成一组回答' },
+        { state: 'active' as const, badge: '占显存 · 锁死', title: '参考模型 Ref', sub: 'KL 约束防跑偏' },
+        { state: 'rule' as const, badge: '0 显存 · 规则', title: '程序裁判', sub: '代码测试 / 数学验算' },
+        { state: 'removed' as const, badge: '已省去', title: '无需 Critic', sub: '用组内平均分代替' },
+      ],
+    },
+  ];
 
-export function AlignAlgoAblationSvg({ algo }: { algo: AlignAlgoId }) {
-  const info = ALGO_SPECS[algo];
+  const colXs = [226, 396, 566, 736];
+  const colHeaders = ['槽位 1 · 正在训练的模型', '槽位 2 · 锁死的参考模型', '槽位 3 · 回答打分裁判', '槽位 4 · 估分模型 Critic'];
 
   return (
     <svg
-      viewBox="0 0 640 460"
+      viewBox="0 0 920 296"
       className="h-full w-full"
       role="img"
-      aria-label={`后训练算法架构与显存槽位消融对比：${info.name}`}
+      aria-label="PPO、DPO 与 GRPO 三代后训练算法的 GPU 显存驻留模型数量同屏对照表"
     >
-      <rect x="16" y="14" width="608" height="432" rx="16" fill="var(--color-bg-nested)" />
+      <rect x="8" y="8" width="904" height="280" rx="16" fill="var(--color-bg-nested)" />
 
-      {/* Header */}
-      <rect x="34" y="32" width="572" height="62" rx="12" fill="var(--color-accent-soft)" />
-      <text x="50" y="57" fill="var(--color-accent)" fontSize="14" fontWeight="700" fontFamily={FONT}>
-        {info.name}
+      {/* Column Headers */}
+      <text x="24" y="34" fill="var(--color-text-muted)" fontSize="10.5" fontWeight="700" fontFamily={FONT}>
+        算法与演进阶段
       </text>
-      <text x="50" y="79" fill="var(--color-text-secondary)" fontSize="11.5" fontFamily={MONO}>
-        {info.year}  ·  {info.vramLabel}
-      </text>
+      {colHeaders.map((h, i) => (
+        <text key={h} x={colXs[i] + 6} y="34" fill="var(--color-text-muted)" fontSize="10.2" fontWeight="700" fontFamily={FONT}>
+          {h}
+        </text>
+      ))}
 
-      {/* 4 GPU Memory Slots */}
-      <text x="34" y="124" fill="var(--color-text-primary)" fontSize="12.5" fontWeight="700" fontFamily={FONT}>
-        训练期 GPU 显存驻留槽位（实时消融对比）
-      </text>
+      {rows.map((row) => (
+        <g key={row.name}>
+          {/* Left Label Card */}
+          <rect x="22" y={row.y} width="192" height="68" rx="12" fill="var(--color-bg-surface)" />
+          <text x="36" y={row.y + 28} fill={row.tone} fontSize="13" fontWeight="800" fontFamily={MONO}>
+            {row.name}
+          </text>
+          <text x="36" y={row.y + 50} fill="var(--color-text-secondary)" fontSize="10.5" fontWeight="600" fontFamily={FONT}>
+            {row.meta}
+          </text>
 
-      {info.slots.map((slot, idx) => {
-        const x = 34 + idx * 146;
-        const isVerifier = slot.label === 'Rule Verifier';
-        const bg = !slot.active
-          ? 'var(--color-bg-surface)'
-          : isVerifier
-            ? 'var(--color-success-soft)'
-            : 'var(--color-signal-soft)';
-        const titleColor = !slot.active
-          ? 'var(--color-text-muted)'
-          : isVerifier
-            ? 'var(--color-success)'
-            : 'var(--color-signal)';
-        return (
-          <g key={slot.label}>
-            <rect x={x} y="140" width="134" height="148" rx="14" fill={bg} opacity={slot.active ? 1 : 0.65} />
-            <rect
-              x={x + 12}
-              y="154"
-              width="66"
-              height="20"
-              rx="10"
-              fill={slot.active ? (isVerifier ? 'var(--color-success)' : 'var(--color-signal)') : 'var(--color-bg-nested)'}
-            />
-            <text
-              x={x + 45}
-              y="168"
-              textAnchor="middle"
-              fill={
-                !slot.active
-                  ? 'var(--color-text-muted)'
-                  : isVerifier
-                    ? 'var(--color-bg-canvas)'
-                    : '#ffffff'
-              }
-              fontSize="9.5"
-              fontWeight="700"
-              fontFamily={MONO}
-            >
-              {!slot.active ? '已移除' : isVerifier ? '0 VRAM' : '驻留显存'}
-            </text>
-            <text x={x + 12} y="204" fill={titleColor} fontSize="13" fontWeight="700" fontFamily={MONO}>
-              {slot.label}
-            </text>
-            <foreignObject x={x + 12} y="216" width="110" height="60">
-              <div
-                style={{
-                  color: slot.active ? 'var(--color-text-secondary)' : 'var(--color-text-muted)',
-                  fontSize: '11px',
-                  lineHeight: '1.4',
-                  fontFamily: 'var(--font-sans)',
-                }}
-              >
-                {slot.role}
-              </div>
-            </foreignObject>
-          </g>
-        );
-      })}
+          {/* 4 GPU Slot Cells */}
+          {row.slots.map((slot, si) => {
+            const x = colXs[si];
+            const fill =
+              slot.state === 'removed'
+                ? 'var(--color-bg-surface)'
+                : slot.state === 'rule'
+                  ? 'var(--color-success-soft)'
+                  : row.name.startsWith('PPO')
+                    ? 'var(--color-warning-soft)'
+                    : row.name.startsWith('DPO')
+                      ? 'var(--color-accent-soft)'
+                      : 'var(--color-success-soft)';
+            const badgeColor =
+              slot.state === 'removed'
+                ? 'var(--color-text-muted)'
+                : slot.state === 'rule'
+                  ? 'var(--color-success)'
+                  : row.tone;
 
-      {/* Mechanism & Best For Cards */}
-      <rect x="34" y="306" width="572" height="58" rx="12" fill="var(--color-bg-surface)" />
-      <text x="50" y="330" fill="var(--color-text-primary)" fontSize="12" fontWeight="700" fontFamily={FONT}>
-        核心机制
-      </text>
-      <text x="50" y="350" fill="var(--color-text-secondary)" fontSize="11.5" fontFamily={FONT}>
-        {info.mechanism}
-      </text>
-
-      <rect x="34" y="376" width="572" height="52" rx="12" fill="var(--color-success-soft)" />
-      <text x="50" y="400" fill="var(--color-success)" fontSize="12" fontWeight="700" fontFamily={FONT}>
-        最适场景：{info.bestFor}
-      </text>
-      <text x="50" y="418" fill="var(--color-text-muted)" fontSize="10.5" fontFamily={MONO}>
-        趋势：主观对齐用 DPO/RLHF，客观推理与 Agent 行为转向 GRPO + RLVR
-      </text>
+            return (
+              <g key={slot.title} opacity={slot.state === 'removed' ? 0.62 : 1}>
+                <rect x={x} y={row.y} width="160" height="68" rx="11" fill={fill} />
+                <text x={x + 12} y={row.y + 19} fill={badgeColor} fontSize="9.4" fontWeight="700" fontFamily={MONO}>
+                  {slot.badge}
+                </text>
+                <text
+                  x={x + 12}
+                  y={row.y + 39}
+                  fill={slot.state === 'removed' ? 'var(--color-text-muted)' : 'var(--color-text-primary)'}
+                  fontSize="11.2"
+                  fontWeight="700"
+                  fontFamily={FONT}
+                >
+                  {slot.title}
+                </text>
+                <text x={x + 12} y={row.y + 56} fill="var(--color-text-secondary)" fontSize="9.6" fontFamily={FONT}>
+                  {slot.sub}
+                </text>
+              </g>
+            );
+          })}
+        </g>
+      ))}
     </svg>
   );
 }
 
 /* ==========================================================================
-   03. FlashAttention: HBM vs SRAM IO-Aware Tiling
+   03. FlashAttention: GPU SRAM vs HBM Interactive Experiment (920×276)
+   Genuine Causal Controls: FlashAttention Toggle + Context Length (4K/32K/128K)
    ========================================================================== */
 export function FlashAttentionSvg({
   flashOn,
@@ -422,301 +301,284 @@ export function FlashAttentionSvg({
   flashOn: boolean;
   ctxLen: ContextLenId;
 }) {
-  // Approximate single-head N x N FP16 attention matrix size (for intuitive scale)
+  // Single-head FP16 N×N intermediate score matrix size for intuitive order-of-magnitude comparison
   const stdMemMb = ctxLen === 4 ? 32 : ctxLen === 32 ? 2048 : 32768;
   const flashMemMb = ctxLen === 4 ? 1 : ctxLen === 32 ? 8 : 32;
   const displayStd = stdMemMb >= 1024 ? `${(stdMemMb / 1024).toFixed(0)} GB` : `${stdMemMb} MB`;
   const displayFlash = `${flashMemMb} MB`;
 
+  const stdBarW = ctxLen === 4 ? 46 : ctxLen === 32 ? 210 : 376;
+  const flashBarW = ctxLen === 4 ? 12 : ctxLen === 32 ? 24 : 44;
+
   return (
     <svg
-      viewBox="0 0 640 460"
+      viewBox="0 0 920 276"
       className="h-full w-full"
       role="img"
-      aria-label="标准 Attention 与 FlashAttention 在 GPU HBM 与 SRAM 之间的数据搬运对比图"
+      aria-label={`FlashAttention 与标准注意力在 ${ctxLen}K 窗口下的 GPU 显存与搬运对比`}
     >
       <defs>
-        <marker id="l03-io-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <marker id="l03-io-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
           <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--color-danger)" />
         </marker>
-        <marker id="l03-io-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <marker id="l03-io-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
           <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--color-success)" />
         </marker>
       </defs>
 
-      <rect x="16" y="14" width="608" height="432" rx="16" fill="var(--color-bg-nested)" />
+      {/* Left Panel: GPU SRAM <-> HBM Data Movement */}
+      <rect x="8" y="8" width="464" height="260" rx="16" fill="var(--color-bg-nested)" />
 
-      {/* Status Header */}
-      <rect
-        x="34"
-        y="30"
-        width="572"
-        height="54"
-        rx="12"
-        fill={flashOn ? 'var(--color-success-soft)' : 'var(--color-danger-soft)'}
-      />
-      <text
-        x="50"
-        y="53"
-        fill={flashOn ? 'var(--color-success)' : 'var(--color-danger)'}
-        fontSize="13.5"
-        fontWeight="700"
-        fontFamily={FONT}
-      >
-        {flashOn
-          ? `FlashAttention（开启 · 2022）：片上 SRAM 分块融合，显存 O(N)`
-          : `标准 Attention（关闭）：把 N×N 完整矩阵写回 HBM，显存 O(N²)`}
-      </text>
-      <text x="50" y="73" fill="var(--color-text-secondary)" fontSize="11" fontFamily={MONO}>
-        当前上下文长度 = {ctxLen}K Tokens  ·  中间注意力矩阵显存 ≈ {flashOn ? displayFlash : displayStd}（精确等价，零近似！）
-      </text>
-
-      {/* GPU SRAM (Fast On-Chip) */}
-      <rect x="34" y="102" width="572" height="104" rx="14" fill="var(--color-signal-soft)" />
-      <text x="52" y="126" fill="var(--color-signal)" fontSize="12.5" fontWeight="700" fontFamily={MONO}>
-        GPU 片上 SRAM（容量极小 ~20MB · 带宽极快 ~19 TB/s）
+      {/* Top: Fast On-Chip SRAM */}
+      <rect x="24" y="22" width="432" height="86" rx="12" fill="var(--color-signal-soft)" />
+      <text x="38" y="43" fill="var(--color-signal)" fontSize="11.5" fontWeight="700" fontFamily={FONT}>
+        GPU 片上高速缓存 SRAM（容量极小 ~20 MB · 速度极快 ~19 TB/s）
       </text>
       {flashOn ? (
         <g>
           {[0, 1, 2, 3].map((i) => (
             <g key={i}>
-              <rect x={52 + i * 134} y="142" width="122" height="48" rx="10" fill="var(--color-bg-nested)" />
-              <text x={113 + i * 134} y="162" textAnchor="middle" fill="var(--color-success)" fontSize="11" fontWeight="700" fontFamily={MONO}>
-                Tile Block #{i + 1}
+              <rect x={38 + i * 103} y="54" width="95" height="42" rx="8" fill="var(--color-bg-nested)" />
+              <text x={85 + i * 103} y="72" textAnchor="middle" fill="var(--color-success)" fontSize="10.2" fontWeight="700" fontFamily={MONO}>
+                小块 #{i + 1}
               </text>
-              <text x={113 + i * 134} y="180" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="10" fontFamily={FONT}>
-                片内 Online Softmax
+              <text x={85 + i * 103} y="88" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+                片内增量算完
               </text>
             </g>
           ))}
         </g>
       ) : (
         <g>
-          <rect x="52" y="142" width="536" height="48" rx="10" fill="var(--color-bg-nested)" />
-          <text x="320" y="170" textAnchor="middle" fill="var(--color-danger)" fontSize="12" fontWeight="700" fontFamily={FONT}>
-            装不下完整 {ctxLen}K × {ctxLen}K 矩阵 → 每步算完被迫往返写回慢速 HBM！
+          <rect x="38" y="54" width="404" height="42" rx="8" fill="var(--color-danger-soft)" />
+          <text x="240" y="79" textAnchor="middle" fill="var(--color-danger)" fontSize="11" fontWeight="700" fontFamily={FONT}>
+            20 MB 装不下完整 {ctxLen}K × {ctxLen}K 矩阵 → 每算一步都得写回慢显存
           </text>
         </g>
       )}
 
-      {/* Traffic Arrows between SRAM and HBM (placed strictly left & right of center pill) */}
+      {/* Middle: Transfer Arrows */}
       {flashOn ? (
         <g>
-          <line x1="88" y1="210" x2="88" y2="256" stroke="var(--color-success)" strokeWidth="2.5" markerEnd="url(#l03-io-green)" />
-          <line x1="552" y1="258" x2="552" y2="212" stroke="var(--color-success)" strokeWidth="2.5" markerEnd="url(#l03-io-green)" />
-          <rect x="154" y="220" width="332" height="24" rx="12" fill="var(--color-success-soft)" />
-          <text x="320" y="236" textAnchor="middle" fill="var(--color-success)" fontSize="11" fontWeight="700" fontFamily={FONT}>
-            只读 Q/K/V、只写最终输出 O（极少 HBM IO）
+          <line x1="60" y1="112" x2="60" y2="160" stroke="var(--color-success)" strokeWidth="2.2" markerEnd="url(#l03-io-green)" />
+          <line x1="420" y1="162" x2="420" y2="114" stroke="var(--color-success)" strokeWidth="2.2" markerEnd="url(#l03-io-green)" />
+          <rect x="92" y="124" width="296" height="26" rx="13" fill="var(--color-success-soft)" />
+          <text x="240" y="141" textAnchor="middle" fill="var(--color-success)" fontSize="10.5" fontWeight="700" fontFamily={FONT}>
+            只读 Q/K/V、只写最终输出（极少来回搬运）
           </text>
         </g>
       ) : (
         <g>
-          {[68, 100, 540, 572].map((x, idx) => (
+          {[48, 72, 408, 432].map((x, idx) => (
             <line
               key={x}
               x1={x}
-              y1={idx % 2 === 0 ? 210 : 258}
+              y1={idx % 2 === 0 ? 112 : 160}
               x2={x}
-              y2={idx % 2 === 0 ? 256 : 212}
+              y2={idx % 2 === 0 ? 158 : 114}
               stroke="var(--color-danger)"
-              strokeWidth="2.5"
+              strokeWidth="2.2"
               strokeDasharray="4 3"
               markerEnd="url(#l03-io-red)"
             />
           ))}
-          <rect x="132" y="220" width="376" height="24" rx="12" fill="var(--color-danger-soft)" />
-          <text x="320" y="236" textAnchor="middle" fill="var(--color-danger)" fontSize="10.8" fontWeight="700" fontFamily={FONT}>
-            反复搬运：写 S=QKᵀ → 读 S 算 Softmax 写 P → 读 P 乘 V！
+          <rect x="92" y="124" width="296" height="26" rx="13" fill="var(--color-danger-soft)" />
+          <text x="240" y="141" textAnchor="middle" fill="var(--color-danger)" fontSize="10.2" fontWeight="700" fontFamily={FONT}>
+            反复往返：写分数矩阵 → 读出算 Softmax → 写回再乘 V
           </text>
         </g>
       )}
 
-      {/* GPU HBM (Large Slow VRAM) */}
-      <rect x="34" y="264" width="572" height="164" rx="14" fill="var(--color-bg-surface)" />
-      <text x="52" y="290" fill="var(--color-text-primary)" fontSize="12.5" fontWeight="700" fontFamily={MONO}>
-        GPU 显存 HBM（容量大 80GB · 带宽慢 ~2 TB/s — 真正瓶颈在 IO 而非算力）
+      {/* Bottom: Large Slow HBM */}
+      <rect x="24" y="168" width="432" height="86" rx="12" fill="var(--color-bg-surface)" />
+      <text x="38" y="191" fill="var(--color-text-primary)" fontSize="11.5" fontWeight="700" fontFamily={FONT}>
+        GPU 主显存 HBM（容量大 ~80 GB · 速度慢 ~2 TB/s，慢近 10 倍）
       </text>
-
-      {/* Memory bar visualization */}
-      <text x="52" y="324" fill="var(--color-text-secondary)" fontSize="11.5" fontWeight="600" fontFamily={FONT}>
-        中间矩阵显存占用（{ctxLen}K 上下文）：
-      </text>
-      <rect x="52" y="336" width="536" height="24" rx="12" fill="var(--color-bg-nested)" />
-      <rect
-        x="52"
-        y="336"
-        width={
-          flashOn
-            ? ctxLen === 4
-              ? 18
-              : ctxLen === 32
-                ? 36
-                : 68
-            : ctxLen === 4
-              ? 88
-              : ctxLen === 32
-                ? 290
-                : 536
-        }
-        height="24"
-        rx="12"
+      <rect x="38" y="204" width="404" height="36" rx="8" fill={flashOn ? 'var(--color-success-soft)' : 'var(--color-danger-soft)'} />
+      <text
+        x="240"
+        y="226"
+        textAnchor="middle"
         fill={flashOn ? 'var(--color-success)' : 'var(--color-danger)'}
-      />
-      <text x="576" y="352" textAnchor="end" fill={flashOn ? 'var(--color-success)' : 'var(--color-danger)'} fontSize="11.2" fontWeight="700" fontFamily={MONO}>
-        {flashOn ? `${displayFlash} · 稳跑 128K~1M` : `${displayStd}${ctxLen === 128 ? ' · 显存 OOM 爆掉！' : ''}`}
+        fontSize="10.8"
+        fontWeight="700"
+        fontFamily={FONT}
+      >
+        {flashOn
+          ? '不存放 N×N 中间矩阵，主显存只存输入 Q/K/V 与最终结果'
+          : `被迫把完整的 ${ctxLen}K × ${ctxLen}K 中间得分矩阵全部写入主显存`}
       </text>
 
-      <text x="52" y="388" fill="var(--color-text-secondary)" fontSize="11.5" fontFamily={FONT}>
-        • FlashAttention 不丢精度、不改数学定义，纯靠 IO 感知的分块融合把训练/推理速度提升 2~4×。
+      {/* Right Panel: Live Side-by-Side Memory Comparison */}
+      <rect x="484" y="8" width="428" height="260" rx="16" fill="var(--color-bg-nested)" />
+      <text x="502" y="34" fill="var(--color-text-primary)" fontSize="12.2" fontWeight="700" fontFamily={FONT}>
+        当前窗口 {ctxLen}K Tokens：单头 FP16 理论显存估算
       </text>
-      <text x="52" y="410" fill="var(--color-text-muted)" fontSize="11" fontFamily={FONT}>
-        • 结合 L1 的 RoPE，共同撑起了 2023–2024 年上下文窗口从 4K → 128K → 1M 的大爆发。
+      <text x="502" y="53" fill="var(--color-text-muted)" fontSize="9.8" fontFamily={FONT}>
+        窗口每拉长 8 倍，标准算法显存暴涨 64 倍；FlashAttention 只涨 8 倍
+      </text>
+
+      {/* Standard Attention Row */}
+      <rect
+        x="500"
+        y="68"
+        width="396"
+        height="64"
+        rx="12"
+        fill={!flashOn ? 'var(--color-danger-soft)' : 'var(--color-bg-surface)'}
+      />
+      <text x="514" y="89" fill={!flashOn ? 'var(--color-danger)' : 'var(--color-text-secondary)'} fontSize="11" fontWeight="700" fontFamily={FONT}>
+        标准注意力 · 显存 O(N²) {!flashOn ? '（当前模式）' : ''}
+      </text>
+      <text x="882" y="89" textAnchor="end" fill="var(--color-danger)" fontSize="10.6" fontWeight="800" fontFamily={MONO}>
+        {displayStd}
+        {ctxLen === 128 ? ' · 单头即爆多头更惨' : ''}
+      </text>
+      <rect x="514" y="102" width="376" height="16" rx="8" fill="var(--color-bg-nested)" />
+      <rect x="514" y="102" width={stdBarW} height="16" rx="8" fill="var(--color-danger)" opacity={!flashOn ? 1 : 0.45} />
+
+      {/* FlashAttention Row */}
+      <rect
+        x="500"
+        y="142"
+        width="396"
+        height="64"
+        rx="12"
+        fill={flashOn ? 'var(--color-success-soft)' : 'var(--color-bg-surface)'}
+      />
+      <text x="514" y="163" fill={flashOn ? 'var(--color-success)' : 'var(--color-text-secondary)'} fontSize="11" fontWeight="700" fontFamily={FONT}>
+        FlashAttention · 显存 O(N) {flashOn ? '（当前模式）' : ''}
+      </text>
+      <text x="882" y="163" textAnchor="end" fill="var(--color-success)" fontSize="11.2" fontWeight="800" fontFamily={MONO}>
+        {displayFlash} · 稳跑长文
+      </text>
+      <rect x="514" y="176" width="376" height="16" rx="8" fill="var(--color-bg-nested)" />
+      <rect x="514" y="176" width={flashBarW} height="16" rx="8" fill="var(--color-success)" opacity={flashOn ? 1 : 0.45} />
+
+      {/* Zero Approximation Callout */}
+      <rect x="500" y="216" width="396" height="38" rx="10" fill="var(--color-bg-surface)" />
+      <text x="514" y="239" fill="var(--color-text-primary)" fontSize="10.6" fontWeight="600" fontFamily={FONT}>
+        数学公式严格等价（非近似），训练与推理提速 2～4 倍
       </text>
     </svg>
   );
 }
 
 /* ==========================================================================
-   04. 2022–2024 Landscape: Closed Pioneers, Open Weights & Native Multimodal
+   04. Native Multimodal Architecture + 2022–2024 Ecosystem Milestones (920×286)
+   Zero Hidden Tabs — Read Architecture & All 4 Milestones In One Glance
    ========================================================================== */
-const MILESTONES_2224: Record<
-  Milestone2224Id,
-  {
-    date: string;
-    name: string;
-    category: string;
-    breakthrough: string;
-    impact: string;
-    modalities: string[];
-  }
-> = {
-  chatgpt: {
-    date: '2022.11',
-    name: 'ChatGPT (GPT-3.5 + RLHF)',
-    category: '对齐引爆大众时代',
-    breakthrough: '用 SFT + RLHF 把 GPT-3.5 变成自然对话界面，首次让普通人直接与通用大模型协作。',
-    impact: '确立“对话交互 + 系统提示词 + 多轮上下文”的产品范式。',
-    modalities: ['Text'],
-  },
-  gpt4: {
-    date: '2023.03',
-    name: 'GPT-4（多模态与复杂推理标杆）',
-    category: '闭源旗舰跃升',
-    breakthrough: '复杂指令遵循、代码编写与多模态看图（GPT-4V）断层领先；同年 6 月正式推出 Function Calling。',
-    impact: 'Function Calling 首次让模型稳定输出结构化 JSON 调用外部函数，埋下 Agent 种子。',
-    modalities: ['Text', 'Vision', 'Tool JSON'],
-  },
-  llama2: {
-    date: '2023.07',
-    name: 'LLaMA 2 & Mistral 7B（开源生态爆发）',
-    category: '开源权重崛起',
-    breakthrough: 'Meta 开放可商用的 LLaMA 2，随后 Mistral 7B / Mixtral 8×7B 引入滑动窗口与开源 MoE。',
-    impact: '企业与开发者首次能在私有集群微调和部署高质量模型，打破闭源 API 垄断。',
-    modalities: ['Text', 'Open Weights', 'GQA / MoE'],
-  },
-  multimodal: {
-    date: '2024.05',
-    name: 'GPT-4o & Gemini 1.5 Pro（原生多模态 + 百万窗）',
-    category: '统一多模态管线',
-    breakthrough: '摆脱“语音转文字 → LLM → 文字转语音”拼接，端到端统一处理文本、图像、音频与百万 Token 视频。',
-    impact: '所有模态编码成统一 Token 流进入同一 Transformer，大幅降低延迟并保留语气与视觉细节。',
-    modalities: ['Text', 'Vision', 'Audio', '1M Context'],
-  },
-  claude35: {
-    date: '2024.06–07',
-    name: 'Claude 3.5 Sonnet & LLaMA 3.1 405B',
-    category: '工程编码与开源追平',
-    breakthrough: 'Claude 3.5 Sonnet 在真实代码工程与工具使用上跃居开发者首选；LLaMA 3.1 405B 标志着开源追平闭源旗舰。',
-    impact: '代码 Agent 具备真正修改多文件仓库的实用能力，直接催生 2025 年 Agentic Coding 爆发。',
-    modalities: ['Code', 'Tool Use', 'Open Parity'],
-  },
-};
-
-export function OpenMultimodalSvg({ milestone }: { milestone: Milestone2224Id }) {
-  const cur = MILESTONES_2224[milestone];
+export function OpenMultimodalSvg() {
+  const milestones = [
+    { y: 46, date: '2022.11', name: 'ChatGPT', desc: 'RLHF 让大模型首次走进大众日常对话' },
+    { y: 102, date: '2023.03–06', name: 'GPT-4 & Function Calling', desc: '首次支持稳定输出 JSON 调用外部函数' },
+    { y: 158, date: '2023.07–24.07', name: 'LLaMA 2/3 · Qwen · Mistral', desc: '开源权重可商用，能力追平闭源旗舰' },
+    { y: 214, date: '2024.05–06', name: 'GPT-4o & Claude 3.5', desc: '原生多模态统一 + 工程编码跨过实用门槛' },
+  ];
 
   return (
     <svg
-      viewBox="0 0 640 460"
+      viewBox="0 0 920 286"
       className="h-full w-full"
       role="img"
-      aria-label={`2022–2024 大模型生态演进：${cur.name}`}
+      aria-label="原生多模态统一 Token 流架构与 2022 至 2024 年大模型生态四大里程碑全景"
     >
       <defs>
-        <marker id="l03-mm-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <marker id="l03-mm-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
           <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--color-accent)" />
         </marker>
       </defs>
 
-      {/* Top: Unified Multimodal Token Pipeline */}
-      <rect x="16" y="14" width="608" height="206" rx="16" fill="var(--color-bg-nested)" />
-      <text x="36" y="42" fill="var(--color-text-primary)" fontSize="13" fontWeight="700" fontFamily={FONT}>
-        原生多模态架构：把文字、图像与音频统一编码成 Token 流
+      {/* Left Panel: Pipeline Comparison (Cascaded vs Native Multimodal) */}
+      <rect x="8" y="8" width="470" height="270" rx="16" fill="var(--color-bg-nested)" />
+      <text x="24" y="33" fill="var(--color-text-primary)" fontSize="12.2" fontWeight="700" fontFamily={FONT}>
+        ① 从多模型拼接 → 原生多模态统一 Token 流
+      </text>
+
+      {/* Old Cascaded Pipeline */}
+      <rect x="24" y="46" width="438" height="58" rx="11" fill="var(--color-bg-surface)" />
+      <text x="36" y="65" fill="var(--color-text-muted)" fontSize="10" fontWeight="700" fontFamily={FONT}>
+        旧方案 · 三个独立模型接力拼接（延迟高，丢失语气与视觉细节）
+      </text>
+      <text x="36" y="88" fill="var(--color-text-secondary)" fontSize="10.8" fontWeight="600" fontFamily={FONT}>
+        语音 → [语音转文字模型] → [文本大模型] → [文字转语音模型]
+      </text>
+
+      {/* New Native Multimodal */}
+      <rect x="24" y="116" width="438" height="148" rx="12" fill="var(--color-bg-surface)" />
+      <text x="36" y="137" fill="var(--color-accent)" fontSize="10.5" fontWeight="700" fontFamily={FONT}>
+        新方案 · 原生多模态（文字、图片、声音统一编码为同维度向量）
       </text>
 
       {[
-        { y: 62, label: '文本 Text', enc: 'BPE Tokenizer', color: 'var(--color-accent)', soft: 'var(--color-accent-soft)' },
-        { y: 112, label: '图像 Vision', enc: 'Patch ViT 编码', color: 'var(--color-signal)', soft: 'var(--color-signal-soft)' },
-        { y: 162, label: '音频 Audio', enc: '帧特征投影', color: 'var(--color-success)', soft: 'var(--color-success-soft)' },
+        { y: 150, label: '文字', enc: 'BPE 分词转向量', color: 'var(--color-accent)', soft: 'var(--color-accent-soft)' },
+        { y: 186, label: '图片', enc: '切小块转向量', color: 'var(--color-signal)', soft: 'var(--color-signal-soft)' },
+        { y: 222, label: '声音', enc: '切帧转向量', color: 'var(--color-success)', soft: 'var(--color-success-soft)' },
       ].map((m) => (
         <g key={m.label}>
-          <rect x="36" y={m.y} width="104" height="36" rx="10" fill={m.soft} />
-          <text x="88" y={m.y + 22} textAnchor="middle" fill={m.color} fontSize="11.5" fontWeight="700" fontFamily={FONT}>
+          <rect x="36" y={m.y} width="58" height="28" rx="8" fill={m.soft} />
+          <text x="65" y={m.y + 18} textAnchor="middle" fill={m.color} fontSize="10.5" fontWeight="700" fontFamily={FONT}>
             {m.label}
           </text>
-          <line x1="142" y1={m.y + 18} x2="174" y2={m.y + 18} stroke={m.color} strokeWidth="1.8" markerEnd="url(#l03-mm-arr)" />
-          <rect x="180" y={m.y} width="128" height="36" rx="10" fill="var(--color-bg-surface)" />
-          <text x="244" y={m.y + 22} textAnchor="middle" fill="var(--color-text-secondary)" fontSize="11" fontWeight="600" fontFamily={MONO}>
+          <line x1="96" y1={m.y + 14} x2="114" y2={m.y + 14} stroke={m.color} strokeWidth="1.6" markerEnd="url(#l03-mm-arr)" />
+          <rect x="118" y={m.y} width="96" height="28" rx="8" fill="var(--color-bg-nested)" />
+          <text x="166" y={m.y + 18} textAnchor="middle" fill="var(--color-text-secondary)" fontSize="10" fontWeight="600" fontFamily={FONT}>
             {m.enc}
           </text>
-          <line x1="310" y1={m.y + 18} x2="354" y2="130" stroke="var(--color-accent)" strokeWidth="1.8" markerEnd="url(#l03-mm-arr)" />
+          <line x1="216" y1={m.y + 14} x2="254" y2="200" stroke="var(--color-accent)" strokeWidth="1.6" markerEnd="url(#l03-mm-arr)" />
         </g>
       ))}
 
-      <rect x="360" y="72" width="244" height="118" rx="14" fill="var(--color-accent-soft)" />
-      <text x="482" y="106" textAnchor="middle" fill="var(--color-accent)" fontSize="13.5" fontWeight="700" fontFamily={FONT}>
-        统一 Transformer 主干
+      <rect x="260" y="150" width="188" height="100" rx="12" fill="var(--color-accent-soft)" />
+      <text x="354" y="177" textAnchor="middle" fill="var(--color-accent)" fontSize="12" fontWeight="700" fontFamily={FONT}>
+        同一个 Transformer 主干
       </text>
-      <text x="482" y="130" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="11" fontFamily={FONT}>
-        跨模态共享 Self-Attention 空间
+      <text x="354" y="199" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="10.2" fontFamily={FONT}>
+        跨模态共享注意力计算
       </text>
-      <rect x="382" y="146" width="200" height="28" rx="14" fill="var(--color-bg-nested)" />
-      <text x="482" y="164" textAnchor="middle" fill="var(--color-text-primary)" fontSize="10.5" fontWeight="700" fontFamily={MONO}>
-        统一输出：文本 / 工具调用 / 语音
-      </text>
-
-      {/* Bottom: Selected Milestone Card */}
-      <rect x="16" y="234" width="608" height="212" rx="16" fill="var(--color-bg-nested)" />
-      <rect x="36" y="252" width="90" height="26" rx="13" fill="var(--color-accent)" />
-      <text x="81" y="269" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="700" fontFamily={MONO}>
-        {cur.date}
-      </text>
-      <text x="140" y="270" fill="var(--color-text-primary)" fontSize="15" fontWeight="700" fontFamily={FONT}>
-        {cur.name}
+      <rect x="274" y="214" width="160" height="24" rx="12" fill="var(--color-bg-nested)" />
+      <text x="354" y="230" textAnchor="middle" fill="var(--color-text-primary)" fontSize="9.8" fontWeight="700" fontFamily={FONT}>
+        输出：文字 / 语音 / 函数调用
       </text>
 
-      <rect x="36" y="290" width="568" height="54" rx="12" fill="var(--color-bg-surface)" />
-      <foreignObject x="50" y="297" width="540" height="42">
-        <div style={{ color: 'var(--color-text-secondary)', fontSize: '11.5px', lineHeight: '1.45', fontFamily: 'var(--font-sans)' }}>
-          <strong style={{ color: 'var(--color-text-primary)' }}>核心突破：</strong>
-          {cur.breakthrough}
-        </div>
-      </foreignObject>
+      {/* Right Panel: 2022–2024 Four Key Milestones */}
+      <rect x="490" y="8" width="422" height="270" rx="16" fill="var(--color-bg-nested)" />
+      <text x="506" y="33" fill="var(--color-text-primary)" fontSize="12.2" fontWeight="700" fontFamily={FONT}>
+        ② 2022–2024 生态跃迁四大节点
+      </text>
 
-      <rect x="36" y="354" width="568" height="46" rx="12" fill="var(--color-signal-soft)" />
-      <foreignObject x="50" y="361" width="540" height="36">
-        <div style={{ color: 'var(--color-text-secondary)', fontSize: '11.5px', lineHeight: '1.4', fontFamily: 'var(--font-sans)' }}>
-          <strong style={{ color: 'var(--color-signal)' }}>历史影响：</strong>
-          {cur.impact}
-        </div>
-      </foreignObject>
-
-      {/* Capability pills */}
-      {cur.modalities.map((tag, idx) => (
-        <g key={tag}>
-          <rect x={36 + idx * 124} y="410" width="114" height="24" rx="12" fill="var(--color-bg-surface)" />
-          <text x={93 + idx * 124} y="426" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="10.5" fontWeight="700" fontFamily={MONO}>
-            {tag}
+      {milestones.map((m, idx) => (
+        <g key={m.name}>
+          <rect
+            x="506"
+            y={m.y}
+            width="390"
+            height="46"
+            rx="11"
+            fill={idx === 3 ? 'var(--color-accent-soft)' : 'var(--color-bg-surface)'}
+          />
+          <text
+            x="518"
+            y={m.y + 19}
+            fill={idx === 3 ? 'var(--color-accent)' : 'var(--color-signal)'}
+            fontSize="9.8"
+            fontWeight="700"
+            fontFamily={MONO}
+          >
+            {m.date}
+          </text>
+          <text
+            x="612"
+            y={m.y + 19}
+            fill="var(--color-text-primary)"
+            fontSize="11.2"
+            fontWeight="700"
+            fontFamily={FONT}
+          >
+            {m.name}
+          </text>
+          <text x="518" y={m.y + 37} fill="var(--color-text-secondary)" fontSize="10.2" fontFamily={FONT}>
+            {m.desc}
           </text>
         </g>
       ))}

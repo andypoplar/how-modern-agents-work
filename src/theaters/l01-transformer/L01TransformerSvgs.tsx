@@ -401,7 +401,7 @@ export function RnnVsTransformerSvg({
 /* ==========================================================================
    02. Transformer Forward Pipeline ("it was tired") — 4 Compact Wide Plates
    ========================================================================== */
-const TOKENS = ['it', 'was', 'tired'] as const;
+const TOKENS = ['it', '␣was', '␣tired'] as const;
 
 const Q_VECS: number[][] = [
   [0.8, 0.6, 0.1, -0.2],
@@ -439,10 +439,10 @@ function fmtSigned(n: number): string {
 }
 
 const STEP8_CANDIDATES = [
-  { word: '␣so', id: 812, logit: 4.21, tone: 'var(--color-accent)' },
-  { word: '␣and', id: 290, logit: 3.34, tone: 'var(--color-signal)' },
-  { word: '.', id: 13, logit: 2.87, tone: 'var(--color-signal)' },
-  { word: '␣banana', id: 18402, logit: -1.95, tone: 'var(--color-warning)' },
+  { word: '␣so', id: 812, logit: 4.16, tone: 'var(--color-accent)' },
+  { word: '␣and', id: 290, logit: 3.30, tone: 'var(--color-signal)' },
+  { word: '.', id: 13, logit: 2.80, tone: 'var(--color-signal)' },
+  { word: '␣banana', id: 18402, logit: -1.90, tone: 'var(--color-warning)' },
 ] as const;
 
 /** Plate 2.1: Text → BPE Subwords → Token IDs → Embedding Matrix (920 × 286) */
@@ -716,7 +716,7 @@ export function TransformerPosQkvSvg() {
         ② 线性投影：以 "it" 为例，经 Wq / Wk / Wv 投影为三组角色
       </text>
       <text x="472" y="256" fill="var(--color-warning)" fontSize="10.5" fontWeight="600" fontFamily={FONT}>
-        Wq ≠ Wk：若共用同一矩阵，每个词与自身点积 Q·Q 恒最大，注意力会塌缩到自己
+        Wq ≠ Wk：若共用同一矩阵，每个词与自身点积 Q·Q 往往最大且矩阵被迫对称，难以关联异词
       </text>
 
       {/* Connector arrows from x_it (left row 0) to right 3 branches */}
@@ -985,19 +985,19 @@ export function TransformerOutputSamplingSvg({
 
       {/* Left Column: Slice Last Row → × LM Head → Autoregressive Loop */}
       <text x="26" y="34" fill="var(--color-text-primary)" fontSize="11.8" fontWeight="700" fontFamily={FONT}>
-        ① 取末位向量 × LM Head
+        ① 取第 N 层末位向量 × LM Head
       </text>
 
       <rect x="24" y="48" width="236" height="84" rx="11" fill="var(--color-bg-surface)" />
-      <text x="36" y="68" fill="var(--color-text-muted)" fontSize="10" fontFamily={MONO}>
-        out(it)     [0.314, 0.126, …]
+      <text x="36" y="68" fill="var(--color-text-muted)" fontSize="9.8" fontFamily={MONO}>
+        h_N(it)     [0.52, -0.18, …]
       </text>
-      <text x="36" y="88" fill="var(--color-text-muted)" fontSize="10" fontFamily={MONO}>
-        out(was)    [0.280, 0.151, …]
+      <text x="36" y="88" fill="var(--color-text-muted)" fontSize="9.8" fontFamily={MONO}>
+        h_N(␣was)   [0.41, 0.29, …]
       </text>
       <rect x="30" y="98" width="224" height="26" rx="7" fill="var(--color-accent-soft)" />
-      <text x="38" y="115" fill="var(--color-accent)" fontSize="10.2" fontWeight="700" fontFamily={MONO}>
-        out(tired)  [0.327, 0.112, …]
+      <text x="38" y="115" fill="var(--color-accent)" fontSize="10" fontWeight="700" fontFamily={MONO}>
+        h_N(␣tired) [0.84, 0.36, …]
       </text>
 
       <line x1="142" y1="134" x2="142" y2="156" stroke="var(--color-accent)" strokeWidth="1.8" markerEnd="url(#l01-out-arr)" />
@@ -1129,7 +1129,7 @@ export function TransformerOutputSamplingSvg({
         其余 49,996 词
       </text>
       <text x="430" y="216" textAnchor="middle" fill="var(--color-text-muted)" fontSize="10" fontFamily={FONT}>
-        负分
+        极低负分
       </text>
       <text x="556" y="216" textAnchor="middle" fill="var(--color-text-muted)" fontSize="10" fontFamily={FONT}>
         {isGreedy ? '非最高分，丢弃' : `同除以 ${temperature.toFixed(1)}`}
@@ -1415,7 +1415,9 @@ export function ArchitectureSplitSvg({ arch }: { arch: ArchRouteId }) {
           {/* Left Panel: 4×4 Visibility Matrix + Concrete Row Readout */}
           <rect x="24" y="66" width="424" height="208" rx="14" fill="var(--color-bg-surface)" />
           <text x="38" y="88" fill="var(--color-text-primary)" fontSize="11.5" fontWeight="700" fontFamily={FONT}>
-            注意力 Q·Kᵀ 分数矩阵（Softmax 前施加掩码）
+            {arch === 'encoder'
+              ? '注意力 Q·Kᵀ 分数矩阵（双向全通，无因果掩码）'
+              : '注意力 Q·Kᵀ 分数矩阵（Softmax 前施加因果掩码）'}
           </text>
 
           {words.map((w, ci) => (
@@ -1606,7 +1608,7 @@ export function ArchitectureSplitSvg({ arch }: { arch: ArchRouteId }) {
 
           <rect x="750" y="180" width="130" height="78" rx="11" fill={arch === 'encoder' ? 'var(--color-signal-soft)' : 'var(--color-success-soft)'} />
           <text x="815" y="206" textAnchor="middle" fill={arch === 'encoder' ? 'var(--color-signal)' : 'var(--color-success)'} fontSize="10.8" fontWeight="700" fontFamily={FONT}>
-            {arch === 'encoder' ? 'Pooling 句向量' : '末位词预测下词'}
+            {arch === 'encoder' ? '池化 (Pooling) 句向量' : '末位词预测下词'}
           </text>
           <text x="815" y="226" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.6" fontFamily={FONT}>
             {arch === 'encoder' ? 'RAG 检索 · 分类' : '自回归逐词生成'}

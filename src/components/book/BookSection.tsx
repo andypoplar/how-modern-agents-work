@@ -20,7 +20,7 @@ interface BookSectionProps {
   title: string;
   lead: string;
   concepts?: BookConcept[];
-  controls: ReactNode;
+  controls?: ReactNode;
   figure: ReactNode;
   insights: BookInsight[];
   detailsTitle?: string;
@@ -87,7 +87,9 @@ export function BookSection({
 
         {/* Optional Clean Concept Primer Before Figure (No Grey Cards) */}
         {concepts && concepts.length > 0 && (
-          <div className="grid grid-cols-1 gap-x-8 gap-y-4 pt-2 sm:grid-cols-2">
+          <div
+            className={`grid grid-cols-1 gap-x-8 gap-y-4 pt-2 ${concepts.length > 1 ? 'sm:grid-cols-2' : ''}`}
+          >
             {concepts.map((c) => (
               <div
                 key={c.term}
@@ -114,12 +116,14 @@ export function BookSection({
 
       {/* Full-Width Unclamped Interactive Figure Plate */}
       <div className="surface-outer flex flex-col gap-4 p-3 sm:p-5">
-        <div
-          className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl px-4 py-2.5"
-          style={{ backgroundColor: 'var(--color-bg-nested)' }}
-        >
-          {controls}
-        </div>
+        {controls && (
+          <div
+            className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl px-4 py-2.5"
+            style={{ backgroundColor: 'var(--color-bg-nested)' }}
+          >
+            {controls}
+          </div>
+        )}
 
         <div className="book-figure-canvas w-full">{figure}</div>
       </div>

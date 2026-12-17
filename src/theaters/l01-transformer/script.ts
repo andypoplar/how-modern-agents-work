@@ -4,7 +4,7 @@ export const L01_ACTS: TheaterAct[] = [
   {
     id: 'l01-rnn-to-transformer',
     tone: 'flow',
-    badge: 'L1 · 底层机制',
+    badge: '第 01 章 · 底层机制',
     title: '从 RNN 串行瓶颈到 Transformer 注意力全解剖',
     narration:
       '2017 年 Transformer 用 Self-Attention 取代 RNN 的逐词隐状态传递，解放了 GPU 并行算力；配合 BPE、RoPE、KV Cache 与 Decoder-only 统一结构，奠定了所有现代大模型的底层地基。',
@@ -41,7 +41,7 @@ export const L01_INTERVIEW_BRIEF: InterviewBrief = {
           tone: 'accent',
           points: [
             {
-              title: '同矩阵导致自点积永远占优',
+              title: '同矩阵导致自点积往往占优且矩阵被迫对称',
               detail: '若 Wq = Wk，则 Q = K，向量与自己的点积 Q·Q 往往最大，注意力权重会塌缩到对角线上，模型无法有效把 "it" 关联到 "tired" 或 "animal"。',
             },
             {
@@ -56,11 +56,11 @@ export const L01_INTERVIEW_BRIEF: InterviewBrief = {
           points: [
             {
               title: '控制高维点积方差不爆炸',
-              detail: '当向量维度 d 达到 64 或 128 时，随机点积的方差按 d 倍放大，logits 绝对值会变得极大。',
+              detail: '当单头维度 d 达到 64 或 128 时，随机点积的方差按 d 倍放大，注意力原始得分的绝对值会变得极大。',
             },
             {
               title: '防止 Softmax 饱和梯度归零',
-              detail: '极大 logits 过 Softmax 后会变成极端 [0.9999, 0.0001]，反向传播梯度接近 0，模型难以收敛；除以 √d 把方差稳在 1 左右。',
+              detail: '极大原始得分过 Softmax 后会变成极端 [0.9999, 0.0001]，反向传播梯度接近 0，模型难以收敛；除以 √d 把方差稳在 1 左右。',
             },
           ],
         },
@@ -104,7 +104,7 @@ export const L01_INTERVIEW_BRIEF: InterviewBrief = {
       question: '3. 推理时的 KV Cache 为什么只能缓存 K 和 V，不能缓存 Q？它和 Agent 成本有什么关系？',
       summary: '自回归生成每步吐出 1 个新词：历史词的 K/V 固定不变可直接复用，新词的 Q 代表当前最新查询必须现算。',
       answer:
-        '在 Decoder-only 因果掩码下，第 t 个历史词只看它左侧的词，因此算完后它的 K 和 V 永远不会因后续新词而改变。生成第 100 个 Token 时，缓存前 99 个词的 K/V 可把计算从 100 次降为 1 次。但 Q 是当前新词发出的“提问”，每次都不同无法缓存。正因为服务端 KV Cache 严格按前缀逐字节复用，现代 Agent（如 Claude Code 与 DeepSeek Harness）在上下文工程里才必须把系统提示词与工具定义锁死在前缀，绝不轻易修改头部字节。',
+        '在 Decoder-only 因果掩码下，第 t 个历史词只看它左侧的词，因此算完后它的 K 和 V 永远不会因后续新词而改变。生成第 100 个 Token 时，缓存前 99 个词的 K/V 可把当前步需重算 Q/K/V 与 FFN 的词数从 100 个降为 1 个，避免把前 99 个词从头再算一遍。但 Q 是当前新词发出的“提问”，每次都不同无法缓存。正因为服务端 KV Cache 严格按前缀逐字节复用，现代 Agent（如 Claude Code 与 DeepSeek Harness）在上下文工程里才必须把系统提示词与工具定义锁死在前缀，绝不轻易修改头部字节。',
     },
     {
       question: '4. 同样基于 Transformer，为什么今天主流大模型全是 Decoder-only，而 BERT 退居二线？',
