@@ -1,6 +1,5 @@
 import { PILLARS } from '@/data/pillars';
 import type { TheaterModule } from '@/types/theater';
-import { P03_INTERVIEW_BRIEF } from './script';
 import { P03Stage } from './Stage';
 
 const meta = PILLARS.find((p) => p.slug === 'tools-orchestration')!;
@@ -8,17 +7,16 @@ const meta = PILLARS.find((p) => p.slug === 'tools-orchestration')!;
 export const p03ToolsOrchestrationModule: TheaterModule = {
   meta: {
     ...meta,
-    supportedVariants: ['claude-code', 'deepseek-harness', 'all'],
+    supportedVariants: ['all'],
   },
   acts: [
     {
       id: 'p03-unified',
       tone: 'compare',
-      badge: '03 · 工具与编排',
-      title: '工具系统与扩展编排',
-      narration: '按“注册与发现、调用范式、执行流水线、跨环境与 MCP 治理”四大核心维度拆解，不再把不同维度硬串成单向流程。',
+      badge: '08 · 工具系统与扩展编排',
+      title: '工具按需加载、并发与代码编排、执行流水线及 MCP 治理',
+      narration: '从工具注册与快照一致性、流式并发与 PTC 代码编排、单次调用流水线到跨环境解耦与 MCP 生产接入，全景对照两家架构。',
     },
   ],
-  interviewBrief: P03_INTERVIEW_BRIEF,
   Stage: P03Stage,
 };

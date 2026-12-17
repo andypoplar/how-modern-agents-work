@@ -1,6 +1,5 @@
 import { PILLARS } from '@/data/pillars';
 import type { TheaterModule } from '@/types/theater';
-import { P05_INTERVIEW_BRIEF } from './script';
 import { P05Stage } from './Stage';
 
 const meta = PILLARS.find((p) => p.slug === 'memory-skills')!;
@@ -8,17 +7,16 @@ const meta = PILLARS.find((p) => p.slug === 'memory-skills')!;
 export const p05MemorySkillsModule: TheaterModule = {
   meta: {
     ...meta,
-    supportedVariants: ['rag-chunking', 'claude-code', 'deepseek-harness', 'all'],
+    supportedVariants: ['all'],
   },
   acts: [
     {
       id: 'p05-unified',
       tone: 'mechanism',
-      badge: '05 · 记忆与技能',
-      title: '记忆、知识检索与技能',
-      narration: '按“存什么、何时写与取、技能披露、隔离与版本”四大核心维度拆解结构机制，无需按线性流程阅读。',
+      badge: '10 · 记忆、知识检索与技能',
+      title: '长期记忆边界、历史检索与 RAG、技能渐进披露及版本隔离',
+      narration: '对照 Claude Code 与 DeepSeek Harness 在长期记忆、跨会话检索、外部 RAG 选型及技能按需加载与隔离上的工程取舍。',
     },
   ],
-  interviewBrief: P05_INTERVIEW_BRIEF,
   Stage: P05Stage,
 };

@@ -1,14 +1,6 @@
 import type { StageProps } from '@/types/theater';
-import { ClaudeCodeMultiAgentView } from './ClaudeCodeMultiAgentView';
-import { DeepSeekMultiAgentView } from './DeepSeekMultiAgentView';
-import { DualComparisonView } from './DualComparisonView';
+import { P06MultiAgentView } from './P06MultiAgentView';
 
-export function P06Stage({ activeVariant }: StageProps) {
-  if (activeVariant === 'claude-code') {
-    return <ClaudeCodeMultiAgentView />;
-  }
-  if (activeVariant === 'deepseek-harness') {
-    return <DeepSeekMultiAgentView />;
-  }
-  return <DualComparisonView />;
+export function P06Stage(_props: StageProps) {
+  return <P06MultiAgentView />;
 }

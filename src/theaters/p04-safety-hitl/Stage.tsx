@@ -1,14 +1,5 @@
-import type { StageProps } from '@/types/theater';
-import { ClaudeCodeSafetyView } from './ClaudeCodeSafetyView';
-import { DeepSeekSafetyView } from './DeepSeekSafetyView';
-import { DualComparisonView } from './DualComparisonView';
+import { P04SafetyView } from './P04SafetyView';
 
-export function P04Stage({ activeVariant }: StageProps) {
-  if (activeVariant === 'claude-code') {
-    return <ClaudeCodeSafetyView />;
-  }
-  if (activeVariant === 'deepseek-harness') {
-    return <DeepSeekSafetyView />;
-  }
-  return <DualComparisonView />;
+export function P04Stage() {
+  return <P04SafetyView />;
 }

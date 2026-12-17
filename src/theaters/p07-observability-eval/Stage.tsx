@@ -1,14 +1,6 @@
 import type { StageProps } from '@/types/theater';
-import { ClaudeCodeObsView } from './ClaudeCodeObsView';
-import { DeepSeekObsView } from './DeepSeekObsView';
-import { DualComparisonView } from './DualComparisonView';
+import { P07ObservabilityView } from './P07ObservabilityView';
 
-export function P07Stage({ activeVariant }: StageProps) {
-  if (activeVariant === 'claude-code') {
-    return <ClaudeCodeObsView />;
-  }
-  if (activeVariant === 'deepseek-harness') {
-    return <DeepSeekObsView />;
-  }
-  return <DualComparisonView />;
+export function P07Stage(_props: StageProps) {
+  return <P07ObservabilityView />;
 }

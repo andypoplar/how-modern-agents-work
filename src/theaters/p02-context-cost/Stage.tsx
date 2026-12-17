@@ -1,14 +1,5 @@
-import type { StageProps } from '@/types/theater';
-import { ClaudeCodeContextView } from './ClaudeCodeContextView';
-import { DeepSeekContextView } from './DeepSeekContextView';
-import { DualComparisonView } from './DualComparisonView';
+import { P02ContextView } from './P02ContextView';
 
-export function P02Stage({ activeVariant }: StageProps) {
-  if (activeVariant === 'claude-code') {
-    return <ClaudeCodeContextView />;
-  }
-  if (activeVariant === 'deepseek-harness') {
-    return <DeepSeekContextView />;
-  }
-  return <DualComparisonView />;
+export function P02Stage() {
+  return <P02ContextView />;
 }

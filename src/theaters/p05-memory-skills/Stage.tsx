@@ -1,18 +1,5 @@
-import type { StageProps } from '@/types/theater';
-import { ChunkingRetrievalView } from './ChunkingRetrievalView';
-import { ClaudeCodeMemoryView } from './ClaudeCodeMemoryView';
-import { DeepSeekMemoryView } from './DeepSeekMemoryView';
-import { DualComparisonView } from './DualComparisonView';
+import { P05MemoryView } from './P05MemoryView';
 
-export function P05Stage({ activeVariant }: StageProps) {
-  if (activeVariant === 'rag-chunking') {
-    return <ChunkingRetrievalView />;
-  }
-  if (activeVariant === 'claude-code') {
-    return <ClaudeCodeMemoryView />;
-  }
-  if (activeVariant === 'deepseek-harness') {
-    return <DeepSeekMemoryView />;
-  }
-  return <DualComparisonView />;
+export function P05Stage() {
+  return <P05MemoryView />;
 }

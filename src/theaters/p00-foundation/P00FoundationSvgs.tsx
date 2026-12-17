@@ -120,7 +120,7 @@ export function OrchestrationPatternsSvg() {
         <line x1="142" y1="215" x2="162" y2="203" stroke={warn} strokeWidth="1.3" markerEnd={`url(#${arrWarn})`} />
         <rect x="166" y="187" width="40" height="24" rx="6" fill="var(--color-bg-nested)" />
         <text x="186" y="202.5" textAnchor="middle" fill="var(--color-text-primary)" fontSize="9.2" fontWeight="700" fontFamily={FONT}>
-          落盘
+          存盘
         </text>
 
         {/* Bullets */}
@@ -320,7 +320,7 @@ export function AgentHarnessMapSvg() {
   const dshSoft = 'var(--color-brand-deepseek-soft)';
 
   const pillars = [
-    { ch: '第 06 章', name: '执行引擎与状态', desc: '主循环流转 · 并发 · 持久化', x: 34, y: 158 },
+    { ch: '第 06 章', name: '执行循环与持久化', desc: '主循环 · 工具并发 · 断点恢复', x: 34, y: 158 },
     { ch: '第 07 章', name: '上下文与成本', desc: '前缀缓存锁 · 分级压缩 · 溢写', x: 252, y: 158 },
     { ch: '第 08 章', name: '工具与扩展编排', desc: '按需加载 · 流式并发 / PTC · MCP', x: 470, y: 158 },
     { ch: '第 09 章', name: '权限与安全审批', desc: '规则链 · OS 沙箱 · AI 审核', x: 688, y: 158 },
@@ -786,7 +786,7 @@ export function EvolutionRoadmapSvg() {
         · 统一 Tool 接口 + 前缀缓存锁
       </text>
       <text x="264" y="172" fill="var(--color-text-secondary)" fontSize="10.4" fontFamily={FONT}>
-        · 第一天即落盘只追加 JSONL
+        · 第一天即持久化只追加 JSONL
       </text>
       <text x="252" y="218" fill="var(--color-text-muted)" fontSize="9.8" fontWeight="600" fontFamily={FONT}>
         升级信号：

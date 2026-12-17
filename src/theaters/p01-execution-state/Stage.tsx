@@ -1,14 +1,6 @@
 import type { StageProps } from '@/types/theater';
-import { ClaudeCodeVerticalLoop } from './ClaudeCodeVerticalLoop';
-import { DeepSeekVerticalLoop } from './DeepSeekVerticalLoop';
-import { DualComparisonView } from './DualComparisonView';
+import { P01ExecutionView } from './P01ExecutionView';
 
-export function P01Stage({ activeVariant }: StageProps) {
-  if (activeVariant === 'claude-code') {
-    return <ClaudeCodeVerticalLoop />;
-  }
-  if (activeVariant === 'deepseek-harness') {
-    return <DeepSeekVerticalLoop />;
-  }
-  return <DualComparisonView />;
+export function P01Stage(_props: StageProps) {
+  return <P01ExecutionView />;
 }
