@@ -25,7 +25,7 @@ export function LongTermMemorySvg() {
       viewBox="0 0 920 372"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="长期记忆架构分水岭对照图：Claude Code 内置四类封闭 Markdown 记忆与双截断索引 vs DeepSeek Harness 内核外置按需挂载 MCP 记忆引擎"
+      aria-label="长期记忆对照图：Claude Code 的 MEMORY_TYPES 与 MEMORY.md 截断 vs DeepSeek Harness 默认不含记忆库、三份 MCP 参考配置默认关闭"
     >
       <defs>
         <marker id={arrCC} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -39,7 +39,7 @@ export function LongTermMemorySvg() {
       {/* Top Strategy Banner */}
       <rect x="16" y="10" width="888" height="34" rx="11" fill="var(--color-bg-nested)" />
       <text x="460" y="31" textAnchor="middle" fill="var(--color-text-primary)" fontSize="11" fontWeight="700" fontFamily={FONT}>
-        长期记忆分水岭：工具型编码助手重在轻量与防过时；通用底座刻意不内置，避免把向量库与业务模型写死在内核
+        MEMORY_TYPES 只记推不出来的事实；DeepSeek Harness 默认不带长期记忆库
       </text>
 
       {/* LEFT: Claude Code Built-in Closed Taxonomy */}
@@ -49,16 +49,16 @@ export function LongTermMemorySvg() {
         Claude Code
       </text>
       <text x="138" y="80" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
-        内置四类封闭 Markdown 记忆（只存不可推导事实）
+        MEMORY_TYPES：user / feedback / project / reference
       </text>
 
       {/* MEMORY.md Index */}
       <rect x="30" y="98" width="408" height="58" rx="11" fill={ccSoft} stroke={cc} strokeWidth="1.2" />
       <text x="44" y="120" fill={cc} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
-        MEMORY.md 索引入口（只留一行链接与简介，开机加载）
+        MEMORY.md 索引入口（truncateEntrypointContent）
       </text>
       <text x="44" y="140" fill="var(--color-text-secondary)" fontSize="9.4" fontFamily={FONT}>
-        200 行 + 25,000 字节双层截断 · 绝不存读当前代码或 Git 即可确认的现状
+        MAX_ENTRYPOINT_LINES = 200，MAX_ENTRYPOINT_BYTES = 25_000
       </text>
 
       <line x1="234" y1="156" x2="234" y2="178" stroke={cc} strokeWidth="1.5" markerEnd={`url(#${arrCC})`} />
@@ -86,13 +86,13 @@ export function LongTermMemorySvg() {
       {/* Storage & Security */}
       <rect x="30" y="266" width="408" height="78" rx="11" fill={warnSoft} />
       <text x="44" y="288" fill={warn} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        目录隔离与防路径投毒
+        目录：worktree 共用，不读 projectSettings
       </text>
       <text x="44" y="309" fill="var(--color-text-primary)" fontSize="9.4" fontFamily={FONT}>
-        • 同一仓库多个 Git Worktree 共享记忆目录，每条主题独立 .md 文件
+        • findCanonicalGitRoot：同一仓库的 worktree 共用 auto-memory 目录
       </text>
       <text x="44" y="328" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
-        • 自定义路径刻意排除仓库自带的 projectSettings，防恶意指向 ~/.ssh
+        • autoMemoryDirectory 不读 projectSettings
       </text>
 
       {/* RIGHT: DeepSeek Harness External MCP Boundary */}
@@ -102,25 +102,25 @@ export function LongTermMemorySvg() {
         DeepSeek Harness
       </text>
       <text x="620" y="80" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
-        内核刻意不内置长期记忆（外置 MCP / 插件）
+        默认发行不含长期记忆库
       </text>
 
       {/* Kernel Boundary */}
       <rect x="482" y="98" width="408" height="58" rx="11" fill={dshSoft} stroke={dsh} strokeWidth="1.2" />
       <text x="496" y="120" fill={dsh} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
-        内核只守两件事：原始会话日志检索 + 干净扩展接口
+        历史检索是 ctx.sessionQuery + FTS5
       </text>
       <text x="496" y="140" fill="var(--color-text-secondary)" fontSize="9.4" fontFamily={FONT}>
-        默认发行版不含记忆库，避免把向量库、模型账号与遗忘算法耦合进底座
+        长期偏好只通过可选的 MCP patch 接进来
       </text>
 
       <line x1="686" y1="156" x2="686" y2="178" stroke={dsh} strokeWidth="1.5" markerEnd={`url(#${arrDSH})`} />
 
       {/* 3 External Options */}
       {[
-        { x: 482, w: 128, name: 'Memorix', desc: '按 Git 项目隔离' },
-        { x: 622, w: 128, name: 'MCP Graph', desc: '实体与关系图谱' },
-        { x: 762, w: 128, name: 'Engram / 自建', desc: '本地库或业务表' },
+        { x: 482, w: 128, name: 'Memorix', desc: '参考 patch，默认关' },
+        { x: 622, w: 128, name: 'server-memory', desc: '本地 JSONL 图谱' },
+        { x: 762, w: 128, name: 'Engram', desc: '参考 patch，默认关' },
       ].map((t) => (
         <g key={t.name}>
           <rect x={t.x} y="182" width={t.w} height="58" rx="10" fill="var(--color-bg-surface)" />
@@ -138,13 +138,13 @@ export function LongTermMemorySvg() {
       {/* Three Schools Summary */}
       <rect x="482" y="266" width="408" height="78" rx="11" fill={okSoft} />
       <text x="496" y="288" fill={ok} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        按业务边界自由挂载（mcp__&lt;server&gt;__save / search）
+        工具名是 mcp__&lt;serverName&gt;__&lt;tool&gt;
       </text>
       <text x="496" y="309" fill="var(--color-text-primary)" fontSize="9.4" fontFamily={FONT}>
-        • 编码助手：读源码比靠记忆更准，按需挂轻量 MCP 即可
+        • 不传 --patch 时这三份配置都不启动
       </text>
       <text x="496" y="328" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
-        • 客服 CRM / 陪伴应用：由上层业务插件独立建结构化主表与关系图谱
+        • server-memory 存实体、关系、观察，不是向量检索
       </text>
     </svg>
   );
@@ -181,27 +181,27 @@ export function MemoryRetrievalSvg() {
       x: 250,
       w: 204,
       tag: '读 · 步骤 2',
-      title: '后台异步语义预取',
-      sub1: '主回复期调 Sonnet 并行挑 ≤5 条',
-      sub2: '过滤已展示与当前噪声工具',
+      title: '最多预取 5 条',
+      sub1: 'tengu_moth_copse 默认关',
+      sub2: '打开后用默认 Sonnet',
       hi: true,
     },
     {
       x: 478,
       w: 204,
       tag: '读 · 步骤 3',
-      title: '新鲜度告警与核实',
-      sub1: '换算人类可读天数（如47天）',
-      sub2: '超 1 天警告 · 断言前查代码',
+      title: 'memoryFreshnessText',
+      sub1: '今天和昨天不附加',
+      sub2: '更老则写明天数',
       hi: false,
     },
     {
       x: 706,
       w: 182,
       tag: '写 · 回合后',
-      title: '共享缓存后台提炼',
-      sub1: 'Stop Hook 派生子代理提取',
-      sub2: '主对话已写则互斥跳过',
+      title: 'extractMemories',
+      sub1: 'handleStopHooks 里启动',
+      sub2: '已写过则跳过',
       hi: false,
       done: true,
     },
@@ -220,28 +220,28 @@ export function MemoryRetrievalSvg() {
     {
       x: 250,
       w: 204,
-      tag: '取 · 5 个只读工具',
-      title: '全文搜索 + 血缘追踪',
-      sub1: 'session_search / event_search',
-      sub2: 'trace 查父子树与压缩链',
+      tag: '取 · 实验包',
+      title: '五个只读工具',
+      sub1: 'session_search 等',
+      sub2: '默认组合不挂这个包',
       hi: true,
     },
     {
       x: 478,
       w: 204,
       tag: '安全 · 隔离防探针',
-      title: 'cwd 严等 + 隐藏分页',
-      sub1: '鉴权取自运行上下文非入参',
-      sub2: '隐藏 cursor/limit，上限 100',
+      title: 'cwd 必须相等',
+      sub1: '参数里没有 cursor/limit',
+      sub2: 'maxSearchResults 默认 100',
       hi: false,
     },
     {
       x: 706,
       w: 182,
       tag: '保护 · 复用管线',
-      title: '存盘溢写 + 错误净化',
-      sub1: '超大事件交通用存盘截断',
-      sub2: '底层诊断转安全错误码',
+      title: '错误码与 spill',
+      sub1: '本包不截断正文',
+      sub2: '另挂 dsh-spill-policy',
       hi: false,
       done: true,
     },
@@ -252,7 +252,7 @@ export function MemoryRetrievalSvg() {
       viewBox="0 0 920 412"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="记忆读写与知识检索架构图：Claude Code 异步语义预取与后台提取、DeepSeek Harness SQLite FTS5 原始日志检索，以及外部文档库离线 RAG 与实时检索选型"
+      aria-label="记忆读写与检索对照图：Claude Code 的 startRelevantMemoryPrefetch 与 extractMemories，DeepSeek Harness 的 session-query-sqlite 与实验性 tool-session-query"
     >
       <defs>
         <marker id={arrCC} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -270,7 +270,7 @@ export function MemoryRetrievalSvg() {
         Claude Code
       </text>
       <text x="140" y="36" fill="var(--color-text-secondary)" fontSize="10.8" fontWeight="600" fontFamily={FONT}>
-        记忆读写：主回复期并行预取记忆 + 天数新鲜度核验，回合结束后共享热缓存后台提炼
+        query 开头可预取；tengu_moth_copse 默认关闭。回合结束走 extractMemories
       </text>
 
       {ccSteps.map((s, i) => (
@@ -310,7 +310,7 @@ export function MemoryRetrievalSvg() {
         DeepSeek Harness
       </text>
       <text x="172" y="194" fill="var(--color-text-secondary)" fontSize="10.8" fontWeight="600" fontFamily={FONT}>
-        跨会话历史检索：基于不可改原始日志建本地 SQLite FTS5 索引，配 4 道防越权爆窗约束
+        session-query-sqlite 建 FTS5；五个模型工具在实验包，默认不挂
       </text>
 
       {dshSteps.map((s, i) => (
@@ -350,13 +350,13 @@ export function MemoryRetrievalSvg() {
         知识检索选型
       </text>
       <text x="138" y="352" fill="var(--color-text-primary)" fontSize="10.4" fontWeight="800" fontFamily={FONT}>
-        不同数据源该用离线 RAG 还是实时搜索？
+        仓库用 Glob/Grep/Read，历史会话用 FTS5
       </text>
 
       {[
-        { x: 30, w: 280, label: '海量静态文档 → 离线 4 阶段 RAG', sub: '版面解析 → 切片双索引 → 混召重排 → 溯源生成' },
-        { x: 322, w: 276, label: '超长强引用文档 → 目录树按需翻阅', sub: '厚财报/法律合同建层级目录树，免切碎条款引用' },
-        { x: 610, w: 278, label: '活代码与会话日志 → 实时检索零切片', sub: '频繁变动的数据走 Grep/Read 或 SQLite FTS5' },
+        { x: 30, w: 280, label: '仓库文件 → Glob / Grep / Read', sub: '两个运行时都不内置文档切片流水线' },
+        { x: 322, w: 276, label: '历史会话 → session-query-sqlite', sub: 'FTS5 索引建在原始会话日志上' },
+        { x: 610, w: 278, label: '静态文档切片是业务侧的事', sub: 'BM25 和 Cross-Encoder 不在这两个运行时里' },
       ].map((r) => (
         <g key={r.label}>
           <rect x={r.x} y="362" width={r.w} height="32" rx="8" fill="var(--color-bg-surface)" />
@@ -391,37 +391,37 @@ export function SkillDisclosureSvg() {
     {
       x: 30,
       w: 196,
-      tag: '步骤 1 · 五源合并',
-      title: '内置优先 · 去重防覆盖',
-      sub1: '内置 > 文件 > 工作流 > 插件 > MCP',
-      sub2: '同名命中第一条防外部覆盖',
+      tag: '步骤 1 · 加载顺序',
+      title: 'bundled 排在前面',
+      sub1: '然后是目录、workflow、插件',
+      sub2: 'MCP 后合并，同名留本地',
       hi: false,
     },
     {
       x: 250,
       w: 204,
       tag: '步骤 2 · 1% 预算目录',
-      title: '增量下发不破前缀缓存',
-      sub1: '目录限窗口 1%（单条 ≤250 字）',
-      sub2: '经 <system-reminder> 增量发',
+      title: '1% 字符预算',
+      sub1: '单条最多 1536 字符',
+      sub2: '按 agentId 只补发新技能',
       hi: true,
     },
     {
       x: 478,
       w: 204,
-      tag: '步骤 3 · 四步预处理',
-      title: '静态手册转动态上下文',
-      sub1: '补根目录 + 替换参数与变量',
-      sub2: '本地技能并行执行嵌入命令',
+      tag: '步骤 3 · 替换',
+      title: '替换目录与会话变量',
+      sub1: '${CLAUDE_SKILL_DIR}',
+      sub2: '${CLAUDE_SESSION_ID}',
       hi: false,
     },
     {
       x: 706,
       w: 182,
       tag: '步骤 4 · 信任安检',
-      title: 'MCP 禁命令 + 前向白名单',
-      sub1: '远程 MCP 技能显式禁跑 Shell',
-      sub2: '未列白名单属性默认须审批',
+      title: 'MCP 不跑嵌入 Shell',
+      sub1: 'loadedFrom === mcp 时跳过',
+      sub2: '其余字段不能自动 allow',
       hi: false,
       done: true,
     },
@@ -432,18 +432,18 @@ export function SkillDisclosureSvg() {
       x: 30,
       w: 196,
       tag: '步骤 1 · 极简目录',
-      title: '只发名称与 500 字简介',
-      sub1: '作为持久 user 消息下发目录',
-      sub2: '禁止看标题臆断，动手先领全文',
+      title: 'available_skills',
+      sub1: '描述默认最多 500 字符',
+      sub2: '包在 system-reminder 里',
       hi: false,
     },
     {
       x: 250,
       w: 204,
       tag: '步骤 2 · digest 保缓存',
-      title: '指纹无变绝不重发目录',
-      sub1: '步前比对目录 digest 指纹',
-      sub2: '删空时追空目录明文废止旧名',
+      title: 'digest 没变不重发',
+      sub1: 'agent/pre-step 比对摘要',
+      sub2: '清空时声明旧名字作废',
       hi: true,
     },
     {
@@ -459,9 +459,9 @@ export function SkillDisclosureSvg() {
       x: 706,
       w: 182,
       tag: '步骤 4 · 权限与远端',
-      title: '高危仅人触 + SSH 发现',
-      sub1: '可标记高危技能不进模型目录',
-      sub2: '切远端 SSH 自动扫远端技能',
+      title: '仅 /name 能触发',
+      sub1: 'disable-model-invocation',
+      sub2: '非本地根走 environment',
       hi: false,
       done: true,
     },
@@ -472,7 +472,7 @@ export function SkillDisclosureSvg() {
       viewBox="0 0 920 384"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="技能按需披露与安全隔离对照图：Claude Code 五源合并、1% 预算增量目录与远程 MCP 禁 Shell vs DeepSeek Harness digest 指纹保缓存与远端发现"
+      aria-label="技能目录对照图：Claude Code 的 1% 字符预算和 1536 字符上限 vs DeepSeek Harness 的 available_skills 与 digest"
     >
       <defs>
         <marker id={arrCC} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -496,7 +496,7 @@ export function SkillDisclosureSvg() {
         Claude Code
       </text>
       <text x="140" y="80" fill="var(--color-text-secondary)" fontSize="10.8" fontWeight="600" fontFamily={FONT}>
-        五源按优先级合并，目录限窗口 1% 预算增量披露，远程 MCP 技能显式禁跑内联命令
+        目录预算是窗口的 1%，单条描述最多 1536 字符；MCP 技能不跑嵌入 Shell
       </text>
 
       {ccSteps.map((s, i) => (
@@ -536,7 +536,7 @@ export function SkillDisclosureSvg() {
         DeepSeek Harness
       </text>
       <text x="172" y="246" fill="var(--color-text-secondary)" fontSize="10.8" fontWeight="600" fontFamily={FONT}>
-        500 字摘要目录 + digest 指纹保前缀缓存，高危技能限仅人触发，来源解耦支持远端 SSH 发现
+        available_skills 单条默认 500 字符；digest 没变不重发
       </text>
 
       {dshSteps.map((s, i) => (
@@ -592,7 +592,7 @@ export function SkillIsolationPresetSvg() {
       viewBox="0 0 920 346"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="技能执行隔离、压缩保活与角色代际版本隔离对照图：Claude Code Inline 与 Fork 双模式加压缩后重新注入 vs DeepSeek Harness 声明式角色预设与配置代际隔离"
+      aria-label="技能执行对照图：Claude Code 的 context fork 与 POST_COMPACT 预算 vs DeepSeek Harness 的 agentPreset 与 Generation.users"
     >
       <defs>
         <marker id={arrCC} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -610,13 +610,13 @@ export function SkillIsolationPresetSvg() {
         Claude Code
       </text>
       <text x="138" y="39" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
-        Inline / Fork 执行隔离 + 压缩后保活
+        主对话或 context: fork，压缩后再注入
       </text>
 
       {/* Two Execution Modes */}
       <rect x="30" y="60" width="198" height="114" rx="12" fill="var(--color-bg-surface)" />
       <text x="42" y="81" fill={cc} fontSize="9.2" fontWeight="800" fontFamily={FONT}>
-        模式 A · Inline（默认）
+        主对话（默认）
       </text>
       <text x="42" y="101" fill="var(--color-text-primary)" fontSize="10.4" fontWeight="800" fontFamily={FONT}>
         注入主对话并动态调参
@@ -633,7 +633,7 @@ export function SkillIsolationPresetSvg() {
 
       <rect x="240" y="60" width="198" height="114" rx="12" fill={ccSoft} stroke={cc} strokeWidth="1.1" />
       <text x="252" y="81" fill={cc} fontSize="9.2" fontWeight="800" fontFamily={FONT}>
-        模式 B · Fork（隔离）
+        context: fork
       </text>
       <text x="252" y="101" fill="var(--color-text-primary)" fontSize="10.4" fontWeight="800" fontFamily={FONT}>
         派生独立子代理隔噪声
@@ -645,7 +645,7 @@ export function SkillIsolationPresetSvg() {
         工具调用，只交回最终结论
       </text>
       <text x="252" y="154" fill="var(--color-text-muted)" fontSize="8.8" fontFamily={FONT}>
-        适合跑全量测试或批量扫描
+        executeForkedSkill
       </text>
 
       {/* Arrow down to Post-Compact Retention */}
@@ -656,13 +656,13 @@ export function SkillIsolationPresetSvg() {
 
       <rect x="30" y="208" width="408" height="112" rx="12" fill={okSoft} />
       <text x="44" y="230" fill={ok} fontSize="10" fontWeight="800" fontFamily={FONT}>
-        压缩后按预算重新注入已激活技能（防长会话遗忘规范）
+        POST_COMPACT：按 invokedAt 倒序再注入
       </text>
       <text x="44" y="254" fill="var(--color-text-primary)" fontSize="9.4" fontFamily={FONT}>
-        • 按最近调用时间倒序补回，单技能上限 5,000 Token（留头截尾）
+        • truncateToTokens 到 POST_COMPACT_MAX_TOKENS_PER_SKILL = 5000
       </text>
       <text x="44" y="276" fill="var(--color-text-secondary)" fontSize="9.4" fontFamily={FONT}>
-        • 技能恢复总预算上限 25,000 Token，避免挤占正常对话空间
+        • 总和不超过 POST_COMPACT_SKILLS_TOKEN_BUDGET = 25000
       </text>
       <text x="44" y="298" fill="var(--color-text-muted)" fontSize="9.2" fontFamily={FONT}>
         • 按 agentId 隔离父子代理记录，Fork 结束立刻清理临时状态
@@ -675,62 +675,62 @@ export function SkillIsolationPresetSvg() {
         DeepSeek Harness
       </text>
       <text x="620" y="39" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
-        角色预设打包 + 代际版本隔离
+        agentPreset 与 Generation.users
       </text>
 
       {/* Preset Bundle Box */}
       <rect x="482" y="60" width="408" height="80" rx="12" fill="var(--color-bg-surface)" />
       <text x="496" y="82" fill={dsh} fontSize="10" fontWeight="800" fontFamily={FONT}>
-        声明式角色预设（agentPreset = 人设 + 工具集 + 技能集）
+        web-app 预设：standard / ptc / minimal / cordis
       </text>
       <text x="496" y="104" fill="var(--color-text-primary)" fontSize="9.4" fontFamily={FONT}>
-        把角色人设、允许工具与默认技能整体打包（如 standard / ptc / minimal）
+        经 @deepseek-ai/dsh-agent-preset 注册，select 按 id 选用
       </text>
       <text x="496" y="124" fill="var(--color-text-muted)" fontSize="9" fontFamily={FONT}>
-        派生子代理时可直接按名选用，无需在每处重复拼接提示词与工具白名单
+        register() 遇到重复 id 会抛错
       </text>
 
       {/* Split arrow to Gen 1 vs Gen 2 */}
       <line x1="686" y1="140" x2="686" y2="168" stroke={dsh} strokeWidth="1.6" markerEnd={`url(#${arrDSH})`} />
       <text x="696" y="159" fill={dsh} fontSize="8.8" fontWeight="700" fontFamily={FONT}>
-        后台热更新配置发布第 2 代
+        卸下定义时 retired = true
       </text>
 
       <rect x="482" y="174" width="198" height="86" rx="12" fill={dshSoft} stroke={dsh} strokeWidth="1.2" />
       <text x="494" y="195" fill={dsh} fontSize="9.2" fontWeight="800" fontFamily={FONT}>
-        运行中的老会话
+        已加入的 Agent
       </text>
       <text x="494" y="216" fill="var(--color-text-primary)" fontSize="10.4" fontWeight="800" fontFamily={FONT}>
-        稳守第 1 代预设不漂移
+        users 没归零就不 dispose
       </text>
       <text x="494" y="236" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        不中途改提示词与工具清单
+        collect() 看到 users !== 0 就返回
       </text>
       <text x="494" y="250" fill="var(--color-text-muted)" fontSize="8.8" fontFamily={FONT}>
-        同时保住既有前缀 KV Cache
+        这一挂载的 scope 先不 dispose
       </text>
 
       <rect x="692" y="174" width="198" height="86" rx="12" fill={okSoft} />
       <text x="704" y="195" fill={ok} fontSize="9.2" fontWeight="800" fontFamily={FONT}>
-        新会话 / 空白会话
+        之后的 select()
       </text>
       <text x="704" y="216" fill="var(--color-text-primary)" fontSize="10.4" fontWeight="800" fontFamily={FONT}>
-        自动切入第 2 代新配置
+        新的 select() 挂当前挂载
       </text>
       <text x="704" y="236" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        无需重启宿主进程即可生效
+        挂上当前还在的 Generation
       </text>
       <text x="704" y="250" fill="var(--color-text-muted)" fontSize="8.8" fontFamily={FONT}>
-        避免新旧行为混杂
+        会话事件只记预设 id
       </text>
 
       {/* Bottom Persistence Note */}
       <rect x="482" y="274" width="408" height="46" rx="10" fill="var(--color-bg-surface)" />
       <text x="496" y="294" fill="var(--color-text-primary)" fontSize="9.4" fontWeight="700" fontFamily={FONT}>
-        生效版本记录在会话事件投影中
+        会话里记下的是预设 id
       </text>
       <text x="496" y="310" fill="var(--color-text-muted)" fontSize="8.8" fontFamily={FONT}>
-        跨端恢复与重启续跑时严格还原对应代际的工具清单与提示词
+        事件名是 agent-preset/selected；重启后按当前声明重新挂载
       </text>
     </svg>
   );

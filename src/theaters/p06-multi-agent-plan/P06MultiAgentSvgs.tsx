@@ -25,7 +25,7 @@ export function SubagentDelegationSvg() {
       viewBox="0 0 920 426"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="子代理委派与上下文隔离架构图：对比 Claude Code 的空白子代理、Fork 热缓存共享、协调器与 Worktree 隔离，以及 DeepSeek Harness 的 6 后端插座、防死锁上限与单点冷恢复"
+      aria-label="子代理对照图：Claude Code 的 AgentTool、FORK_AGENT 与 coordinator 白名单，DeepSeek Harness 的 spawn、fork 和四个进程外后端"
     >
       <defs>
         <marker id={arrCC} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -39,7 +39,7 @@ export function SubagentDelegationSvg() {
       {/* Top Banner */}
       <rect x="16" y="10" width="888" height="34" rx="11" fill="var(--color-bg-nested)" />
       <text x="460" y="31" textAnchor="middle" fill="var(--color-text-primary)" fontSize="11" fontWeight="700" fontFamily={FONT}>
-        双轨委派核心：空白上下文隔离探索噪声 vs 字节复用父级前缀共享热 KV Cache，并以硬上限防失控
+        spawn 从空白上下文启动；fork 复用父级已渲染前缀。满额返回 ACTIVATION_LIMIT_REACHED
       </text>
 
       {/* LEFT: Claude Code */}
@@ -49,22 +49,22 @@ export function SubagentDelegationSvg() {
         Claude Code
       </text>
       <text x="138" y="80" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
-        AgentTool、Fork 热缓存与协调器模式
+        AgentTool、FORK_AGENT 与 coordinator
       </text>
 
       {/* Top Split: Blank vs Fork */}
       <rect x="30" y="98" width="198" height="110" rx="11" fill="var(--color-bg-surface)" />
       <text x="42" y="118" fill={cc} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        空白子代理（隔离噪声）
+        指定 subagent_type
       </text>
       <text x="42" y="137" fill="var(--color-text-secondary)" fontSize="8.9" fontFamily={FONT}>
-        • Explore：Haiku / 只读 / 省规则
+        • Explore：外部 haiku，omitClaudeMd
       </text>
       <text x="42" y="155" fill="var(--color-text-secondary)" fontSize="8.9" fontFamily={FONT}>
         • Plan：继承模型 / 只读输出方案
       </text>
       <text x="42" y="173" fill="var(--color-text-secondary)" fontSize="8.9" fontFamily={FONT}>
-        • 四层工具过滤 + 上下文默认隔离
+        • ALL_AGENT_DISALLOWED_TOOLS
       </text>
       <text x="42" y="191" fill="var(--color-text-secondary)" fontSize="8.9" fontFamily={FONT}>
         • 默认后台 / 超 120 秒自动转后台
@@ -72,7 +72,7 @@ export function SubagentDelegationSvg() {
 
       <rect x="240" y="98" width="198" height="110" rx="11" fill={ccSoft} stroke={cc} strokeWidth="1.1" />
       <text x="252" y="118" fill={cc} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        Fork 子代理（共享缓存）
+        省略类型走 FORK_AGENT
       </text>
       <text x="252" y="137" fill="var(--color-text-secondary)" fontSize="8.9" fontFamily={FONT}>
         • 直接复用父级已渲染系统提示词
@@ -81,10 +81,10 @@ export function SubagentDelegationSvg() {
         • 占位 tool_result 保前缀逐字节同
       </text>
       <text x="252" y="173" fill="var(--color-text-secondary)" fontSize="8.9" fontFamily={FONT}>
-        • 仅末尾指令不同 · 缓存读省 90%
+        • 前缀与父级一致，便于命中缓存
       </text>
       <text x="252" y="191" fill="var(--color-text-secondary)" fontSize="8.9" fontFamily={FONT}>
-        • 权限 bubble 冒泡 + 双重防递归
+        • permissionMode = bubble（内部）
       </text>
 
       <line x1="234" y1="208" x2="234" y2="226" stroke={cc} strokeWidth="1.5" markerEnd={`url(#${arrCC})`} />
@@ -92,10 +92,10 @@ export function SubagentDelegationSvg() {
       {/* Coordinator Mode */}
       <rect x="30" y="230" width="408" height="80" rx="11" fill="var(--color-bg-surface)" />
       <text x="44" y="251" fill="var(--color-text-primary)" fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        协调器模式（Coordinator Mode · 只编排不直接改代码）
+        coordinator：COORDINATOR_MODE_ALLOWED_TOOLS
       </text>
       <text x="44" y="271" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
-        剥离 Read / Edit / Bash，仅留 Agent / SendMessage / TaskStop 强制分工
+        只留 Agent、TaskStop、SendMessage、SyntheticOutput
       </text>
       <text x="44" y="291" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
         要求综合发现后下发精确文件路径与行号指令，按需决定继续原 Worker 或新派
@@ -206,7 +206,7 @@ export function TeamCollaborationSvg() {
       viewBox="0 0 920 436"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="多代理团队协作与防冲突对比图：Claude Code 一文件一任务、四层寻址与跨会话安全红线 vs DeepSeek Harness 共享目录、DAG 依赖、串行事务加 CAS 乐观锁与写入范围预警"
+      aria-label="团队对照图：SendMessage 的 to 与 cross-session-message，以及 agent-team 的 expectedRevision 和 writeScopes"
     >
       <defs>
         <marker id={arrCC} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -230,7 +230,7 @@ export function TeamCollaborationSvg() {
         Claude Code
       </text>
       <text x="138" y="80" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
-        Agent Teams：文件级任务锁 + 跨会话零信任
+        任务文件锁与 cross-session-message
       </text>
 
       {/* File-per-Task */}
@@ -250,7 +250,7 @@ export function TeamCollaborationSvg() {
       {/* SendMessage 4-tier */}
       <rect x="30" y="194" width="408" height="84" rx="11" fill={ccSoft} />
       <text x="44" y="214" fill={cc} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        SendMessage 四层寻址（普通输出队友不可见，须显式发送）
+        SendMessage 的 to（普通输出队友看不见）
       </text>
       {[
         { x: 42, w: 90, label: '队友名', desc: '同队点对点' },
@@ -483,10 +483,10 @@ export function DynamicWorkflowSvg() {
         硬护栏与叶子限制（防失控扇出）
       </text>
       <text x="44" y="289" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 并发上限 min(16, CPU 核数 - 2) · 单次 ≤ 4096 项 · 全程 ≤ 1000 代理
+        • maxConcurrency 默认 3，硬顶 16；4096 / 1000
       </text>
       <text x="44" y="307" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 子代理摘除 Agent / Workflow / ScheduleWakeup，仅执行任务不可再扇出
+        • 子代理去掉 ALL_AGENT_DISALLOWED_TOOLS
       </text>
 
       <rect x="30" y="326" width="408" height="68" rx="10" fill={warnSoft} />
@@ -526,7 +526,7 @@ export function DynamicWorkflowSvg() {
         轻量纯净执行与级联取消回收
       </text>
       <text x="496" y="365" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 同样限单次 4096 / 总计 1000 / 按核数限并发，注入 structured_output 校验
+        • maxItemsPerCall 4096，maxTotalAgents 1000
       </text>
       <text x="496" y="383" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
         • 长跑不设总超时（仅限首段同步 5 秒）；中止时即时停进程并清空在途代理
@@ -640,7 +640,7 @@ export function AutonomyRuntimeSvg() {
         DeepSeek Harness
       </text>
       <text x="620" y="80" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
-        5 个正交模块统一接入收件箱
+        plan、todo、jobs、goal、schedule
       </text>
 
       {/* plan-mode, todo, jobs */}

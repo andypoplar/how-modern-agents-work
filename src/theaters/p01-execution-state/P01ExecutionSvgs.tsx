@@ -677,32 +677,32 @@ export function RecoveryComparisonSvg() {
     {
       y: 102,
       badge: '场景 01',
-      scene: '请求失败或输出截断',
-      trigger: '限流 429 / 超时 / 输出触顶',
-      ccLine1: '主循环内直接压缩重试、提上限或自动续写',
-      ccLine2: '切换备用模型时作废旧输出，并丢弃旧工具',
-      dshLine1: '记成 assistant/attempt，不进模型上下文',
-      dshLine2: '交给外部重试插件决定等待退避或压缩重发',
+      scene: '这次请求没完成',
+      trigger: '限流、上下文超长或输出被截断',
+      ccLine1: '半截回复先扣住，不进下一轮',
+      ccLine2: '再按原因换模型、压缩或续写',
+      dshLine1: '失败记成 attempt，不进模型上下文',
+      dshLine2: '插件决定退避重试，或先压缩',
     },
     {
       y: 186,
       badge: '场景 02',
-      scene: '工具执行中途按 Ctrl+C',
-      trigger: '调用跑一半被打断（防报 400）',
-      ccLine1: '沿异步生成器中止当前请求与运行中的命令',
-      ccLine2: '在内存中为未跑完的工具补写「已取消」结果',
-      dshLine1: '流式期尚未跑工具，直接丢弃未发出的调用',
-      dshLine2: '工具期往日志补写取消结果，未开始消息退回队头',
+      scene: '工具跑到一半被打断',
+      trigger: '缺结果时，下一次请求会报 400',
+      ccLine1: '中止当前请求和正在跑的命令',
+      ccLine2: '给缺少结果的调用补一条错误结果',
+      dshLine1: '还在吐字时，丢掉未执行的调用',
+      dshLine2: '已落盘的调用补结果，未开始的退回',
     },
     {
       y: 270,
       badge: '场景 03',
-      scene: '进程崩溃或退出后重启',
-      trigger: '终端关闭 / 断电 / 异常退出',
-      ccLine1: '重启时直接从本地 JSONL 文件重新加载历史',
-      ccLine2: '首次 submitMessage() 重放 orphanedPermission',
-      dshLine1: '启动先进入维护状态，暂停接收外部新消息',
-      dshLine2: '自动截断残缺日志尾部，补写中断结果后再开放',
+      scene: '关掉再打开',
+      trigger: '只接已经落盘的进度',
+      ccLine1: '沿 JSONL 的会话链接上已落盘进度',
+      ccLine2: '未完成的权限询问只重放一次',
+      dshLine1: '先停在维护态，把未刷盘后缀写完',
+      dshLine2: '补上中断标记，挂起消息放回队头',
     },
   ];
 
@@ -711,7 +711,7 @@ export function RecoveryComparisonSvg() {
       viewBox="0 0 920 356"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="异常处理与中断恢复对照图：在请求失败、中途取消和进程重启三类通用场景下，对比 Claude Code 与 DeepSeek Harness 的处理方式"
+      aria-label="异常处理对照图。请求没完成时半截结果不进下一轮；工具被打断时补上缺少的结果；进程重启时只接已经落盘的进度。"
     >
       <defs>
         <marker id={arrMuted} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -722,7 +722,7 @@ export function RecoveryComparisonSvg() {
       {/* Top Universal Engineering Rule Banner */}
       <rect x="16" y="10" width="888" height="38" rx="12" fill={dangerSoft} />
       <text x="460" y="33" textAnchor="middle" fill={danger} fontSize="11.2" fontWeight="800" fontFamily={FONT}>
-        两条通用底线：失败重试绝不污染正常上下文；每条 tool_call 后必须紧跟配对 tool_result（否则下轮 API 报 400）
+        三次中断分开处理：请求没完成、工具被打断、进程重启。不要合成同一种重试。
       </text>
 
       {/* 3 Column Headers */}
@@ -733,12 +733,12 @@ export function RecoveryComparisonSvg() {
 
       <rect x="260" y="60" width="308" height="28" rx="10" fill={ccSoft} />
       <text x="414" y="78" textAnchor="middle" fill={cc} fontSize="10.8" fontWeight="800" fontFamily={FONT}>
-        Claude Code（主循环内直接处理）
+        Claude Code · 按原因在循环里续跑
       </text>
 
       <rect x="596" y="60" width="308" height="28" rx="10" fill={dshSoft} />
       <text x="750" y="78" textAnchor="middle" fill={dsh} fontSize="10.8" fontWeight="800" fontFamily={FONT}>
-        DeepSeek Harness（日志隔离 + 恢复插件）
+        DeepSeek · 失败写入日志，再交给插件
       </text>
 
       {/* 3 Universal Scenarios × Parallel CC / DSH Comparison */}

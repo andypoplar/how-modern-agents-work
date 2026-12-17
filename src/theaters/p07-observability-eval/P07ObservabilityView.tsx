@@ -13,10 +13,10 @@ const OBSERVABILITY_INSIGHTS: VolumeTwoInsight[] = [
   {
     tag: 'Claude Code',
     tone: 'claude',
-    heading: '四层分工、tool.blocked_on_user 拆耗时、4 类 Token 算费与双管线优化',
+    heading: '指标、事件、Span 和会话 JSONL；tool.blocked_on_user 单独计时',
     points: [
       {
-        label: '四层差异化关联',
+        label: '指标、事件、Span、JSONL',
         text: '8 个默认 delta 汇总指标拒绝 prompt.id 且默认关闭 app.version 防基数爆炸；明细事件靠 prompt.id 与递增 event.sequence 恢复乱序；6 类 Span 树靠 AsyncLocalStorage 串联；本地 JSONL 默认持久化，工具结果 parentUuid 指向发起调用的 assistant 消息，压缩时用 logicalParentUuid 保留逻辑链。',
       },
       {
@@ -113,7 +113,7 @@ const REPLAY_INSIGHTS: VolumeTwoInsight[] = [
     points: [
       {
         label: '只替换模型响应流，其余全跑真实产物',
-        text: 'test:snapshot 以真实子进程跑打包后的 lib/bin.js（避开 tsx 掩盖模块解析与竞态），仅由 dsh-llm-replay 按首次调用序回放最高代际父/子录制流，并用 replay.override.json 注入纯抛错、挂起与取消；覆盖 Headless、TS/Python SDK、ACP 与 Chromium/WebKit Web，CI 强制只读 replay。',
+        text: 'test:snapshot 以真实子进程跑打包后的 lib/bin.js。dsh-llm-replay 按首次调用顺序回放选中的最高 replay 输入，写出当前 generation 的可比会话。replay.override.json 注入抛错、挂起和取消。覆盖 Headless、TS/Python SDK、ACP 与 Chromium/WebKit。CI 的 replay 只读。这里的 generation 是录制文件的代次，不是 agentPreset 的 Generation。',
       },
       {
         label: '结构归一化与独立 Schema 核对',
@@ -128,19 +128,19 @@ const REPLAY_INSIGHTS: VolumeTwoInsight[] = [
   {
     tag: 'Claude Code',
     tone: 'claude',
-    heading: 'Shadow 双轨灰度、规则元评估器与独立只读 Verification 对抗验证',
+    heading: 'tengu_tree_sitter_shadow、auto-mode critique 与 VERIFICATION_AGENT',
     points: [
       {
         label: 'Shadow 双轨观察',
         text: '底层命令解析升级（如 Tree-sitter AST）先并行跑新旧两套逻辑并把分歧上报 tengu_tree_sitter_shadow，最终决策仍走旧路径，收敛后再切流。',
       },
       {
-        label: '规则元评估器（auto-mode critique）',
-        text: '用独立模型反向审查用户为 Auto Mode 编写的自然语言安全规则，提前暴露措辞含糊、自相矛盾或边界漏洞。',
+        label: 'claude auto-mode critique',
+        text: '命令在 src/cli/handlers/autoMode.ts。querySource 是 auto_mode_critique，用来检查用户写给 Auto Mode 的规则是否清楚、是否互相矛盾。',
       },
       {
-        label: '独立只读 Verification 对抗验证',
-        text: '明确规定“已有测试通过只是上下文而非交付证据”（实现者也是模型），要求验证代理至少执行一项对抗性边界探测（并发、幂等、异常输入）并明确裁决 PASS / FAIL。',
+        label: 'VERIFICATION_AGENT',
+        text: 'feature(\'VERIFICATION_AGENT\') 且 tengu_hive_evidence 为真时注册。提示词要求尝试弄坏实现，禁止改项目目录里的文件。PASS 步骤没有命令输出，或输出和重跑不一致，报告会被拒绝。',
       },
     ],
   },
@@ -205,7 +205,7 @@ export function P07ObservabilityView() {
         numberLabel="12.1"
         shortLabel="可观测性分层、因果追踪与通道隔离"
         title="一次跨多轮的 Agent 任务跑慢或跑偏，怎样同时看清总账费用、明细动作与耗时因果？"
-        lead="总账汇总、明细检索与因果耗时对应不同数据结构；Claude Code 拆四层控高基数，DeepSeek Harness 则以无全局 Provider 的双通道彻底分流。"
+        lead="指标不带 prompt.id。事件用 prompt.id 和 event.sequence。Span 靠 AsyncLocalStorage。会话 JSONL 用 parentUuid。DeepSeek Harness 把产品埋点和会话日志分成两条队列。"
         isFirst
         figure={<ObservabilityArchitectureSvg />}
         insights={OBSERVABILITY_INSIGHTS}

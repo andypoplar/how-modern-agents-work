@@ -23,7 +23,7 @@ export function ObservabilityArchitectureSvg() {
       viewBox="0 0 920 434"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="可观测性架构对照图：Claude Code 四层数据分工、tool.blocked_on_user 拆分与双管线优化 vs DeepSeek Harness 无全局 Provider 的产品与会话日志双通道隔离"
+      aria-label="可观测对照图：指标、事件、Span、会话 JSONL，以及 dsh-otel 的产品埋点与会话日志两条队列"
     >
       <defs>
         <marker id={arrCC} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -47,7 +47,7 @@ export function ObservabilityArchitectureSvg() {
         Claude Code
       </text>
       <text x="138" y="80" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
-        四层数据分工与 prompt.id 差异化关联
+        指标、事件、Span、会话 JSONL
       </text>
 
       {/* 2x2 Layer Grid */}
@@ -373,7 +373,7 @@ export function ReplayVerificationSvg() {
       viewBox="0 0 920 426"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="测试与验证闭环对比图：DeepSeek Harness 四端无密钥回放、归一化与 workspace.expected 逐字节验盘 vs Claude Code Shadow 双轨观察、auto-mode critique 规则元评估与独立 Verification 对抗验证"
+      aria-label="验证对照图：test:snapshot 与 workspace.expected，以及 tengu_tree_sitter_shadow、auto-mode critique、VERIFICATION_AGENT"
     >
       <defs>
         <marker id={arrCC} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -405,7 +405,7 @@ export function ReplayVerificationSvg() {
         1. 仅替换模型响应流：dsh-llm-replay + override 注入
       </text>
       <text x="44" y="138" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 按首次调用顺序绑定最高代际父/子会话 JSONL 录制流（无需 API 密钥）
+        • 回放选中的最高 replay 输入，写出当前 generation 的录制流
       </text>
       <text x="44" y="157" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
         • replay.override.json 补充纯抛错、挂起与取消；其余全跑真实 lib/bin.js
@@ -447,7 +447,7 @@ export function ReplayVerificationSvg() {
         Claude Code
       </text>
       <text x="590" y="80" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
-        双轨灰度观察、规则元评估与对抗验证
+        shadow 与 VERIFICATION_AGENT
       </text>
 
       <rect x="482" y="98" width="408" height="86" rx="11" fill={ccSoft} />
@@ -465,7 +465,7 @@ export function ReplayVerificationSvg() {
 
       <rect x="482" y="204" width="408" height="86" rx="11" fill="var(--color-bg-surface)" />
       <text x="496" y="224" fill="var(--color-text-primary)" fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        2. 规则可写性元评估器（claude auto-mode critique）
+        2. claude auto-mode critique（querySource: auto_mode_critique）
       </text>
       <text x="496" y="244" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
         • Auto Mode 分类器直接读用户规则，措辞含糊或互相矛盾会引发误判
@@ -595,7 +595,7 @@ export function ReleaseGatesSvg() {
         门禁 3 · 会话持久化格式演进
       </text>
       <text x="218" y="238" fill="var(--color-text-primary)" fontSize="10.8" fontWeight="800" fontFamily={FONT}>
-        16 位十六进制结构哈希（DeepSeek Harness · 像管数据库迁移一样管日志）
+        .schema.json 用子图摘要的前 16 位十六进制做键
       </text>
 
       {/* Step 1 */}

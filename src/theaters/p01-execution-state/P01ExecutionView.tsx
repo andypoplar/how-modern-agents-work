@@ -173,47 +173,55 @@ const STATE_INSIGHTS: VolumeTwoInsight[] = [
 
 const RECOVERY_INSIGHTS: VolumeTwoInsight[] = [
   {
-    tag: '01 请求失败与输出截断',
+    tag: '01 这次请求没完成',
     tone: 'neutral',
-    heading: '自动重试、切换备用模型或续写，失败半截不污染正常历史',
+    heading: '半截回复先不进入下一轮，再按失败原因决定怎么续',
     points: [
       {
-        label: 'Claude Code',
-        text: '在主循环内置降级切模型（作废旧半截输出并丢弃未跑完工具）、调高输出上限与自动续写。',
+        label: 'Claude Code · 换备用模型',
+        text: '高需求触发 FallbackTriggeredError 时，清掉这次半截回复，给已经出现的 tool_use 补一条错误结果，丢掉还没跑完的工具，换模型重发。',
+      },
+      {
+        label: 'Claude Code · 上下文超长',
+        text: '413 先提交已经暂存的折叠，再做一次反应式压缩，然后重试。压缩没成功就把错误交出去，不再跑 Stop Hook。',
+      },
+      {
+        label: 'Claude Code · 输出被截断',
+        text: '特性 tengu_otk_slot_v1 打开、且没有 CLAUDE_CODE_MAX_OUTPUT_TOKENS 时，同一请求从 8,000 提到 64,000 重试一次。否则插入一条让模型从切断处继续的消息，最多 3 次。',
       },
       {
         label: 'DeepSeek Harness',
-        text: '失败请求记为 assistant/attempt，不进模型上下文。agent/request-error 交给 llm-retry 等插件决定退避，或压缩后再试。',
+        text: '失败的流写入 assistant/attempt，不进入模型上下文。agent/request-error 交给插件处理：llm-retry 遇到 429 先退避再重试；compaction-basic 要确认上下文确实变短，才允许重试。',
       },
     ],
   },
   {
-    tag: '02 工具执行中途取消（Ctrl+C）',
+    tag: '02 工具被打断',
     tone: 'neutral',
-    heading: '立即中止子进程并补写「已取消」结果，防止下一轮 API 报 400',
+    heading: '缺了 tool_result 的 tool_use 必须补上，否则下一次请求报 400',
     points: [
       {
-        label: '核心约束',
-        text: '大模型 API 要求每条 tool_call 后必须紧跟对应 tool_result，否则残缺配对会导致下一轮直接报 400 卡死会话。',
+        label: 'Claude Code',
+        text: '中止当前请求和正在跑的命令。还没配上结果的 tool_use，由执行器补一条错误结果；没走流式执行器时，结果文本是 Interrupted by user。',
       },
       {
-        label: '两家落地',
-        text: 'Claude Code 在内存中直接合成取消结果；DeepSeek Harness 流式期直接丢弃未发调用，进入工具阶段则向日志补写中止结果，并将队列中未开始的新消息退回队头。',
+        label: 'DeepSeek Harness',
+        text: '还在吐字、工具调用还没落盘时，interruptedBlocks() 丢掉这些调用，只保留已经生成的文字。工具调用已经写入日志后，ToolCallRecovery 给缺结果的调用补上 tool/result。还没开始的消息退回 next-turn 队头。',
       },
     ],
   },
   {
-    tag: '03 进程崩溃与断点恢复',
+    tag: '03 关掉再打开',
     tone: 'neutral',
-    heading: '重启加载持久化文件，清理残缺尾部并补齐未收尾记录',
+    heading: '只接上已经落盘的进度，不把崩溃前的半截状态重新发明一遍',
     points: [
       {
         label: 'Claude Code',
-        text: '重启读取本地 JSONL。带着 orphanedPermission 的 QueryEngine 只在第一次 submitMessage() 重放它，用过即清空。',
+        text: '重启读取 JSONL，沿 parentUuid 接上已经落盘的会话链。第 6.3 节里的 compact_boundary 仍会把链停住。若上次停在一个还没答完的权限询问上，QueryEngine 只在第一次 submitMessage() 重放它，用过即清空。',
       },
       {
         label: 'DeepSeek Harness',
-        text: '启动时先停在 maintenance，把未落盘后缀刷下去，给未闭合的 Turn 补写 turn/end { kind: "interrupted" }，再经 inbox.restoreInterrupted() 把挂起的消息放回 next-turn 队头。',
+        text: '启动先进入 maintenance，把还没刷到磁盘的后缀写完，不删已有日志。未闭合的 Turn 补上 turn/end，reason.kind 为 interrupted。inbox.restoreInterrupted() 再把当时已经取出、还没写进 step/start 的消息放回 next-turn 队头。',
       },
     ],
   },
@@ -257,8 +265,8 @@ export function P01ExecutionView() {
         id="sec-loop-recovery"
         numberLabel="6.4"
         shortLabel="异常处理与中断恢复"
-        title="请求失败、工具跑到一半按 Ctrl+C，或者进程崩溃重启，Agent 怎么保住会话并续跑？"
-        lead="相比普通聊天接口，Agent 主循环多了一层工具配对与长会话状态；遇到中断时抓住重试、取消补结果防 400 和重启修复尾部三件事即可稳妥接续。"
+        title="请求没完成、工具被打断、进程关掉再打开，会话怎么接下去？"
+        lead="这三件事不是同一种重试。请求没完成时，半截结果不能进下一轮。工具被打断时，缺的 tool_result 要补上。进程重启时，只接已经落盘的进度。"
         figure={<RecoveryComparisonSvg />}
         insights={RECOVERY_INSIGHTS}
       />

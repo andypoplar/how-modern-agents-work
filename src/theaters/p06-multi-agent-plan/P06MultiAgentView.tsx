@@ -13,34 +13,34 @@ const SUBAGENT_INSIGHTS: VolumeTwoInsight[] = [
   {
     tag: 'Claude Code',
     tone: 'claude',
-    heading: '空白隔离、Fork 热缓存复用、协调器模式与 Git Worktree 物理隔离',
+    heading: 'AgentTool 的内置类型、FORK_AGENT，以及 coordinator 的工具白名单',
     points: [
       {
-        label: '空白子代理（AgentTool）',
-        text: '内置 Explore（只读、外部默认 Haiku 且省略 CLAUDE.md）、Plan（只读继承模型输出关键文件）与 general-purpose；工具池经四层过滤，上下文默认克隆文件状态与替换记录，仅共享任务注册回调防僵尸进程。',
+        label: 'Explore / Plan / general-purpose',
+        text: '默认注册 general-purpose。feature(\'BUILTIN_EXPLORE_PLAN_AGENTS\') 打开后还有 Explore 和 Plan。Explore 的 disallowedTools 去掉 Agent、Edit、Write、NotebookEdit；外部构建 model 是 haiku，USER_TYPE === \'ant\' 时是 inherit，并设 omitClaudeMd。子代理工具先过 ALL_AGENT_DISALLOWED_TOOLS；fork 因 useExactTools 会绕过这一层，改由 filterParentToolsForFork 再滤一次。',
       },
       {
-        label: 'Fork 共享热缓存',
-        text: '字节复用父级已渲染系统提示词与完整消息历史，并为未完成调用填入统一占位 tool_result，使同批 Fork 仅末尾指令不同、缓存读省 90%；权限采用 bubble 冒泡，以 querySource 与历史标签双防递归。',
+        label: 'FORK_AGENT',
+        text: 'feature(\'FORK_SUBAGENT\') 打开、且不是 coordinator、也不是非交互会话时，省略 subagent_type 走 FORK_AGENT。子级使用父级已经渲染好的 system prompt，permissionMode 是内部模式 bubble，model 是 inherit。递归守卫看 querySource === \'agent:builtin:fork\'。coordinator 与这条 fork 路径互斥。',
       },
       {
-        label: '协调器与 Worktree 隔离',
-        text: 'Coordinator 模式剥离 Read / Edit / Bash，仅留 Agent / SendMessage / TaskStop，强制综合发现后下发精确行号指令并决定继续原 Worker 或新派；并行写代码可开 isolation: "worktree" 独立目录，无变更自动清理。',
+        label: 'coordinator 与 worktree',
+        text: 'feature(\'COORDINATOR_MODE\') 且 CLAUDE_CODE_COORDINATOR_MODE 打开后，applyCoordinatorToolFilter 只留 COORDINATOR_MODE_ALLOWED_TOOLS：Agent、TaskStop、SendMessage、SyntheticOutput，再加上名称以 subscribe_pr_activity / unsubscribe_pr_activity 结尾的 MCP。并行写可传 isolation: "worktree"。',
       },
     ],
   },
   {
     tag: 'DeepSeek Harness',
     tone: 'deepseek',
-    heading: '6 后端统一插座、防环形死锁硬上限与事件溯源单点冷恢复',
+    heading: '六个后端、maxDepth 与 maxActiveSubagents',
     points: [
       {
-        label: '6 种可插拔后端',
-        text: 'ctx.subagents 底下挂载进程内 spawn（空白可换预设）与 fork（截断至上一个配平轮次且禁换 agentPreset 保前缀一致），以及进程外 dsh-sdk、ACP 与直接桥接真实 Claude Code / Codex；工具措辞随继承关系自动切换。',
+        label: '六个后端',
+        text: '进程内是 subagent-spawn-in-process 和 subagent-fork-in-process。fork 截到父级上一个已完成轮次，并且不能换 agentPreset。进程外是 subagent-dsh-sdk、subagent-acp、subagent-claude-code、subagent-codex。面向模型的工具按 provider.inheritsParentContext 切换说明。',
       },
       {
-        label: '默认异步 + 双硬上限防死锁',
-        text: '派发立即返回并设 maxDepth = 1、整树共享 maxActiveSubagents = 8（新建与冷恢复均预占名额，仅维护换模不占槽）；满额直接报 ACTIVATION_LIMIT_REACHED 拒绝绝不排队，杜绝父等子释放的环形死锁。',
+        label: 'maxDepth 与 maxActiveSubagents',
+        text: '工具默认 maxDepth = 1。整棵树共享 maxActiveSubagents，默认 8；根父级不占名额。新建和冷恢复在让出前预留名额，为选模型做的维护恢复不预留。满额返回 ACTIVATION_LIMIT_REACHED，接纳不排队。',
       },
       {
         label: '单点冷恢复与树控制工具',
@@ -51,9 +51,9 @@ const SUBAGENT_INSIGHTS: VolumeTwoInsight[] = [
   {
     tag: '工程选型',
     tone: 'neutral',
-    heading: '空白隔离 vs Fork 续聊的清晰边界',
+    heading: 'spawn 换预设，fork 保持前缀一致',
     summary:
-      '翻阅几十个文件、检索文档或跑单测等会产生大量中间输出的工作，一律选空白子代理把冗余上下文隔离在子会话用完即释；仅在需要承接长篇分析结论、分头验证方案时才用 Fork 复用热缓存。',
+      'spawn 从空白上下文启动，可以换 agentPreset。fork 复制父级已完成轮次，不能换 agentPreset，这样系统提示、工具定义和顺序与父级一致。',
   },
 ];
 
@@ -61,19 +61,19 @@ const TEAM_INSIGHTS: VolumeTwoInsight[] = [
   {
     tag: 'Claude Code',
     tone: 'claude',
-    heading: '一文件一任务双粒度锁、四层寻址与跨会话零信任安全闸门',
+    heading: '任务文件锁、SendMessage 的 to，以及 cross-session-message',
     points: [
       {
         label: '文件级并发任务板',
         text: 'Team 即共享任务列表（每会话默认隐式团队），一任务一 JSON 文件并双向维护 blocks / blockedBy；改单任务仅锁单文件，新建分配 ID 才动用目录 .lock 与 .highwatermark 防 ID 复用。',
       },
       {
-        label: 'SendMessage 四层寻址',
-        text: '普通输出队友不可见，须显式发送：支持同队按名私聊、* 全队广播（线性开销）、同机跨会话 uds: 与跨机远控 bridge:。',
+        label: 'SendMessage 的 to',
+        text: '普通输出队友看不见，要调 SendMessage。to 可以是队友名、*、uds:、bridge:。feature(\'LAN_PIPES\') 打开时还可以是 tcp:。uds: 和 bridge: 的发现走 ListPeers。',
       },
       {
-        label: '跨会话零信任与共享记忆',
-        text: '入站 <cross-session-message> 绝不代表用户权威，拦截“跨会话权限洗白”；出站 bridge: 绑定不可绕过 safetyCheck（classifierApprovable: false，bypassPermissions 亦须确认）；共享记忆双向同步自动解冲突并跳过密钥。',
+        label: 'cross-session-message',
+        text: '入站包在 <cross-session-message> 里。feature(\'UDS_INBOX\') 打开时，发往 bridge: 的 checkPermissions 返回 ask，decisionReason.type 是 safetyCheck，classifierApprovable: false。tcp: 在 feature(\'LAN_PIPES\') 下同样处理。',
       },
     ],
   },
@@ -127,8 +127,8 @@ const WORKFLOW_INSIGHTS: VolumeTwoInsight[] = [
     heading: '叶子限权 + 断点续跑、硬 Token 预算与 Worktree 隔离',
     points: [
       {
-        label: '并发与叶子限权',
-        text: '并发夹在 min(16, CPU 核数 - 2)，子代理摘除 Agent / Workflow / ScheduleWakeup / TaskOutput 仅作纯执行叶子节点，杜绝二次扇出。',
+        label: '并发上限与子代理工具',
+        text: 'maxConcurrency 默认 3，硬顶 MAX_CONCURRENCY_CAP = 16。单次 parallel / pipeline 不超过 MAX_ITEMS_PER_CALL = 4096，整个 workflow 不超过 MAX_TOTAL_AGENTS = 1000。子代理工具集去掉 ALL_AGENT_DISALLOWED_TOOLS：TaskOutput、ExitPlanMode、EnterPlanMode、AskUserQuestion、TaskStop，以及非 ant 构建里的 Agent；WORKFLOW_SCRIPTS 打开时再去掉 Workflow。',
       },
       {
         label: '3 项重型长跑增强',
@@ -176,7 +176,7 @@ const AUTONOMY_INSIGHTS: VolumeTwoInsight[] = [
   {
     tag: 'DeepSeek Harness',
     tone: 'deepseek',
-    heading: '5 个正交模块接入统一收件箱，重启默认关续行与定时防雪崩',
+    heading: 'plan-mode、todo_write、jobs、goal-round-driver、schedule',
     points: [
       {
         label: '前期规划与后台任务',
@@ -188,16 +188,16 @@ const AUTONOMY_INSIGHTS: VolumeTwoInsight[] = [
       },
       {
         label: '宿主级持久化定时 schedule',
-        text: '支持 cron / rrule / every，到期投递普通收件箱消息触发冷恢复；提供 session / new_once / new（≥60 秒防误配），关机错过多次仅补跑最近 1 次防雪崩，带 expectedUpdatedAt 乐观锁防并发覆盖。',
+        text: '宿主定时支持 cron、rrule、every。target 是 session、new_once 或 new；工具侧对应 this_session、new_once、new。new 的 newSessionIntervalSeconds 默认 60。一批到期消息只带每个任务最近一次错过的发生时点。编辑带 expectedUpdatedAt。',
       },
     ],
   },
   {
     tag: '架构收束',
     tone: 'neutral',
-    heading: '空间扇出、时间续跑与脱终端存活构成了生产自治三根轴',
+    heading: '子代理、任务板、workflow 和 goal / schedule 各管一块',
     summary:
-      '现代 Agent 的长任务能力由三根正交轴支撑：空间轴靠子代理、任务板与脚本并发拆解，时间轴靠目标续行与定时唤醒跨轮推进，生命周期靠守护进程或冷恢复打破终端绑定；叠加硬上限、权限隔离与重启关停保护，长程运行才可控可审计。',
+      '子代理和 agent-team 管同时有多个人在改。workflow 用脚本调用 agent / parallel / pipeline。goal-round-driver 在主代理和子代理都空闲时投入 <goal_round>。schedule 到点往收件箱投一条消息。',
   },
 ];
 
@@ -207,9 +207,9 @@ export function P06MultiAgentView() {
       <VolumeTwoSection
         id="p06-subagent-delegation"
         numberLabel="11.1"
-        shortLabel="子代理委派、上下文隔离与跨生态桥接"
-        title="什么时候该空白启动隔噪声，什么时候该 Fork 共享缓存，以及如何防止无限递归死锁？"
-        lead="单个 Agent 处理大型复杂需求易遇上下文污染、费用攀升与串行耗时；两套系统均提供「空白隔离」与「Fork 共享热缓存」双轨委派，并各自补齐了跨生态桥接与防死锁边界。"
+        shortLabel="AgentTool、FORK_AGENT 与六个后端"
+        title="什么时候用 spawn，什么时候省略 subagent_type 走 FORK_AGENT，满额时为什么直接拒绝？"
+        lead="Claude Code 用 AgentTool 派 Explore、Plan、general-purpose，或在 FORK_SUBAGENT 打开时走 FORK_AGENT。DeepSeek Harness 的 ctx.subagents 底下有 spawn、fork 和四个进程外后端。"
         isFirst
         figure={<SubagentDelegationSvg />}
         insights={SUBAGENT_INSIGHTS}
@@ -218,7 +218,7 @@ export function P06MultiAgentView() {
       <VolumeTwoSection
         id="p06-team-collaboration"
         numberLabel="11.2"
-        shortLabel="多代理团队协作、任务板防冲突与跨会话安全"
+        shortLabel="任务板、SendMessage 与 cross-session-message"
         title="多个 Agent 平级组队协作时，怎么保证认领任务不互相覆盖、跨会话通信不越权？"
         lead="升级为多成员共享任务板与横向互发消息后，核心难题落在两处：并发认领如何不互相覆盖，以及跨会话消息如何不冒充真人授权。"
         figure={<TeamCollaborationSvg />}
@@ -240,7 +240,7 @@ export function P06MultiAgentView() {
         numberLabel="11.4"
         shortLabel="长任务自治、定时调度与后台运行"
         title="怎样让 Agent 在无人盯守时跨轮推进、按点巡检并脱离终端存活，同时避免失控超支？"
-        lead="动态工作流解决空间轴并行扇出，长任务自治则解决时间轴持续推进与脱离终端存活，并把防死循环、防缓存浪费与防重启误消费写进运行时护栏。"
+        lead="workflow 按 MAX_TOTAL_AGENTS 和 MAX_ITEMS_PER_CALL 跑脚本。goal-round-driver 与 schedule 决定空闲之后还要不要再开一轮。"
         figure={<AutonomyRuntimeSvg />}
         insights={AUTONOMY_INSIGHTS}
       />

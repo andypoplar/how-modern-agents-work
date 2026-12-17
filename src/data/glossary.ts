@@ -632,22 +632,22 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'MEMORY.md（记忆入口索引）',
     aliases: ['MEMORY.md'],
     category: 'claude-code',
-    oneLiner: 'Claude Code 记忆系统的目录索引文件，每次开机自动加载，只放一行链接与简介，绝不直接塞正文。',
+    oneLiner: 'Claude Code 记忆目录的入口文件。truncateEntrypointContent 按 200 行和 25_000 字节截断。',
     mechanism:
-      '就像数据库的索引表：每次启动与 CLAUDE.md 一同加载进上下文，让模型开局就知道自己记过哪些主题。为防止索引失控，truncateEntrypointContent() 设了“200 行 + 25KB”双层截断（既防条目过多，也防单行塞入几十 KB 的异常情况），截断时还会附带教模型怎么整理的修复指引。',
+      'MAX_ENTRYPOINT_LINES = 200，MAX_ENTRYPOINT_BYTES = 25_000。超出时附带警告，说明索引只加载了一部分。主题正文在同目录的其他 Markdown 文件里。',
     inProject:
-      '真正的详细内容存在独立主题 Markdown 文件里，只有被语义召回选中或模型主动查阅时才按需读取。',
+      '正文在同目录的其他 Markdown。startRelevantMemoryPrefetch 受 tengu_moth_copse 控制，默认关闭。',
     sourceRef: 'src/memdir/memdir.ts:35-84',
     related: ['closed-taxonomy', 'forked-memory-extract'],
   },
   {
     id: 'closed-taxonomy',
-    term: '封闭四类记忆（Closed Taxonomy）',
-    aliases: ['封闭分类法', '四类记忆', 'Closed Taxonomy'],
+    term: 'MEMORY_TYPES',
+    aliases: ['MEMORY_TYPES'],
     category: 'claude-code',
-    oneLiner: '把长期记忆严格限定为 user / feedback / project / reference 四类，且坚决不记能从代码或 Git 直接查到的信息。',
+    oneLiner: '记忆类型只有 user、feedback、project、reference。能从仓库、git 或 CLAUDE.md 推出来的内容不放进记忆。',
     mechanism:
-      '自由标签越积越乱、召回含糊；封闭分类法强迫每条记忆归入明确类别：user 记身份偏好，feedback 记行为纠正与肯定（必须写清 Why 和适用场景），project 记动态决策（强制把“周四”这类相对日期转成绝对日期），reference 记外部系统定位。代码结构、文件路径和 Git 历史一律排除，避免代码一重构记忆就过时误导。',
+      'feedback 要写 Why 和 How to apply。project 把相对日期写成绝对日期。reference 只记外部系统入口。parseMemoryType 遇到未知类型返回 undefined。',
     inProject:
       '这套分类规则直接写进系统提示词与后台提取指令，并可在团队模式下按类型分配私有或团队共享作用域。',
     sourceRef: 'src/memdir/memoryTypes.ts · src/memdir/memdir.ts',
@@ -658,9 +658,9 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'runForkedAgent（后台共享缓存提取）',
     aliases: ['runForkedAgent'],
     category: 'claude-code',
-    oneLiner: '回合结束后在后台派生一个共享父级前缀缓存的轻量代理，静默帮主对话整理并写入新记忆。',
+    oneLiner: '回合结束从 handleStopHooks 进入。runForkedAgent 共享父级 prompt cache，Edit 和 Write 只写 isAutoMemPath。',
     mechanism:
-      '挂在 Stop Hook 上执行：先检查主对话刚刚是不是已经自己写过记忆（互斥去重），再派生共享父级 Prompt Cache 的子代理，通常 2 轮完成（第 1 轮并行读已有记忆，第 2 轮并行写新文件），并用最小权限白名单把写操作死锁在记忆目录内。如果上一次还没跑完又来新回合，用 pendingContext 暂存等结束后再补跑，避免并发写冲突。',
+      '从 handleStopHooks 进入。主对话已经写过记忆时 hasMemoryWritesSince 跳过。否则 runForkedAgent 共享父级 prompt cache。进行中的提取把新回合放进 pendingContext。createAutoMemCanUseTool 放行 Read、Grep、Glob；Bash 只放行 isReadOnly；Edit 和 Write 只放行 isAutoMemPath。',
     inProject:
       '与技能系统的 fork 隔离模式共用底层子代理机制，共享前缀缓存能省掉绝大部分提取输入成本。',
     sourceRef: 'src/services/extractMemories/extractMemories.ts:120-508',
@@ -668,14 +668,14 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   },
   {
     id: 'skill-progressive',
-    term: 'Skill 渐进式披露（懒加载目录）',
-    aliases: ['渐进式披露', 'SkillTool', 'available_skills'],
+    term: '技能目录（skill_listing / available_skills）',
+    aliases: ['SkillTool', 'available_skills', 'skill_listing'],
     category: 'general',
-    oneLiner: '开局只把技能名称和简短说明发给模型，等任务真的需要时再按需读取完整操作手册，避免开局撑爆窗口。',
+    oneLiner: '先发技能名称和短说明。用户敲 /name 或模型调用技能工具时，再读正文。',
     mechanism:
-      '动辄几十份上千字的指南全塞进系统提示词，既浪费 Token 又拖慢首轮响应。渐进式披露把“发现”和“执行”拆开：目录常驻且受体积预算约束，正文仅在用户手动敲 /name 或模型调用技能工具时才加载进来。',
+      'Claude Code 的字符预算是 contextWindowTokens × 4 × SKILL_BUDGET_CONTEXT_PERCENT（0.01），单条描述上限 MAX_LISTING_DESC_CHARS = 1536。DeepSeek Harness 的目录在 available_skills 里，DEFAULT_CATALOG_DESCRIPTION_MAX_LENGTH = 500。',
     inProject:
-      'Claude Code 用 frontmatter 懒加载 + 窗口 1% 预算分配 + <system-reminder> 增量注入；DeepSeek Harness 用 <available_skills> 配合 digest 指纹比对，技能没变绝不重发以护住 KV Cache。',
+      'Claude Code 的目录预算是 contextWindowTokens × 4 × 0.01，单条描述上限 MAX_LISTING_DESC_CHARS = 1536，按 agentId 只补发 skill_listing。DeepSeek Harness 把目录放进 available_skills，agent/pre-step 用 digest 比对，摘要没变不重发。',
     sourceRef: 'Claude Code: src/skills/loadSkillsDir.ts · DeepSeek: packages/skill/tool-skill/src/index.ts',
     related: ['disable-model-invocation', 'context-modifier', 'kv-cache'],
   },
@@ -710,9 +710,9 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'session-query（跨会话原始日志检索）',
     aliases: ['session-query'],
     category: 'deepseek-harness',
-    oneLiner: 'DeepSeek Harness 用来检索历史会话原始日志的能力族，按三角 Seam 解耦并向模型提供 5 个只读工具。',
+    oneLiner: '检索原始会话日志的服务。面向模型的五个工具在实验包里，默认组合不挂。',
     mechanism:
-      '直接检索不可变的原始 Session Log，完全不受历史压缩影响。向模型提供搜会话、搜事件、查父子血缘树、查 Surface 压缩链和读完整事件 5 个工具，并用 cwd 严格隔离防跨项目偷看、隐藏分页游标与 limit 防爆窗、大结果直接复用 spill-policy 截断。',
+      '程序调用走 ctx.sessionQuery，全文索引在 session-query-sqlite。@deepseek-ai/dsh-tool-session-query 暴露 session_search、session_event_search、session_trace、session_event_trace、session_event_read。跨会话要求 cwd 相等，参数里没有 cursor 或 limit，maxSearchResults 默认 100。本包不截断；内联输出另挂 dsh-spill-policy。',
     inProject:
       '它补齐了内核不内置长期记忆库后的“精确回忆历史事实”能力，而主观偏好与知识图谱则留给外部 MCP 记忆服务按需挂载。',
     sourceRef: 'packages/session-query/ · packages/experimental/tool-session-query/',
@@ -733,12 +733,12 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   },
   {
     id: 'preset-generation',
-    term: 'agentPreset 配置版本隔离（Generation）',
-    aliases: ['配置版本隔离', 'agentPreset'],
+    term: 'Generation（agentPreset 挂载）',
+    aliases: ['Generation', 'agentPreset'],
     category: 'deepseek-harness',
-    oneLiner: '把人设、工具集和技能集打包为角色预设，后台修改配置发布新版本时，正在运行的老会话继续稳守旧版本不漂移。',
+    oneLiner: '每个预设挂载是一个 Generation。已加入的 Agent 记在 users 上，users 没归零就不 dispose。',
     mechanism:
-      'DeepSeek Harness 在 Session 事件投影中记录会话实际绑定的预设版本（Generation）。当管理员或用户在后台更新预设配置时，新会话或空白会话会挂入新版本，而正在跑的老会话继续沿用原有版本的工具和提示词，既避免中途行为割裂，也保住既有前缀缓存。',
+      '定义卸下时 generation.retired = true，collect 要等 users 归零。会话事件 agent-preset/selected 记下的是预设 id。进程重启后按当前声明重新挂载，不会把内存里的旧 Generation 带回来。',
     inProject:
       '由 packages/preset/agent-preset-registry 统一管理，派生子 Agent 时也可以直接按名选用指定预设。',
     sourceRef: 'packages/preset/agent-preset-registry/src/index.ts:32 · session.ts',
@@ -764,7 +764,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     category: 'general',
     oneLiner: '让子代理精确继承父级的系统提示词、工具定义与历史前缀，只在末尾追加各自指令，从而直接命中父级留下的热 KV Cache。',
     mechanism:
-      '普通空白子代理每次都是冷启动，且需要父级在提示词里重复复述几万字背景；Fork 子代理把前缀做到逐字节一致，缓存读取成本可降一个数量级。',
+      'spawn 从空白上下文启动，可以换 agentPreset。FORK_AGENT 和 subagent-fork-in-process 都让前缀与父级已完成内容一致，请求才能命中已有 prompt cache。',
     inProject:
       'Claude Code 靠复用已渲染系统提示词、统一占位 tool_result 与克隆 contentReplacementState 维持缓存一致；DeepSeek Harness 靠严格截断在父级上一个已完成轮次并禁止更换 agentPreset 实现逐字节前缀命中。',
     sourceRef: 'Claude Code: forkSubagent.ts:107-169 · DeepSeek: packages/subagent/subagent-fork-in-process/',
@@ -1394,7 +1394,10 @@ function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-export const GLOSSARY_MATCH_REGEX = new RegExp(`(${allAliases.map(escapeRegExp).join('|')})`, 'g');
+export const GLOSSARY_MATCH_REGEX = new RegExp(
+  `(?<![A-Za-z0-9_-])(${allAliases.map(escapeRegExp).join('|')})(?![A-Za-z0-9_-])`,
+  'g',
+);
 
 export function resolveGlossaryId(matchedText: string): string | undefined {
   return aliasToId.get(matchedText);
