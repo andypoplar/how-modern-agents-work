@@ -13,15 +13,15 @@ const REGISTRY_INSIGHTS: VolumeTwoInsight[] = [
   {
     tag: 'Claude Code',
     tone: 'claude',
-    heading: '编译期裁剪 + 内置/MCP 分区排序护缓存 + API 侧延迟展开',
+    heading: '编译期裁剪 + 内置/MCP 分区排序护缓存 + SearchExtraTools 本机发现',
     points: [
       {
         label: '静态裁剪与分区排序',
-        text: '55~60 个工具经编译期 feature() 宏与运行期四层过滤；先排序内置工具、再把 MCP 拼在末尾并按名去重（同名内置优先），防止增删外部工具击穿前缀缓存。',
+        text: 'getAllBaseTools() 用编译期 feature() 去掉内部工具；getTools() 再按 SIMPLE、REPL、deny 规则和 isEnabled() 过滤。assembleToolPool() 先按名排内置工具、再拼接 MCP，uniqBy 同名时内置优先，避免 MCP 插进内置前缀打掉缓存断点。',
       },
       {
-        label: 'API 侧延迟加载（defer_loading）',
-        text: '请求 tools 数组仍传完整定义供服务端检索，但开局仅让 3~5 个高频工具进入系统前缀；模型调 ToolSearch（select: / 关键词 / +前缀）命中后由服务端在末尾追加 tool_reference 就地展开（依赖服务端协议支持）。',
+        label: '本机搜索（SearchExtraTools）',
+        text: '环境变量未设置时是 tst：不在 CORE_TOOLS、也没有 alwaysLoad 的工具不进请求的 tools 数组。模型用 SearchExtraTools 查询（select:、关键词、+前缀、discover:），再用 ExecuteExtraTool 执行。这份源码不再给工具标 defer_loading，也不靠服务端 tool_reference 展开。设为 false，或 CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS 为真，进入 standard，全部内联。设为 auto 时，推迟工具的 token 达到上下文窗口的 10% 才搜索，没到也内联。',
       },
     ],
   },
@@ -36,7 +36,7 @@ const REGISTRY_INSIGHTS: VolumeTwoInsight[] = [
       },
       {
         label: '单步引用快照（ToolStep）',
-        text: '每步发请求前拍下当前工具对象引用快照，执行前严格比对引用；若中途被热替换则安全返回工具未找到，让模型下轮按新定义重试，绝不拿旧参数调新实现。',
+        text: '每步发请求前 ToolStep.capture() 记下工具对象引用，执行时用 === 比对。思考期间换成新实例或卸掉，本步还没开始的调用返回 UNKNOWN_TOOL。新定义要等下一步重新 capture，这一步不会自动改去调用新实例。',
       },
     ],
   },
@@ -45,7 +45,7 @@ const REGISTRY_INSIGHTS: VolumeTwoInsight[] = [
     tone: 'neutral',
     heading: '静态清单启动快 vs 动态注册表支撑热插拔与多代理裁剪',
     summary:
-      '产品形态固定、追求启动速度时，静态清单加分区排序与延迟加载最直接；底座需要插件热重载和多子代理独立裁剪工具集时，动态注册表加单步引用快照是必备基础。',
+      '产品形态固定、追求启动速度时，静态清单、分区排序和 SearchExtraTools 最直接；底座需要插件热重载和按 Agent 裁剪工具集时，动态注册表加 ToolStep 快照把同一步的工具引用锁住。',
   },
 ];
 
@@ -57,11 +57,11 @@ const CONCURRENCY_PTC_INSIGHTS: VolumeTwoInsight[] = [
     points: [
       {
         label: '流式提前派发',
-        text: 'StreamingToolExecutor 在模型吐字期间，每闭合一个并发安全工具块就立刻并发启动（静态批量路径默认 10 并发上限），把只读 I/O 重叠进模型生成窗口。',
+        text: 'StreamingToolExecutor 在模型吐字期间，每闭合一个 isConcurrencySafe(input) 为真的块就启动。这条流式路径没有数字并发上限。静态路径 runToolsConcurrently() 才用 getMaxToolUseConcurrency()，默认 10，可用 CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY 覆盖。',
       },
       {
         label: '按入参判定安全与保序',
-        text: '默认全串行，由接收具体入参的 isConcurrencySafe(input) 门控并发（与 isReadOnly 分立，如 ls 并发、rm 独占）；写操作独占排队，同批命令报错联动取消兄弟，最终按原始调用顺序（FIFO）交付。',
+        text: 'TOOL_DEFAULTS 里 isConcurrencySafe 默认为 false，与 isReadOnly 分开判断。返回 false 的调用独占排队。只有 Bash 出错才经 siblingAbortController.abort(\'sibling_error\') 取消同批正在执行的工具；Read、WebFetch 失败不级联。结果按模型输出顺序交付。',
       },
     ],
   },
@@ -72,11 +72,11 @@ const CONCURRENCY_PTC_INSIGHTS: VolumeTwoInsight[] = [
     points: [
       {
         label: '原生上限 10 滑动并发',
-        text: '原生模式下先写完回复日志拿序号，再进入上限 10 的滑动并发池与写独占屏障。',
+        text: '原生模式等整步回复落盘后，再进 DEFAULT_MAX_PARALLEL_TOOL_CALLS（10）的滑动池。已启动的调用记下 tool/call 的 seq，结果按模型顺序提交。exclusive 调用是屏障，不跳过它去跑后面的调用。',
       },
       {
         label: 'PTC 代码编排（一行不改工具）',
-        text: '切换根注册表（setRoot）即可将全部工具暴露为独立 OS 沙箱内的编程接口：百万字中间数据留在沙箱内存就地过滤，默认丢弃 return 值、仅 inspect() 输出进上下文，支持跨轮保变量（Scoped REPL，重启丢失自动提醒）。',
+        text: 'setRoot() 换成 PTC 根注册表后，getAll() 只返回 run_code，其余工具写成系统提示词里的 SDK 声明。discardCompletion 为 true，return 不进上下文，只有 inspect() 送出。默认 persistent-in-memory 按 stateOwner 跨轮保留变量；环境失效时发 ptc-runtime/state-lost。maxOldGenerationSizeMb 默认 512。',
       },
     ],
   },
@@ -85,7 +85,7 @@ const CONCURRENCY_PTC_INSIGHTS: VolumeTwoInsight[] = [
     tone: 'neutral',
     heading: 'PTC 不绕过审批与限额，且能统一编排跨环境与外部 MCP 工具',
     summary:
-      'bash 脚本放行后即脱离工具级细粒度审批，也无法直调远程 MCP；而 PTC 中每次 await tools.*() 都经 IPC 回宿主走完审批、独占屏障与按超时折算的硬调用限额（try/catch 无法绕过），并可统一串联内置、MCP 与多子代理工具。',
+      'bash 放行后不再逐次走工具审批，也不能直接调 MCP。PTC 里每次 await tools.*() 经子进程 birpc 回宿主，仍过审批和独占屏障。子调用限额是 maxSubCallsPerMinute（默认 1024）乘以超时分钟数；ptc-runtime-node 的 timeoutMs 默认 120_000，maxTimeoutMs 默认 600_000，所以默认上限是 2048 次。第 2049 次会 abort 这次运行并返回 CODE_RUN_FAILED，catch 住这一次也发不出后面的子调用。',
   },
 ];
 
@@ -93,11 +93,11 @@ const PIPELINE_INSIGHTS: VolumeTwoInsight[] = [
   {
     tag: 'Claude Code',
     tone: 'claude',
-    heading: '8 步调用流水线：前置钩子与分类器并行，允许显式改写入参',
+    heading: '8 步调用流水线：PreToolUse 可改入参，Bash 才并行分类器',
     points: [
       {
         label: '两阶段校验与参数修正',
-        text: '经 Zod 模式与自定义规则校验后，PreToolUse 钩子与命令分类器并行运行，允许显式返回 updatedInput 修正参数（如补全路径或注入默认值）。',
+        text: '经 Zod 与 validateInput() 之后跑 PreToolUse。工具名是 Bash 时，startSpeculativeClassifierCheck() 会先启动，和钩子重叠。钩子可以返回 updatedInput，替换这一次的入参。',
       },
       {
         label: '8 源拒绝优先与三道体积防线',
@@ -133,11 +133,11 @@ const CROSS_ENV_MCP_INSIGHTS: VolumeTwoInsight[] = [
   {
     tag: '跨环境执行与隔离',
     tone: 'neutral',
-    heading: '直连本机叠加三档隔离 vs 接口/后端/工具三层解耦切 SSH',
+    heading: '本机进程、可选沙箱与远端 vs 接口 / 后端 / 工具三层切 SSH',
     points: [
       {
         label: 'Claude Code',
-        text: '直连本机 API 深度集成终端体验，按需叠加三档隔离：本机 OS 沙箱（sandbox-exec / bwrap）、Git Worktree 独立目录与整会话迁云端远程环境（CCR）。',
+        text: '文件和 Bash 直接调用本机进程。OS 沙箱走 @anthropic-ai/sandbox-runtime，Linux 路径的注释写的是 bwrap。EnterWorktreeTool 另开 Git Worktree；CCR 把整段会话迁到远端环境。',
       },
       {
         label: 'DeepSeek Harness',
@@ -152,11 +152,11 @@ const CROSS_ENV_MCP_INSIGHTS: VolumeTwoInsight[] = [
     points: [
       {
         label: 'Claude Code',
-        text: '传输层支持 stdio / SSE / SSE-IDE / HTTP / WebSocket / SDK 共 6 种传输（配置类型共 8 种，含 ws-ide 与 claudeai-proxy）与 7 层作用域，内置 OAuth 2.0 + PKCE 自动续期，超 25K Token 输出自动截断并压缩图片。',
+        text: 'TransportSchema 有 7 个值：stdio、sse、sse-ide、http、ws、sdk、claudeai-proxy。McpServerConfigSchema 是 8 种配置，比传输枚举多出 ws-ide。ConfigScopeSchema 有 7 个作用域。OAuth 走授权码加 PKCE。MCP 输出默认 DEFAULT_MAX_MCP_OUTPUT_TOKENS 25,000，超出就地截断，图片块先压缩。',
       },
       {
-        label: 'DeepSeek Harness 5 项生产加固',
-        text: '按本地配置名强制命名空间（mcp__本地名__工具名）防碰撞；宿主侧 load_tools 按需加载且不污染子代理；500ms~30s 指数退避自动重连（最多 10 次）；报错诊断与 MCP 错误结果密钥自动脱敏为 [redacted]；支持运行期热增删启停。',
+        label: 'mcp-client 命名、加载与重连',
+        text: 'publicToolName() 用本地配置名拼 mcp__<serverName>__<rawName>；名字被替换或超过 64 字符时才附 12 位 SHA-256。toolLoading 默认 eager；设成 on-demand 后用 mcp__<server>__load_tools 加载，只进当前 agent，子 agent 起步没有已加载工具。重连默认 500ms 起到 30s、最多 10 次。诊断里已解析的凭据换成 [redacted]。',
       },
     ],
   },
@@ -170,7 +170,7 @@ export function P03ToolsView() {
         numberLabel="8.1"
         shortLabel="工具注册、按需加载与热更新一致"
         title="几十上百个内置与 MCP 工具怎么避免塞爆上下文、不打碎缓存，并防止热更新错配？"
-        lead="工具定义一多动辄消耗 50K+ Token，随便增删还会击穿前缀缓存。下面对照静态分区排序与动态引用快照两种解法。"
+        lead="工具定义会占掉请求前缀，增删还会改掉 tools 数组。下面对照分区排序、本机工具搜索，以及按步锁定工具引用。"
         isFirst
         figure={<ToolRegistryDiscoverySvg />}
         insights={REGISTRY_INSIGHTS}

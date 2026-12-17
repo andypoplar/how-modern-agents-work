@@ -40,19 +40,19 @@ export function ToolRegistryDiscoverySvg() {
     {
       x: 482,
       w: 196,
-      tag: '步骤 3 · 延迟加载',
-      title: 'defer_loading 控上下文',
-      sub1: '开局仅常驻 3~5 个高频工具',
-      sub2: '其余延迟工具暂不进上下文前缀',
+      tag: '步骤 3 · 常驻与隐藏',
+      title: 'CORE_TOOLS 才进请求',
+      sub1: '其余工具默认不进 tools 数组',
+      sub2: 'standard 模式才全部内联',
       hi: false,
     },
     {
       x: 702,
       w: 186,
-      tag: '步骤 4 · 末尾展开',
-      title: 'ToolSearch 尾部加载',
-      sub1: '按名称或关键词搜索工具',
-      sub2: '在对话末尾展开不破缓存',
+      tag: '步骤 4 · 本机搜索',
+      title: 'SearchExtraTools',
+      sub1: 'select: / 关键词 / +前缀',
+      sub2: '再经 ExecuteExtraTool 调用',
       hi: false,
       done: true,
     },
@@ -92,7 +92,7 @@ export function ToolRegistryDiscoverySvg() {
       tag: '步骤 4 · 防热更错配',
       title: '执行前严格引用校验',
       sub1: '比对快照与当前注册引用',
-      sub2: '中途被替换则返回未找到',
+      sub2: '中途被替换则报 UNKNOWN_TOOL',
       hi: false,
       done: true,
     },
@@ -127,7 +127,7 @@ export function ToolRegistryDiscoverySvg() {
         Claude Code
       </text>
       <text x="140" y="80" fill="var(--color-text-secondary)" fontSize="10.8" fontWeight="600" fontFamily={FONT}>
-        编译期静态清单 + 内置/MCP 分区排序保前缀缓存 + API 侧延迟加载按需展开
+        编译期静态清单 + 内置/MCP 分区排序保前缀缓存 + SearchExtraTools 本机按需发现
       </text>
 
       {ccSteps.map((s, i) => (
@@ -356,7 +356,7 @@ export function ConcurrencyAndPtcSvg() {
         DeepSeek Harness
       </text>
       <text x="172" y="241" fill="var(--color-text-primary)" fontSize="11.2" fontWeight="800" fontFamily={FONT}>
-        原生上限 10 滑动并发池 + 一键切换 PTC 代码沙箱（把 20 轮往返压成 1 段代码）
+        原生上限 10 滑动并发池 + 切到 PTC 后多轮往返收成一次 run_code
       </text>
 
       {/* Left: Switch Root Registry */}
@@ -366,7 +366,7 @@ export function ConcurrencyAndPtcSvg() {
       </text>
       <rect x="42" y="294" width="142" height="36" rx="8" fill="var(--color-bg-nested)" />
       <text x="113" y="311" textAnchor="middle" fill="var(--color-text-primary)" fontSize="9.2" fontWeight="700" fontFamily={FONT}>
-        原生模式：先写日志
+        原生：整步落盘后调度
       </text>
       <text x="113" y="324" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8.6" fontFamily={FONT}>
         上限 10 滑动池 + 写屏障
@@ -391,13 +391,13 @@ export function ConcurrencyAndPtcSvg() {
         Promise.all(files.map(tools.read))
       </text>
       <text x="346" y="328" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.8" fontFamily={FONT}>
-        百万字中间数据留在沙箱内存就地过滤
+        中间结果留在沙箱，默认只送 inspect()
       </text>
       <text x="346" y="357" textAnchor="middle" fill="var(--color-text-primary)" fontSize="9.2" fontWeight="700" fontFamily={FONT}>
         跨轮保留变量（Scoped REPL）
       </text>
       <text x="346" y="375" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8.6" fontFamily={FONT}>
-        512 MiB 堆上限 · 超时总额度防死循环
+        堆默认 512 MiB · 2 分钟约 2048 次调用
       </text>
 
       {/* IPC Roundtrip to Host */}
@@ -405,7 +405,7 @@ export function ConcurrencyAndPtcSvg() {
 
       <rect x="498" y="262" width="200" height="128" rx="12" fill="var(--color-bg-surface)" />
       <text x="598" y="284" textAnchor="middle" fill={dsh} fontSize="9.6" fontWeight="800" fontFamily={FONT}>
-        每次子调用经 IPC 回宿主
+        每次子调用经 birpc 回宿主
       </text>
       <text x="598" y="307" textAnchor="middle" fill="var(--color-text-primary)" fontSize="9.6" fontWeight="700" fontFamily={FONT}>
         完整走完权限审批与限额
@@ -471,9 +471,9 @@ export function ToolExecutionPipelineSvg() {
       x: 202,
       w: 170,
       tag: '步骤 3 · 允许改参',
-      title: '前置钩子 ∥ 分类器',
-      sub1: 'PreToolUse 并行安检',
-      sub2: '可显式返回新参数',
+      title: 'PreToolUse 可改入参',
+      sub1: '钩子返回 updatedInput',
+      sub2: '仅 Bash 重叠启动分类器',
       hi: true,
     },
     {
@@ -659,10 +659,10 @@ export function CrossEnvAndMcpSvg() {
       title: '跨环境执行与隔离',
       sub1: '本机 / 容器沙箱 / 远端 SSH',
       sub2: '如何迁移工具并防误操作？',
-      ccTitle: '直连本机 API + 三档按需隔离',
-      ccLine1: '• 工具直连本机换取细腻终端体验与 23 项命令检查',
-      ccLine2: '• 隔离沙箱：macOS sandbox-exec / Linux bwrap',
-      ccLine3: '• 并行改同仓用 Git Worktree；彻底隔离迁云端 CCR',
+      ccTitle: '本机进程 + 可选沙箱与远端',
+      ccLine1: '• 文件与 Bash 直接调用本机进程',
+      ccLine2: '• OS 沙箱走 sandbox-runtime，Linux 为 bwrap',
+      ccLine3: '• Worktree 另开目录；CCR 迁整段会话',
       dshTitle: '接口 / 后端 / 工具三层解耦',
       dshLine1: '• 上层工具只调抽象接口（ctx.fs / ctx.shell）',
       dshLine2: '• 换后端配置即可零改动切容器或远端 SSH 主机',
@@ -675,14 +675,14 @@ export function CrossEnvAndMcpSvg() {
       title: '大规模 MCP 接入',
       sub1: '连接几十上百外部服务',
       sub2: '传输、按需、重连与脱敏',
-      ccTitle: '6 种传输 / 8 种配置 + OAuth 续期',
-      ccLine1: '• 传输含 stdio/SSE/HTTP/WS/SDK 等 6 种（配置 8 种）',
-      ccLine2: '• 支持 OAuth 2.0 + PKCE 自动刷新凭据与 7 层作用域',
-      ccLine3: '• 单次 MCP 输出超 25K Token 截断并压缩图片',
-      dshTitle: '面向生产的 5 项安全与稳定性加固',
-      dshLine1: '• 按本地配置名限定命名，防止远程服务改名覆盖工具',
-      dshLine2: '• 宿主侧按需加载（不绑模型厂商）+ 退避重连原子切换',
-      dshLine3: '• 报错诊断与 MCP 错误结果中的凭据自动脱敏 [redacted]',
+      ccTitle: '传输枚举 7 种 / 配置 8 种',
+      ccLine1: '• stdio / sse / http / ws / sdk / proxy',
+      ccLine2: '• 配置多出 ws-ide；作用域共 7 个',
+      ccLine3: '• OAuth + PKCE；输出默认 25,000 Token',
+      dshTitle: 'mcp-client：命名、按需与重连',
+      dshLine1: '• 用本地配置名拼工具名，超长才附哈希',
+      dshLine2: '• 默认 eager；on-demand 才 load_tools',
+      dshLine3: '• 重连 500ms～30s，最多 10 次；凭据打码',
     },
   ];
 

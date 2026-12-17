@@ -33,7 +33,7 @@ export function OrchestrationPatternsSvg() {
       viewBox="0 0 920 372"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="四大正统 Agent 编排架构光谱图：确定性工作流、先规划后执行、单 Agent 自主循环 ReAct、多 Agent 协作"
+      aria-label="四类常见 Agent 控制流：确定性工作流、先规划后执行、单 Agent 自主循环 ReAct、多 Agent 协作"
     >
       <defs>
         <linearGradient id={`p00-orch-grad-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
@@ -59,13 +59,13 @@ export function OrchestrationPatternsSvg() {
       {/* Top Axis Rail */}
       <rect x="16" y="10" width="888" height="60" rx="14" fill="var(--color-bg-nested)" />
       <text x="34" y="31" fill={warn} fontSize="11.5" fontWeight="700" fontFamily={FONT}>
-        ← 代码控路径（确定性高 · 成本有界 · 可审计）
+        ← 代码决定下一步（路径写死 · 成本有界 · 可审计）
       </text>
       <text x="460" y="31" textAnchor="middle" fill="var(--color-text-muted)" fontSize="10.8" fontWeight="600" fontFamily={FONT}>
         编排层核心分水岭：谁决定下一步？
       </text>
       <text x="886" y="31" textAnchor="end" fill={dsh} fontSize="11.5" fontWeight="700" fontFamily={FONT}>
-        模型控路径（自主度高 · 应对开放任务）→
+        模型决定下一步（看结果再选动作）→
       </text>
 
       <rect x="64" y="46" width="792" height="5" rx="2.5" fill={`url(#p00-orch-grad-${uid})`} opacity="0.35" />
@@ -245,7 +245,7 @@ export function OrchestrationPatternsSvg() {
           架构 04
         </text>
         <text x="892" y="109.5" textAnchor="end" fill={dsh} fontSize="9.8" fontWeight="700" fontFamily={FONT}>
-          水平分治
+          分治协作
         </text>
         <text x="704" y="138" fill="var(--color-text-primary)" fontSize="13.8" fontWeight="800" fontFamily={FONT}>
           多 Agent 协作拓扑
@@ -433,9 +433,9 @@ export function DualHarnessSvg({ aspectId }: { aspectId: DualDivergenceId }) {
           <rect x="32" y="60" width="404" height="214" rx="14" fill="var(--color-bg-surface)" />
           {[
             { x: 48, y: 76, w: 180, name: 'query.ts 主循环', sub: '固定 async function*' },
-            { x: 240, y: 76, w: 180, name: '内置工具 + 5 级压缩', sub: '直接调用 · 零调度开销' },
-            { x: 48, y: 140, w: 180, name: '自研 React/Ink UI', sub: '轻量终端渲染引擎' },
-            { x: 240, y: 140, w: 180, name: '内部实验开关', sub: '发行构建时按需裁剪', dashed: true },
+            { x: 240, y: 76, w: 180, name: '内置工具 + 5 级压缩', sub: '进程内直接调用' },
+            { x: 48, y: 140, w: 180, name: 'React + 自研 Ink', sub: '终端渲染 src/ink' },
+            { x: 240, y: 140, w: 180, name: '编译期 feature()', sub: '发行构建物理删除', dashed: true },
           ].map((box) => (
             <g key={box.name}>
               <rect
@@ -466,7 +466,7 @@ export function DualHarnessSvg({ aspectId }: { aspectId: DualDivergenceId }) {
           </text>
 
           <text x="32" y="302" fill="var(--color-text-primary)" fontSize="11.4" fontWeight="700" fontFamily={FONT}>
-            收益：启动 ~235ms、调用链一条直线、排障极直观
+            收益：启动关键路径约 235ms、调用链一条直线、排障直观
           </text>
           <text x="32" y="324" fill="var(--color-text-secondary)" fontSize="10.8" fontFamily={FONT}>
             代价：运行期无法用配置把主循环或存储整块替换
@@ -508,7 +508,7 @@ export function DualHarnessSvg({ aspectId }: { aspectId: DualDivergenceId }) {
             卸载自动清理（ctx.effect / ctx.on）
           </text>
           <text x="516" y="238" fill="var(--color-text-secondary)" fontSize="10.3" fontFamily={FONT}>
-            启动时记账注册项，卸载或初始化失败时逆序清零（0 残留）
+            经 ctx.effect 登记 disposer，卸载或初始化失败时逆序撤销
           </text>
 
           <text x="484" y="302" fill="var(--color-text-primary)" fontSize="11.4" fontWeight="700" fontFamily={FONT}>
@@ -546,7 +546,7 @@ export function DualHarnessSvg({ aspectId }: { aspectId: DualDivergenceId }) {
 
           <rect x="48" y="140" width="372" height="48" rx="11" fill={ccSoft} />
           <text x="234" y="160" textAnchor="middle" fill={cc} fontSize="11.2" fontWeight="800" fontFamily={MONO}>
-            src/Tool.ts 统一契约（约 20 字段）
+            src/Tool.ts 的 Tool 接口
           </text>
           <text x="234" y="178" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.8" fontFamily={FONT}>
             Zod 校验 · 只读/并发标记 · 权限审批 · 终端自渲染
@@ -556,10 +556,10 @@ export function DualHarnessSvg({ aspectId }: { aspectId: DualDivergenceId }) {
 
           <rect x="48" y="214" width="372" height="46" rx="11" fill="var(--color-bg-nested)" />
           <text x="234" y="234" textAnchor="middle" fill="var(--color-text-primary)" fontSize="11.2" fontWeight="700" fontFamily={FONT}>
-            直连本机 API（隔离靠 OS 沙箱 / Worktree / 云端 CCR）
+            直连本机 API（OS 沙箱 / Worktree / CCR）
           </text>
           <text x="234" y="251" textAnchor="middle" fill="var(--color-text-muted)" fontSize="9.8" fontFamily={FONT}>
-            开发新工具极直接，无多层接口跳转成本
+            CCR = Claude Code Remote，云端远程会话
           </text>
 
           <text x="32" y="302" fill="var(--color-text-primary)" fontSize="11.4" fontWeight="700" fontFamily={FONT}>
@@ -655,11 +655,10 @@ export function DualHarnessSvg({ aspectId }: { aspectId: DualDivergenceId }) {
             Append-only .jsonl.zstd（旧行永不改写）
           </text>
           {[
-            { x: 516, w: 54, label: '0:user', bg: 'var(--color-bg-surface)', fg: 'var(--color-text-primary)' },
-            { x: 576, w: 54, label: '1:asst', bg: 'var(--color-bg-surface)', fg: 'var(--color-text-primary)' },
-            { x: 636, w: 54, label: '2:tool', bg: 'var(--color-bg-surface)', fg: 'var(--color-text-primary)' },
-            { x: 696, w: 76, label: '3:attempt', bg: 'var(--color-danger-soft)', fg: 'var(--color-danger)' },
-            { x: 778, w: 78, label: '4:replace', bg: dshSoft, fg: dsh },
+            { x: 516, w: 70, label: 'user', bg: 'var(--color-bg-surface)', fg: 'var(--color-text-primary)' },
+            { x: 594, w: 70, label: 'asst', bg: 'var(--color-bg-surface)', fg: 'var(--color-text-primary)' },
+            { x: 672, w: 70, label: 'tool', bg: 'var(--color-bg-surface)', fg: 'var(--color-text-primary)' },
+            { x: 750, w: 106, label: 'attempt', bg: 'var(--color-danger-soft)', fg: 'var(--color-danger)' },
           ].map((ev) => (
             <g key={ev.label}>
               <rect x={ev.x} y="108" width={ev.w} height="32" rx="8" fill={ev.bg} />
@@ -669,8 +668,8 @@ export function DualHarnessSvg({ aspectId }: { aspectId: DualDivergenceId }) {
             </g>
           ))}
 
-          <line x1="590" y1="156" x2="590" y2="180" stroke={dsh} strokeWidth="1.8" markerEnd={`url(#${arrDSH})`} />
-          <line x1="782" y1="156" x2="782" y2="180" stroke={dsh} strokeWidth="1.8" markerEnd={`url(#${arrDSH})`} />
+          <line x1="620" y1="156" x2="591" y2="180" stroke={dsh} strokeWidth="1.8" markerEnd={`url(#${arrDSH})`} />
+          <line x1="803" y1="156" x2="782" y2="180" stroke={dsh} strokeWidth="1.8" markerEnd={`url(#${arrDSH})`} />
 
           <rect x="500" y="184" width="182" height="74" rx="11" fill={dshSoft} />
           <text x="514" y="206" fill={dsh} fontSize="10.8" fontWeight="800" fontFamily={FONT}>
@@ -680,7 +679,7 @@ export function DualHarnessSvg({ aspectId }: { aspectId: DualDivergenceId }) {
             deriveMessages() 重算
           </text>
           <text x="514" y="244" fill="var(--color-text-secondary)" fontSize="9.6" fontFamily={FONT}>
-            跳过失败 attempt · 读取压缩块
+            跳过 attempt，读 replace 摘要
           </text>
 
           <rect x="692" y="184" width="180" height="74" rx="11" fill="var(--color-bg-nested)" />
@@ -804,7 +803,7 @@ export function EvolutionRoadmapSvg() {
         STAGE 03
       </text>
       <text x="484" y="74" fill="var(--color-text-primary)" fontSize="14" fontWeight="800" fontFamily={FONT}>
-        按需引入多 Agent
+        引入子 Agent
       </text>
       <text x="484" y="94" fill={ok} fontSize="10.2" fontWeight="600" fontFamily={FONT}>
         隔离上下文，而非拟人角色扮演
@@ -817,7 +816,7 @@ export function EvolutionRoadmapSvg() {
         · 专职领域按 Handoff 清晰交接
       </text>
       <text x="496" y="172" fill="var(--color-text-secondary)" fontSize="10.4" fontFamily={FONT}>
-        · 设深度与并发硬上限防空烧
+        · 设深度与并发上限，防止无界嵌套
       </text>
       <text x="484" y="218" fill="var(--color-text-muted)" fontSize="9.8" fontWeight="600" fontFamily={FONT}>
         升级信号：
@@ -854,7 +853,7 @@ export function EvolutionRoadmapSvg() {
         核心代价：
       </text>
       <text x="716" y="236" fill="var(--color-text-secondary)" fontSize="10" fontFamily={FONT}>
-        契约与平台基建投入高，按需上马
+        契约与平台基建投入高，确认瓶颈后再上
       </text>
 
       {/* Bottom Consensus Principle */}

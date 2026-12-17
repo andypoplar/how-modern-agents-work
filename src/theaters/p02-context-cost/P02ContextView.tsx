@@ -13,11 +13,11 @@ const PROMPT_CACHE_INSIGHTS: VolumeTwoInsight[] = [
   {
     tag: '为什么前缀缓存最关键',
     tone: 'neutral',
-    heading: '命中 KV Cache 可把输入成本压低约 90%，前提是开头逐字节稳定',
+    heading: '命中后的缓存读取按输入价的约 10% 计，前提是开头逐字节一致',
     points: [
       {
-        label: '复利效应',
-        text: '多轮 Agent 每步都要重发系统提示词、工具清单与历史上下文，跑几十轮输入量轻易破百万 Token；命中前缀缓存后读取成本降至约 1/10 并显著压低首字延迟。',
+        label: '每轮重发',
+        text: '多轮 Agent 每步都要重发系统提示词、工具清单与历史。前缀逐字节一致时，服务端复用已有 KV Cache，缓存读取大约按基础输入价的 10% 计。',
       },
       {
         label: '严格逐字匹配',
@@ -28,19 +28,19 @@ const PROMPT_CACHE_INSIGHTS: VolumeTwoInsight[] = [
   {
     tag: 'Claude Code',
     tone: 'claude',
-    heading: '静态/动态切分 + 两处显式断点，首轮锁定缓存键并哈希归因断裂',
+    heading: 'splitSysPromptPrefix() 切静态/动态，system 与 messages 各打一处 cache_control',
     points: [
       {
-        label: '静态段共享缓存',
-        text: '按 tools → system → messages 排布，在静态规则末尾打第 1 个 cache_control 断点（无个人 MCP 时可享全局共享缓存，装 MCP 后降级为组织共享，新会话或清空仍命中 50K~100K 基础前缀）。',
+        label: '静态段的 cacheScope',
+        text: '请求顺序是 tools → system → messages。system 上的断点把前面的工具数组一并算进前缀。shouldUseGlobalCacheScope() 为真且未跳过时，边界前的静态段 cacheScope 为 global；MCP 触发 skipGlobalCacheForSystemPrompt 时整段降为 org。动态段在全局模式下 cacheScope 为 null。',
       },
       {
         label: '动态信息后置',
-        text: '输出风格与开场 Git 快照（截断 2,000 字）切到边界之后，每轮重算段须标明理由；CLAUDE.md 放入 messages[0]，记忆与技能以提醒追在末尾，第 2 个断点随最新回复后移。',
+        text: '输出风格在 SYSTEM_PROMPT_DYNAMIC_BOUNDARY 后面的动态段里。Git 快照由 appendSystemContext() 接到 system 数组末尾，超过 MAX_STATUS_CHARS（1,000 字符）就截断。每轮重算的段走 DANGEROUS_uncachedSystemPromptSection，调用处要写明为什么必须打断缓存。CLAUDE.md 单独作为第一条 meta user 消息，包在 project-instructions 里；日期和其他用户上下文放在下一条 system-reminder。记忆和技能也以 system-reminder 追在末尾。addCacheBreakpoints() 把第 2 个 cache_control 标在最新消息上。',
       },
       {
-        label: '锁定参数与断裂归因',
-        text: '1 小时缓存时长与 4 个 Beta 请求头参与服务端缓存键计算，首轮即锁死直到清空或压缩；请求前记录哈希，命中骤降时自动排查是 TTL 过期、客户端变动还是服务端驱逐。',
+        label: 'TTL 锁存与断裂归因',
+        text: '首轮 setPromptCache1hEligible() 把 1 小时 TTL 资格记在进程里：内部用户，或未超额的 Claude.ai 订阅，且 querySource 落在 tengu_prompt_cache_1h_config 的允许列表里。没资格就不发 1 小时 TTL。AFK、fast mode、cache editing 的 beta 头一旦发出就粘住；/clear 和 /compact 只清这三个锁存，不清 1 小时资格。PROMPT_CACHE_BREAK_DETECTION 打开时，cache_read_input_tokens 比上次降超过 5% 且绝对下降不少于 2,000，才记为断裂。',
       },
     ],
   },
@@ -58,8 +58,8 @@ const PROMPT_CACHE_INSIGHTS: VolumeTwoInsight[] = [
         text: '运行中途插件增删绝不回改第 0 条，仅在末尾追加原生 role: "system" 补丁，待后续压缩时再统一合并重整回新的第 0 条。',
       },
       {
-        label: '四重覆盖保障',
-        text: '依靠贴近当前提问的近因效应、与第 0 条平级的原生 system 权限、明文替代或作废声明，以及单头 system 协议下适配器自动合并回顶部确保生效。',
+        label: '补丁如何生效',
+        text: '变更段带 replacement，卸载段带 retirement，追加成 role: "system" 的 system/message。适配器 systemPromptUpdate 为 in-history 时留在历史末尾；只认单头 system 的协议在序列化时并回顶部。',
       },
     ],
   },
@@ -69,15 +69,15 @@ const COMPACTION_LADDER_INSIGHTS: VolumeTwoInsight[] = [
   {
     tag: 'Claude Code · L1 & L2',
     tone: 'claude',
-    heading: 'L1 超大输出存磁盘 + L2 历史剪裁（History Snip），先清大块头与无效探索',
+    heading: 'L1 applyToolResultBudget() 存磁盘，L2 在 HISTORY_SNIP 打开时按 removedUuids 剪历史',
     points: [
       {
         label: 'L1 工具结果预算（零费用）',
-        text: '单条工具输出超 50,000 字符直接存磁盘文件，上下文只留路径与前 2KB 预览（按需用 Read 回查），并持久化替换决策确保重启后占位字节一致护缓存。',
+        text: '单条工具输出超 50,000 字符直接存磁盘文件，上下文只留路径与前 2,000 字节预览（按需用 Read 回查），并持久化替换决策确保重启后占位字节一致护缓存。',
       },
       {
-        label: 'L2 历史剪裁（History Snip）',
-        text: '按模型挑出的无效探索 UUID 或 /force-snip 边界精准剥离早期旧消息，同时把释放的估算 Token 传入 L5 阈值公式扣减，避免因旧 usage 虚高过早触发全量摘要。',
+        label: 'L2 History Snip',
+        text: 'HISTORY_SNIP 打开后，模型调用 Snip 传入 message_ids，或使用 /force-snip。snipCompactIfNeeded() 按 snip_boundary.removedUuids 从发给模型的数组里拿掉这些消息，并把 tokensFreed 从 autocompact 阈值里扣掉。',
       },
     ],
   },
@@ -87,16 +87,16 @@ const COMPACTION_LADDER_INSIGHTS: VolumeTwoInsight[] = [
     heading: 'L3（Microcompact）按缓存冷热走互斥路径，兼顾清理与热前缀保护',
     points: [
       {
-        label: '冷路径 A（离开 >60 分钟）',
-        text: '缓存已过期必重传，直接在本地将 8 类常见工具早期结果改为占位符、仅留最近 5 条，顺带减少缓存写入费。',
+        label: '冷路径（tengu_slate_heron）',
+        text: '默认 enabled: false，gapThresholdMinutes: 60，keepRecent: 5。打开后，距上一条 assistant 超过 60 分钟，就把 Read、Bash、PowerShell、Grep、Glob、WebSearch、WebFetch、Edit、Write 的更早结果改成占位符。',
       },
       {
-        label: '热路径 B（累计 >10 条旧工具）',
-        text: '本地消息一字不改以保住 100K+ 热前缀，改发服务端 cache_edits 指令就地删旧结果，并在后续请求持续按原位重发该指令保持字节一致。',
+        label: '热路径（cache_edits）',
+        text: '要同时有特性 CACHED_MICROCOMPACT、环境变量 CLAUDE_CACHED_MICROCOMPACT=1、模型名匹配 Claude 4，并且 CACHE_EDITING_BETA_HEADER 非空。可压缩结果超过 10 条才删。本地消息不改，改发 cache_edits，再经 pinCacheEdits() 原位重发。这份源码里该 beta 头常量是空字符串，注释写明带上 cache_edits 会返回 400，所以当前快照发不出这条路径。',
       },
       {
-        label: 'API 原生策略（路径 C）',
-        text: '清理旧工具强制设 140K 下限（避免省少量 Token 赔掉整段重写费），闲置超 1 小时才放开清理旧思考块。',
+        label: 'API context_management',
+        text: 'clear_tool_uses_20250919 在这份源码里默认开，USE_API_CLEAR_TOOL_RESULTS=0 可关。输入超过 180,000 时 clear_at_least 为 140,000。思考块要闲置超过 1 小时，才从保留全部改成只留最近一轮。',
       },
     ],
   },
@@ -110,31 +110,31 @@ const COMPACTION_LADDER_INSIGHTS: VolumeTwoInsight[] = [
         text: '不改原始数组，由后台子代理把早期连续段预压成短摘要暂存：约 90% 水位渐进提交、95% 阻塞补做，并在约 93% 主动抑制 L5 防止提前覆盖细粒度上下文；撞 413 时一次性全量提交。',
       },
       {
-        label: 'L5 全量摘要（Autocompact）',
-        text: '前四级仍压不住时触发：先试 5a 直接复用本会话持续维护的 summary.md 工作笔记（免调模型），没有再走 5b 调子代理按 9 段模板生成摘要。',
+        label: 'L5 Autocompact',
+        text: 'tengu_session_memory 与 tengu_sm_compact 都为真时，先走 trySessionMemoryCompaction()，用本会话 session-memory/summary.md，免去这次摘要调用。ENABLE_CLAUDE_CODE_SM_COMPACT 可以强制打开，DISABLE_CLAUDE_CODE_SM_COMPACT 可以关掉。没有可用笔记再走 compactConversation()：无工具子代理按 9 段模板写摘要。连续失败达到 MAX_CONSECUTIVE_AUTOCOMPACT_FAILURES（3）即停止。',
       },
     ],
   },
   {
-    tag: 'DeepSeek Harness · 4 级插件流水线',
+    tag: 'DeepSeek Harness · 压缩插件',
     tone: 'deepseek',
-    heading: '4 级独立插件通过只追加日志协同：入库留头尾 → 阈值门控 → 免费剪裁 → 兜底摘要',
+    heading: 'spill-policy 先截断，compaction-basic 按阈值决定是否交给 pruner、image-offload 和摘要',
     points: [
       {
-        label: '1 级：入日志前留头尾存盘',
-        text: '扣掉提示语开销精准留头 50% + 尾 50%（保住环境与末尾堆栈），全文存盘回查；read 工具豁免防循环存盘，PTC 脚本仍拿完整原值，不伤旧缓存。',
+        label: 'spill-policy',
+        text: '工具结果进历史前，先扣掉省略提示的 Token，再把剩余行内预算对半：开头留一半、结尾留一半，中间省略并存盘。read 不溢写。PTC 程序仍拿到完整原值。旧历史不改。',
       },
       {
-        label: '2 级：统一容量阈值门控',
-        text: '由计量服务按 min(窗口 × 80%, 窗口 − 输出预留 − 65,536) 把关，未触线绝不改动上下文。',
+        label: 'compaction-basic 阈值',
+        text: 'thresholdTokens = min(窗口 × thresholdRatio, 窗口 − 输出预留 − headroomTokens)。默认 thresholdRatio 0.8、headroomTokens 65,536。未到线不改上下文。',
       },
       {
-        label: '3 级：零模型费工具裁剪与图片卸载',
-        text: '旧工具裁剪按完整字符（不切碎 emoji）将超 8,192 字旧输出剪为前 4,096 + 后 1,024 字（降回安全线直接跳过摘要）；多模态超限按时间卸载最老的 K 张图换路径占位且不扣重试次数。',
+        label: 'pruner 与 image-offload',
+        text: 'compaction-tool-result-pruner 按 Unicode 码点把超过 8,192 的 tool/result 剪成前 4,096 + 后 1,024。剪完降到阈值以下就不再摘要。compaction-image-offload 接到 IMAGE_OFFLOAD_REQUIRED 后，按时间卸载最早的 K 张图，不扣正常重试次数。',
       },
       {
-        label: '4 级：兜底全量摘要',
-        text: '免费插件全部压完仍超阈值，才触发全量摘要并向日志追加替换区间。',
+        label: 'compaction-basic 摘要',
+        text: '仍超阈值才摘要。默认保留 (窗口 − 输出预留) × retainRatio，retainRatio 默认 0.16，且不拆开 tool_call 与 tool/result。先写 compaction/start，摘要返回非空文本后再写 compaction/summary 与 compaction/end。',
       },
     ],
   },
@@ -144,15 +144,15 @@ const SUMMARY_MECHANICS_INSIGHTS: VolumeTwoInsight[] = [
   {
     tag: 'Claude Code',
     tone: 'claude',
-    heading: '优先复用会话笔记免调模型，压后立即恢复最近 5 个文件防失忆',
+    heading: '两个 flag 打开时复用会话笔记，压完由 runPostCompactCleanup() 补回最近文件',
     points: [
       {
         label: '优先用笔记、兜底 9 段模板',
-        text: '先复用后台持续维护的 summary.md 工作笔记（独立于长期记忆 MEMORY.md）并留尾部 10K~40K 原文；无笔记时派无工具子代理先草稿再按 9 段固定模板输出正式摘要，连败 3 次熔断。',
+        text: '两个 flag 都打开时，用本会话 session-memory/summary.md（路径带 sessionId，与跨会话的 MEMORY.md 不是同一份），并留尾部 10,000～40,000 Token 原文。没有可用笔记时，无工具子代理先写 analysis 再按 9 段模板输出 summary。连续失败 3 次停止。',
       },
       {
         label: '压后主动恢复工作现场',
-        text: '压缩完毕立刻按预算重新取回最近读过的 5 个文件（单文件 ≤ 5K）以及已激活技能与计划状态，防止立刻遗忘刚改过的代码细节。',
+        text: 'runPostCompactCleanup() 取回最近读过的 5 个文件（POST_COMPACT_MAX_TOKENS_PER_FILE = 5,000）以及已激活技能（预算 25,000 Token）和计划状态。',
       },
     ],
   },
@@ -163,20 +163,20 @@ const SUMMARY_MECHANICS_INSIGHTS: VolumeTwoInsight[] = [
     points: [
       {
         label: '回放原前缀省摘要费',
-        text: '绝不另起新系统提示词，而是逐字节原样回放第 0 条系统提示词、工具定义与历史原文，仅在末尾追加摘要指令，让摘要请求直接命中热缓存，并默认保留近期约 16% 有效容量原文。',
+        text: '摘要请求原样回放第 0 条 system/message、工具定义和要压缩的原文，只在末尾追加摘要指令。默认保留 (窗口 − 输出预留) × 0.16 的近期原文。',
       },
       {
         label: '跨模型切小窗平滑交接',
-        text: '从 1M 大窗切到 64K 小窗且新模型装不下历史时，先请上一个成功回答的旧大模型把历史压进 64K 内再交接；全程写持久锁防并发死锁，前端上翻历史一字不丢。',
+        text: '切到更小窗口、新模型装不下历史时，compactionAnsweredRoute 记下上一个真正回答过的模型，先用它把历史压进新窗口。compaction/start 在调用摘要模型之前写入。界面仍按 append 事件保留原文。',
       },
     ],
   },
   {
     tag: '核心取舍',
     tone: 'neutral',
-    heading: '压后主动恢复现场 vs 回放前缀省摘要费与跨模型切窗',
+    heading: '压后补回最近文件，或原样回放前缀再摘要',
     summary:
-      'Claude Code 围绕单模型长编码会话做到极致：用工作笔记省调用、压后补回关键文件；DeepSeek Harness 将只追加日志与前缀缓存复用到底，兼顾低摘要成本、多模型热切与原文零丢失。',
+      'Claude Code 在两个 flag 都打开时用本会话 summary.md 省掉这次摘要调用，压完再注入最近读过的文件。DeepSeek Harness 的摘要请求回放原前缀，切到更小窗口时先用 compactionAnsweredRoute 指向的旧模型写摘要。',
   },
 ];
 
@@ -188,33 +188,33 @@ const COST_GUARDS_INSIGHTS: VolumeTwoInsight[] = [
     points: [
       {
         label: 'Claude Code',
-        text: '倒序找最近一条带服务端精确 usage 的回复做基准锚点，仅对后续新增消息按字符粗估（普通文本约 4 字 1 Token、密集 JSON 约 2 字 1 Token），误差 ≤ 5% 且零网络延迟。',
+        text: 'tokenCountWithEstimation() 从后往前找到最近一条带服务端 usage 的回复做锚点，只对后面的新消息做 roughTokenCountEstimation()，默认约 4 个字符 1 个 Token。按文件扩展名估算时，json / jsonl / jsonc 才改用 2。这条消息估算不再为计数单独打接口。',
       },
       {
         label: 'DeepSeek Harness',
-        text: '独立计量服务回放持久日志，请求头不变时复用服务端 usage 并同时输出总用量与逐条用量，让压缩、进度条与遥测共用同一口径。',
+        text: '压缩读 tokenMeter.measure()。请求头和锚点一致时，用服务端 usage 做基线，再加上表面增量。tokenUsage 投影另记累计用量，不代替这次测量。',
       },
     ],
   },
   {
     tag: '02 预算、轮次与输出上限',
     tone: 'neutral',
-    heading: '严控单次输出预留与累计费用，防压缩后忘掉已花额度',
+    heading: '输出上限、maxBudgetUsd 与压缩后的 taskBudgetRemaining 分开记账',
     points: [
       {
         label: 'Claude Code',
-        text: '实测 99% 回复不超 5K，默认将输出上限卡在 8K，真遇截断再升至 64K 重试；外层核对 maxBudgetUsd 与 maxTurns，每次压缩把已耗额度从剩余预算扣减。',
+        text: 'tengu_otk_slot_v1 打开时，默认输出上限降到 CAPPED_DEFAULT_MAX_TOKENS 8,000（注释里的 p99 输出是 4,911）。没有 CLAUDE_CODE_MAX_OUTPUT_TOKENS 时，截断后升到 64,000 重试一次。特性默认关闭。没开时用 getModelMaxOutputTokens() 的 default：Opus 4.6 / 4.7 是 64,000，Sonnet 4.6 是 32,000，Claude 3 一代是 4,096 或 8,192。外层另有 maxBudgetUsd 与 maxTurns。压缩时 taskBudgetRemaining 扣掉压缩前的上下文 Token。',
       },
       {
         label: 'DeepSeek Harness',
-        text: '统一容量公式提前触发压缩；切换小模型前先按新窗口核验容量，装不下时安全回退且不丢用户输入。',
+        text: 'compaction-basic 用 thresholdTokens 提前触发压缩。切到更小窗口、新模型装不下时，摘要调用走 compactionAnsweredRoute 记下的上一个已回答模型。用户原文仍留在日志里。',
       },
     ],
   },
   {
-    tag: '03 慢工具超时与防重复空转',
+    tag: '03 超时与重复调用',
     tone: 'neutral',
-    heading: '外层硬上限兜底总费用，内层工具守卫叫停卡死与死循环',
+    heading: '外层用金额和轮次停住，内层用 timeout-policy 与 repeat-tool-reminder',
     points: [
       {
         label: 'Claude Code',
@@ -222,7 +222,7 @@ const COST_GUARDS_INSIGHTS: VolumeTwoInsight[] = [
       },
       {
         label: 'DeepSeek Harness',
-        text: '下沉两个工具期插件：超时策略对声明时限的工具（如网页抓取 30 秒）挂协作取消信号；重复调用提醒将参数按键排序，识别连续 3 / 5 / 8 次相同调用分级提醒（豁免轮询并穿透记待办防掩盖）。',
+        text: 'timeout-policy 只处理声明了 timeoutMs 的工具。web_fetch 的 fetchTimeoutMs 默认 30,000，到点返回 TOOL_TIMEOUT。repeat-tool-reminder 默认在第 3、5、8 次相同调用时注入提醒；参数按键排序后比对。restartCountAfter 里的成功调用清零，exclude 里的工具不加计数也不清零。这两个列表的库默认都是空的。',
       },
     ],
   },
@@ -235,8 +235,8 @@ export function P02ContextView() {
         id="sec-prompt-cache"
         numberLabel="7.1"
         shortLabel="上下文排布与前缀缓存"
-        title="多轮 Agent 动辄消耗数百万 Token，怎么排布上下文才能把输入成本压低近 90%？"
-        lead="决定成本与首字延迟的第一杠杆不是压缩，而是前缀缓存（Prompt Cache）——只要开头一字节不改，服务端就能直接复用前几十轮计算结果。"
+        title="多轮 Agent 每步都重发整段前缀，怎么排布上下文才能复用服务端已算过的 KV Cache？"
+        lead="前缀逐字节一致时，服务端复用已有 KV Cache，缓存读取大约按基础输入价的 10% 计。开头变动一个字节，该位置之后的缓存就失效。"
         isFirst
         figure={<PromptCacheLayoutSvg />}
         insights={PROMPT_CACHE_INSIGHTS}
@@ -246,7 +246,7 @@ export function P02ContextView() {
         id="sec-progressive-compaction"
         numberLabel="7.2"
         shortLabel="渐进式上下文压缩"
-        title="Claude Code 的 5 级压缩流水线与 DeepSeek Harness 的 4 级插件如何逐级减压且不打碎缓存？"
+        title="Claude Code 的 5 级压缩与 DeepSeek Harness 的 spill-policy、pruner、compaction-basic 如何逐级减压？"
         lead="直接调大模型写摘要既花钱又会清空热缓存，因此两套系统都将压缩拆成由轻到重的阶梯，尽可能用零费用局部清理解决水位压力。"
         figure={<ProgressiveCompactionSvg />}
         insights={COMPACTION_LADDER_INSIGHTS}
@@ -255,9 +255,9 @@ export function P02ContextView() {
       <VolumeTwoSection
         id="sec-summary-mechanics"
         numberLabel="7.3"
-        shortLabel="摘要压缩如何省钱又防“失忆”"
-        title="真走到全量摘要这一步时，怎么压低摘要成本、保留工作现场，并扛住大模型切小模型？"
-        lead="全量摘要落地有三个经典难点：重算历史很贵、压完忘掉刚改的文件、大窗切小窗装不下摘要请求。下面对照两套系统的解法。"
+        shortLabel="全量摘要如何省调用并留住现场"
+        title="真走到全量摘要时，怎么少调一次模型、留住刚读过的文件，并在切到更小窗口时还能装下请求？"
+        lead="全量摘要有三件要处理的事：重放历史要重算、压完后最近读过的文件不在上下文里、切到更小窗口时摘要请求本身可能装不下。"
         figure={<SummaryMechanicsSvg />}
         insights={SUMMARY_MECHANICS_INSIGHTS}
       />
@@ -265,9 +265,9 @@ export function P02ContextView() {
       <VolumeTwoSection
         id="sec-cost-guards"
         numberLabel="7.4"
-        shortLabel="预算上限、输出节流与防空转"
-        title="除了缓存和压缩，怎么用用量估算、预算上限和工具守卫彻底兜住费用？"
-        lead="哪怕缓存命中率很高，慢工具卡死、重复参数空转或盲目预留过大输出上限依然会导致费用失控，需要计量、预算与工具守卫共同兜底。"
+        shortLabel="用量估算、预算与重复调用"
+        title="除了缓存和压缩，用量估算、预算上限和工具守卫怎么兜住费用？"
+        lead="慢工具、相同参数的连续调用，以及把 max_output_tokens 预留得过大，都会把费用抬上去。计量、预算和工具守卫分头处理这三件事。"
         figure={<CostGuardsSvg />}
         insights={COST_GUARDS_INSIGHTS}
       />

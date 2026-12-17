@@ -24,37 +24,37 @@ export function PermissionApprovalSvg() {
     {
       x: 30,
       w: 196,
-      tag: '步骤 1 · 8 层规则汇总',
-      title: '拒绝优先 · 企业最高',
-      sub1: '企业托管策略本机不可覆盖',
-      sub2: '严格按 deny > ask > allow',
+      tag: '步骤 1 · 8 个来源',
+      title: 'deny 先于 ask',
+      sub1: 'policySettings 等 8 个来源',
+      sub2: '运行时模式含 auto，不含 bubble',
       hi: false,
     },
     {
       x: 250,
       w: 204,
-      tag: '步骤 2 · 免审前底线',
-      title: '敏感路径排在免审之前',
-      sub1: '.git/ .claude/ 等不可静默改',
-      sub2: '显式 ask 规则不被免审跳过',
+      tag: '步骤 2 · 免审之前',
+      title: 'safetyCheck 先返回',
+      sub1: '.git/ .claude/ .vscode/',
+      sub2: '工具 deny 与内容级 ask',
       hi: true,
     },
     {
       x: 478,
       w: 204,
-      tag: '步骤 3 · 三路并发确认',
+      tag: '步骤 3 · 交互确认',
       title: '弹窗 ∥ Hook ∥ 分类器',
-      sub1: '弹窗带 200ms 防误触宽限',
-      sub2: '谁先出结论用谁并取消其余',
+      sub1: '宽限 GRACE_PERIOD_MS = 200',
+      sub2: 'resolve-once，先完成的生效',
       hi: false,
     },
     {
       x: 706,
       w: 182,
-      tag: '步骤 4 · 按协作切换',
-      title: '多形态自适应审批',
-      sub1: '交互终端并发 · 协调器串行',
-      sub2: '子代理发信箱交领导审批',
+      tag: '步骤 4 · 其它通道',
+      title: '协调器与 mailbox',
+      sub1: 'coordinatorHandler 串行',
+      sub2: 'swarm worker 交给领导',
       hi: false,
       done: true,
     },
@@ -64,37 +64,37 @@ export function PermissionApprovalSvg() {
     {
       x: 30,
       w: 196,
-      tag: '步骤 1 · 双正交维度',
-      title: '沙箱范围 × 审批策略',
-      sub1: '两个独立维度打包成预设',
-      sub2: '不积累复杂的永久白名单',
+      tag: '步骤 1 · 两个旋钮',
+      title: '沙箱模式 × 审批策略',
+      sub1: 'read-only / workspace-write',
+      sub2: 'ask 为默认，另有 never',
       hi: false,
     },
     {
       x: 250,
       w: 204,
-      tag: '步骤 2 · 前置直接拦截',
-      title: 'never 策略分发前拒签',
-      sub1: '审批策略为 never 直接拦住',
-      sub2: '排在事件链之前，无法绕过',
+      tag: '步骤 2 · never',
+      title: '分发前记成 rejected',
+      sub1: '不交给应答方',
+      sub2: '默认策略仍是 ask',
       hi: false,
     },
     {
       x: 478,
       w: 204,
-      tag: '步骤 3 · 解耦前端审批',
-      title: 'ctx.approval 事件转发',
-      sub1: '交由 Web / CLI / 外部确认',
-      sub2: '无审批端或报错一律拒绝',
+      tag: '步骤 3 · 应答方',
+      title: 'ctx.approval.request',
+      sub1: '交给已注册的应答方',
+      sub2: '缺失或抛错 → unavailable',
       hi: true,
     },
     {
       x: 706,
       w: 182,
-      tag: '步骤 4 · 一次性强审计',
-      title: '仅限当次 · 成对写日志',
-      sub1: '批准只对本次调用有效',
-      sub2: '审计日志写失败直接拒绝',
+      tag: '步骤 4 · 审计',
+      title: '只有 allowed-once',
+      sub1: '先 asked 再 decided',
+      sub2: '提交前写入失败则抛错',
       hi: false,
       done: true,
     },
@@ -105,7 +105,7 @@ export function PermissionApprovalSvg() {
       viewBox="0 0 920 384"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="权限分级与人工审批对照图：Claude Code 8 层规则链与三路并发确认 vs DeepSeek Harness 双维度预设与一次性强审计审批"
+      aria-label="权限分级与人工审批对照图：Claude Code 5 个外部模式加 auto、8 个规则来源 vs DeepSeek Harness 沙箱三模式与 ask/never，放行只有 allowed-once"
     >
       <defs>
         <marker id={arrCC} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -129,7 +129,7 @@ export function PermissionApprovalSvg() {
         Claude Code
       </text>
       <text x="140" y="80" fill="var(--color-text-secondary)" fontSize="10.8" fontWeight="600" fontFamily={FONT}>
-        7 种权限模式 + 8 层规则拒绝优先，敏感目录检查排在免审之前，交互确认三路并发
+        5 个外部模式加 auto；8 个来源先 deny 再 ask；safetyCheck 排在 bypassPermissions 之前
       </text>
 
       {ccSteps.map((s, i) => (
@@ -177,7 +177,7 @@ export function PermissionApprovalSvg() {
         DeepSeek Harness
       </text>
       <text x="172" y="246" fill="var(--color-text-secondary)" fontSize="10.8" fontWeight="600" fontFamily={FONT}>
-        沙箱范围与审批策略两维度解耦，前端解耦审批接口，批准严格仅限当次且成对记审计日志
+        沙箱三模式 × ask/never；放行只有 allowed-once；提交前审计写入失败会抛错
       </text>
 
       {dshSteps.map((s, i) => (
@@ -241,8 +241,8 @@ export function StaticVsSandboxSvg() {
       x: 30,
       w: 196,
       tag: '关卡 1 · 环境变量过滤',
-      title: '安全变量剥离 · 危险保留',
-      sub1: '剥离 NODE_ENV 等安全变量',
+      title: '只跳过 SAFE_ENV_VARS',
+      sub1: '含 NODE_ENV、GOOS、GOARCH',
       sub2: 'LD_PRELOAD/PATH 禁止自动放行',
       hi: false,
     },
@@ -259,18 +259,18 @@ export function StaticVsSandboxSvg() {
       x: 478,
       w: 204,
       tag: '关卡 3 · 静态与路径',
-      title: '23 项检查 + 软链接核验',
-      sub1: '拦命令替换与 Zsh 危险内置',
-      sub2: '原路径与 realpath 双重校验',
+      title: '24 项检查 + 路径核验',
+      sub1: '含 NETWORK_DEVICE_REDIRECT',
+      sub2: '原路径与 realpath 都查',
       hi: false,
     },
     {
       x: 706,
       w: 182,
       tag: '关卡 4 · 可选 OS 沙箱',
-      title: '文件 / 域名 / 子进程隔离',
-      sub1: 'macOS Seatbelt · Linux NS',
-      sub2: '域名白名单代理防数据外泄',
+      title: '可选 sandbox-runtime',
+      sub1: 'Linux 注释写的是 bwrap',
+      sub2: '收集 network.allowedDomains',
       hi: false,
       done: true,
     },
@@ -321,7 +321,7 @@ export function StaticVsSandboxSvg() {
       viewBox="0 0 920 384"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="命令检查与操作系统沙箱对照图：Claude Code 事前语法树解析、23 项静态检查与可选沙箱 vs DeepSeek Harness 跨能力统一三端 OS 沙箱与单次审批提权"
+      aria-label="命令检查与操作系统沙箱对照图：Claude Code 的 Tree-sitter、24 项检查与 sandbox-runtime vs DeepSeek Harness 的 bwrap、Landlock、Seatbelt 与 Windows ACL"
     >
       <defs>
         <marker id={arrCC} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -345,7 +345,7 @@ export function StaticVsSandboxSvg() {
         Claude Code
       </text>
       <text x="140" y="80" fill="var(--color-text-secondary)" fontSize="10.8" fontWeight="600" fontFamily={FONT}>
-        默认终端未强开沙箱，因此在执行前投入重兵做语法树拆解、23 项检查与环境变量过滤，并支持可选 OS 沙箱
+        Bash 先做语法树、SAFE_ENV_VARS 与 24 项检查；沙箱包是 sandbox-runtime
       </text>
 
       {ccSteps.map((s, i) => (
@@ -458,37 +458,37 @@ export function AiAutoReviewSvg() {
     {
       x: 30,
       w: 204,
-      tag: '步骤 1 · 隔离自辩',
-      title: '剔除主模型正文与思考',
-      sub1: '只留用户输入 + CLAUDE.md',
-      sub2: '与待审工具参数（防被说服）',
+      tag: '步骤 1 · 输入裁剪',
+      title: '不含 assistant 正文',
+      sub1: '只留用户文本与 tool_use',
+      sub2: '阶段 2 另带 CLAUDE.md',
       hi: true,
     },
     {
       x: 258,
       w: 192,
-      tag: '步骤 2 · 阶段 1 初筛',
-      title: '64 Token 高召回快筛',
-      sub1: '不看例外，宁可先拦不漏',
-      sub2: '清白动作极短一句直接放行',
+      tag: '步骤 2 · 阶段 1',
+      title: '64，fast 时 256',
+      sub1: '默认 mode 是 both',
+      sub2: '再加 thinkingPadding',
       hi: false,
     },
     {
       x: 474,
       w: 208,
-      tag: '步骤 3 · 阶段 2 细判',
-      title: '4096 Token 带思考复核',
-      sub1: '按 4 类自然语言规则从严判',
-      sub2: '授权从严 · 用户禁令从宽',
+      tag: '步骤 3 · 阶段 2',
+      title: '4096 + thinking 余量',
+      sub1: 'allow / soft_deny / environment',
+      sub2: '用户非空节整节替换',
       hi: false,
     },
     {
       x: 706,
       w: 182,
       tag: '步骤 4 · 熔断交回人工',
-      title: '连拒 3 次 / 累计 20 次',
-      sub1: '触发熔断立刻转回人工弹窗',
-      sub2: '无头模式直接报错中止退出',
+      title: '连续 3 次 / 累计 20 次',
+      sub1: '否则退回弹窗',
+      sub2: '无头抛 AbortError',
       hi: false,
       done: true,
     },
@@ -498,37 +498,37 @@ export function AiAutoReviewSvg() {
     {
       x: 30,
       w: 204,
-      tag: '步骤 1 · 隔离自辩 + 缓存',
-      title: '剔除正文、思考与输出',
-      sub1: '只留规则 + 用户指令 + 参数',
-      sub2: '按序追加审核历史复用缓存',
+      tag: '步骤 1 · 输入',
+      title: 'system 是 REVIEW_POLICY',
+      sub1: '不写进 Session 日志',
+      sub2: '跳过 tool 结果与正文',
       hi: true,
     },
     {
       x: 258,
       w: 192,
-      tag: '步骤 2 · 拦截覆盖面',
-      title: '原生 + PTC 内部调用',
-      sub1: '实验插件默认关、会话开启',
-      sub2: 'PTC tools.* 子调用一并审查',
+      tag: '步骤 2 · 范围',
+      title: '预设 auto 才审',
+      sub1: '外层 run_code 直接跳过',
+      sub2: 'PTC 内部调用审一次',
       hi: false,
     },
     {
       x: 474,
       w: 208,
-      tag: '步骤 3 · 三级风险判定',
-      title: '严格 JSON 三档裁决',
-      sub1: 'low 放行 · medium 核明确授权',
-      sub2: 'high 数据外泄必拒 · 错则不跑',
+      tag: '步骤 3 · JSON',
+      title: 'low / medium / high',
+      sub1: 'low 必须 allow，不能带 reason',
+      sub2: 'high 必须 deny；错则不跑',
       hi: false,
     },
     {
       x: 706,
       w: 182,
-      tag: '步骤 4 · 拒绝分流',
-      title: '交互转人工 · 无头终结',
-      sub1: '审核理由只给人看不回流模型',
-      sub2: '子代理与无头模式直接拒绝',
+      tag: '步骤 4 · 拒绝',
+      title: 'ask 询问 · never 终拒',
+      sub1: '终拒回模型的是固定句',
+      sub2: '子会话把策略钉成 never',
       hi: false,
       done: true,
     },
@@ -539,7 +539,7 @@ export function AiAutoReviewSvg() {
       viewBox="0 0 920 384"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="AI 自动安全审核对照图：两家共同剔除主模型正文与思考防止自我辩护，对比 Claude Code 两阶段分类器与 DeepSeek Harness Auto Review 实验插件"
+      aria-label="AI 自动安全审核对照图：两边都不把 assistant 正文送进审核。Claude Code 用 yoloClassifier，DeepSeek Harness 只在预设 auto 时跑 auto-review"
     >
       <defs>
         <marker id={arrCC} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -553,7 +553,7 @@ export function AiAutoReviewSvg() {
       {/* Top Invariant Banner */}
       <rect x="16" y="10" width="888" height="34" rx="11" fill={dangerSoft} />
       <text x="460" y="31" textAnchor="middle" fill={danger} fontSize="11" fontWeight="800" fontFamily={FONT}>
-        共同铁律（防主模型自我辩护）：审核模型绝不能看主模型的回复正文与思考过程，只看真实用户指令与待审调用参数
+        审核记录不含 assistant 正文：Claude 只留用户文本和 tool_use，Harness 只留 tool-call
       </text>
 
       {/* Track A: Claude Code Auto Mode */}
@@ -563,7 +563,7 @@ export function AiAutoReviewSvg() {
         Claude Code
       </text>
       <text x="140" y="80" fill="var(--color-text-secondary)" fontSize="10.8" fontWeight="600" fontFamily={FONT}>
-        Auto Mode 两阶段分类器：64 Token 快筛 + 4096 Token 细判，支持自然语言规则与连续被拒熔断
+        yoloClassifier 默认 both：阶段 1 为 64，阶段 2 为 4096，再加 thinking 余量
       </text>
 
       {ccSteps.map((s, i) => (
@@ -611,7 +611,7 @@ export function AiAutoReviewSvg() {
         DeepSeek Harness
       </text>
       <text x="172" y="246" fill="var(--color-text-secondary)" fontSize="10.8" fontWeight="600" fontFamily={FONT}>
-        Auto Review 实验插件：覆盖原生与 PTC 子调用，按序追加审核历史复用前缀缓存
+        auto-review：会话预设为 auto 才审，外层 run_code 除外
       </text>
 
       {dshSteps.map((s, i) => (
@@ -696,9 +696,9 @@ export function ThreatDefenseMatrixSvg() {
       badge: '攻防 03',
       title: '提示注入窃取密钥外发',
       sub: '阅读陌生仓库或网页遭遇恶意指令',
-      ccLine1: '陌生仓库未确认信任前禁用项目 Hook 与 MCP',
-      ccLine2: '分类器硬禁数据外泄 + OS 沙箱域名白名单阻断外连',
-      dshLine1: '凭据服务配置只写名称，前端与模型均读不到明文',
+      ccLine1: '交互会话确认信任前跳过全部 Hook',
+      ccLine2: 'soft_deny 拦外泄；allowedDomains 限外连',
+      dshLine1: 'describe() 不回完整值；resolve() 交给消费方',
       dshLine2: 'MCP 报错自动脱敏 [redacted] + 自动审核 high 必拒',
     },
   ];

@@ -83,7 +83,7 @@ export function ClaudeCodeLoopSvg() {
         processUserInput()
       </text>
       <text x="92" y="248" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8.8" fontFamily={FONT}>
-        补齐遗留权限记录
+        斜杠命令与附件
       </text>
 
       {/* Short-circuit arrow down for local commands */}
@@ -97,7 +97,7 @@ export function ClaudeCodeLoopSvg() {
         直接短路返回
       </text>
       <text x="92" y="331" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        /clear · /help 不调模型
+        /clear 不调模型
       </text>
 
       {/* Budget Hard-Stop Guard box at bottom-left */}
@@ -153,11 +153,11 @@ export function ClaudeCodeLoopSvg() {
         StreamingToolExecutor
       </text>
       <text x="439" y="260" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        只读块闭合即并发 · 写独占
+        安全块即并发 · 写独占
       </text>
       <rect x="368" y="274" width="142" height="34" rx="8" fill={warnSoft} />
       <text x="439" y="295" textAnchor="middle" fill={warn} fontSize="9.6" fontWeight="700" fontFamily={FONT}>
-        413 / 截断先在循环内恢复
+        PTL / 截断先扣留
       </text>
 
       {/* Split from Step 3 to Two Branches */}
@@ -195,10 +195,10 @@ export function ClaudeCodeLoopSvg() {
         STEP 4B · 恢复与停止检查
       </text>
       <text x="665" y="290" textAnchor="middle" fill="var(--color-text-primary)" fontSize="10.6" fontWeight="700" fontFamily={FONT}>
-        依次过 6 处内置继续点
+        其余 6 个继续点
       </text>
       <text x="665" y="308" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
-        413 压缩重试 · 升 64K / 续写
+        PTL 两级 / 截断可升 64K
       </text>
       <text x="665" y="325" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
         Stop Hook 验收 · 预算续跑
@@ -469,7 +469,8 @@ export function DeepSeekLoopSvg() {
 }
 
 /* ==========================================================================
-   6.3 Session Storage & History Persistence (Pure Data-Flow, 920 × 344)
+   6.3 Session Storage & History Persistence (920 × 432)
+   Claude Code keeps originals and the summary in one JSONL; each reader takes a slice.
    ========================================================================== */
 export function StatePersistenceSvg() {
   const uid = useId().replace(/:/g, '');
@@ -480,12 +481,27 @@ export function StatePersistenceSvg() {
   const arrCC = `p01-sp-cc-${uid}`;
   const arrDSH = `p01-sp-dsh-${uid}`;
 
+  const ccLog = [
+    { x: 48, w: 64, seq: '#2', txt: '修 Bug', hi: false },
+    { x: 118, w: 78, seq: '#3', txt: '50KB', hi: false },
+    { x: 202, w: 56, seq: '边界', txt: '从此切', hi: true },
+    { x: 264, w: 56, seq: '摘要', txt: '前文', hi: true },
+    { x: 326, w: 70, seq: '#4', txt: '加单测', hi: false },
+  ];
+  const dshLog = [
+    { x: 512, w: 58, seq: '#0', txt: '系统词', hi: false },
+    { x: 576, w: 62, seq: '#2', txt: '修 Bug', hi: false },
+    { x: 644, w: 78, seq: '#3', txt: '50KB', hi: false },
+    { x: 728, w: 58, seq: '#4', txt: '加单测', hi: false },
+    { x: 792, w: 78, seq: '#7', txt: '替换 2~3', hi: true },
+  ];
+
   return (
     <svg
-      viewBox="0 0 920 344"
+      viewBox="0 0 920 432"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="会话存储与历史持久化数据流对照图：Claude Code 内存消息列表与本地 JSONL vs DeepSeek Harness 只追加日志分离模型上下文与用户历史"
+      aria-label="会话存储对照图。Claude Code 同一次运行界面还能翻原文，关掉再打开后已摘要的消息不再出现。DeepSeek Harness 重启后界面仍能翻到原文，模型套用替换。"
     >
       <defs>
         <marker id={arrCC} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -496,139 +512,146 @@ export function StatePersistenceSvg() {
         </marker>
       </defs>
 
-      {/* Left: Claude Code Data Flow */}
-      <rect x="16" y="10" width="436" height="324" rx="18" fill="var(--color-bg-nested)" />
+      {/* Left: one chain, two readers, same contents */}
+      <rect x="16" y="10" width="436" height="412" rx="18" fill="var(--color-bg-nested)" />
       <rect x="32" y="24" width="100" height="24" rx="12" fill={ccSoft} />
       <text x="82" y="40" textAnchor="middle" fill={cc} fontSize="11" fontWeight="800" fontFamily={FONT}>
         Claude Code
       </text>
       <text x="144" y="40" fill="var(--color-text-primary)" fontSize="12" fontWeight="700" fontFamily={FONT}>
-        以内存消息列表为主 + 同步存 JSONL
+        一份 JSONL，两处各读一段
       </text>
 
-      <rect x="32" y="62" width="404" height="256" rx="14" fill="var(--color-bg-surface)" />
-
-      <rect x="48" y="76" width="372" height="58" rx="11" fill="var(--color-bg-nested)" />
-      <text x="64" y="98" fill={cc} fontSize="11" fontWeight="800" fontFamily={FONT}>
-        1. 内存消息列表（mutableMessages）
+      <rect x="32" y="60" width="404" height="348" rx="14" fill="var(--color-bg-surface)" />
+      <text x="48" y="84" fill={cc} fontSize="11" fontWeight="800" fontFamily={FONT}>
+        1. 原文和摘要都追加在这份文件里
       </text>
-      <text x="64" y="118" fill="var(--color-text-secondary)" fontSize="10.2" fontFamily={FONT}>
-        运行期直接读写这份列表，无额外转换步骤
-      </text>
-
-      <line x1="150" y1="134" x2="150" y2="162" stroke={cc} strokeWidth="1.8" markerEnd={`url(#${arrCC})`} />
-      <line x1="330" y1="134" x2="330" y2="236" stroke={cc} strokeWidth="1.5" strokeDasharray="4 3" markerEnd={`url(#${arrCC})`} />
-      <text x="342" y="192" fill="var(--color-text-muted)" fontSize="9.6" fontFamily={FONT}>
-        同步写入文件
-      </text>
-
-      <rect x="48" y="166" width="256" height="56" rx="11" fill={ccSoft} />
-      <text x="64" y="188" fill={cc} fontSize="10.8" fontWeight="800" fontFamily={FONT}>
-        2. 调模型前按需压缩上下文
-      </text>
-      <text x="64" y="208" fill="var(--color-text-secondary)" fontSize="9.6" fontFamily={FONT}>
-        直接裁剪或折叠内存消息（详见第 07 章）
-      </text>
-
-      <line x1="150" y1="222" x2="150" y2="244" stroke={cc} strokeWidth="1.8" markerEnd={`url(#${arrCC})`} />
-
-      <rect x="48" y="248" width="194" height="52" rx="11" fill="var(--color-bg-nested)" />
-      <text x="145" y="271" textAnchor="middle" fill="var(--color-text-primary)" fontSize="10.8" fontWeight="700" fontFamily={FONT}>
-        发给大模型的上下文
-      </text>
-      <text x="145" y="289" textAnchor="middle" fill="var(--color-text-muted)" fontSize="9.4" fontFamily={FONT}>
-        直接发送压缩后的消息
-      </text>
-
-      <rect x="254" y="248" width="166" height="52" rx="11" fill="var(--color-bg-nested)" />
-      <text x="337" y="271" textAnchor="middle" fill="var(--color-text-primary)" fontSize="10.8" fontWeight="700" fontFamily={FONT}>
-        本地 JSONL 文件
-      </text>
-      <text x="337" y="289" textAnchor="middle" fill="var(--color-text-muted)" fontSize="9.4" fontFamily={FONT}>
-        用于恢复历史会话
-      </text>
-
-      {/* Right: DeepSeek Harness Data Flow */}
-      <rect x="468" y="10" width="436" height="324" rx="18" fill="var(--color-bg-nested)" />
-      <rect x="484" y="24" width="132" height="24" rx="12" fill={dshSoft} />
-      <text x="550" y="40" textAnchor="middle" fill={dsh} fontSize="11" fontWeight="800" fontFamily={FONT}>
-        DeepSeek Harness
-      </text>
-      <text x="628" y="40" fill="var(--color-text-primary)" fontSize="12" fontWeight="700" fontFamily={FONT}>
-        只追加日志文件（不删旧记录）
-      </text>
-
-      <rect x="484" y="62" width="404" height="256" rx="14" fill="var(--color-bg-surface)" />
-
-      <rect x="498" y="76" width="376" height="96" rx="11" fill="var(--color-bg-nested)" />
-      <text x="512" y="96" fill={dsh} fontSize="10.6" fontWeight="800" fontFamily={FONT}>
-        1. 唯一数据源：只追加会话日志（.jsonl.zstd / SQLite）
-      </text>
-      <text x="512" y="112" fill="var(--color-text-muted)" fontSize="9.4" fontFamily={FONT}>
-        压缩时不删旧行，只在末尾追加一条摘要记录（#7 替换 #2~#3）
-      </text>
-      {[
-        { x: 512, w: 54, seq: '#0', txt: '系统词', dim: false, hi: false },
-        { x: 572, w: 62, seq: '#2', txt: '修Bug', dim: true, hi: false },
-        { x: 640, w: 66, seq: '#3', txt: '50KB旧', dim: true, hi: false },
-        { x: 712, w: 62, seq: '#4', txt: '加单测', dim: false, hi: false },
-        { x: 780, w: 82, seq: '#7', txt: '摘要#2~3', dim: false, hi: true },
-      ].map((ev) => (
-        <g key={ev.seq} opacity={ev.dim ? 0.5 : 1}>
-          <rect
-            x={ev.x}
-            y="120"
-            width={ev.w}
-            height="42"
-            rx="8"
-            fill={ev.hi ? dshSoft : 'var(--color-bg-surface)'}
-            stroke={ev.hi ? dsh : 'none'}
-            strokeWidth="1.2"
-          />
-          <text x={ev.x + ev.w / 2} y="137" textAnchor="middle" fill={ev.hi ? dsh : 'var(--color-text-muted)'} fontSize="9.2" fontWeight="800" fontFamily={MONO}>
+      {ccLog.map((ev) => (
+        <g key={ev.seq}>
+          <rect x={ev.x} y="96" width={ev.w} height="44" rx="8" fill={ev.hi ? ccSoft : 'var(--color-bg-nested)'} />
+          <text x={ev.x + ev.w / 2} y="114" textAnchor="middle" fill={ev.hi ? cc : 'var(--color-text-muted)'} fontSize="9.2" fontWeight="800" fontFamily={MONO}>
             {ev.seq}
           </text>
-          <text x={ev.x + ev.w / 2} y="153" textAnchor="middle" fill={ev.hi ? dsh : 'var(--color-text-primary)'} fontSize="9.2" fontWeight="600" fontFamily={FONT}>
+          <text x={ev.x + ev.w / 2} y="130" textAnchor="middle" fill={ev.hi ? cc : 'var(--color-text-primary)'} fontSize="10" fontWeight="600" fontFamily={FONT}>
             {ev.txt}
           </text>
         </g>
       ))}
 
-      <line x1="590" y1="172" x2="590" y2="200" stroke={dsh} strokeWidth="1.8" markerEnd={`url(#${arrDSH})`} />
-      <line x1="782" y1="172" x2="782" y2="200" stroke={dsh} strokeWidth="1.8" markerEnd={`url(#${arrDSH})`} />
-      <text x="598" y="190" fill={dsh} fontSize="9.2" fontWeight="700" fontFamily={FONT}>
-        按规则筛出上下文
+      <line x1="136" y1="150" x2="136" y2="196" stroke={cc} strokeWidth="1.8" markerEnd={`url(#${arrCC})`} />
+      <line x1="332" y1="150" x2="332" y2="196" stroke={cc} strokeWidth="1.8" markerEnd={`url(#${arrCC})`} />
+      <text x="148" y="176" fill="var(--color-text-secondary)" fontSize="10" fontWeight="700" fontFamily={FONT}>
+        界面翻原文
       </text>
-      <text x="790" y="190" fill="var(--color-text-muted)" fontSize="9.2" fontWeight="600" fontFamily={FONT}>
-        直读原始记录
-      </text>
-
-      <rect x="498" y="204" width="184" height="96" rx="11" fill={dshSoft} stroke={dsh} strokeWidth="1.2" />
-      <text x="512" y="226" fill={dsh} fontSize="10.8" fontWeight="800" fontFamily={FONT}>
-        2A. 给大模型的上下文
-      </text>
-      <text x="512" y="248" fill="var(--color-text-primary)" fontSize="10.4" fontWeight="700" fontFamily={MONO}>
-        [#0, #7摘要, #4]
-      </text>
-      <text x="512" y="270" fill="var(--color-text-secondary)" fontSize="9.6" fontFamily={FONT}>
-        跳过已被替换的 50KB 旧输出
-      </text>
-      <text x="512" y="287" fill="var(--color-text-muted)" fontSize="9.2" fontFamily={FONT}>
-        只读冻结，防插件误改
+      <text x="344" y="176" fill={cc} fontSize="10" fontWeight="700" fontFamily={FONT}>
+        模型读摘要
       </text>
 
-      <rect x="692" y="204" width="182" height="96" rx="11" fill="var(--color-bg-nested)" />
-      <text x="706" y="226" fill="var(--color-text-primary)" fontSize="10.8" fontWeight="800" fontFamily={FONT}>
-        2B. 给用户的聊天历史
+      <rect x="48" y="210" width="176" height="112" rx="11" fill="var(--color-bg-nested)" />
+      <text x="62" y="232" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
+        界面 · 本次运行
       </text>
-      <text x="706" y="248" fill="var(--color-text-secondary)" fontSize="10.4" fontWeight="700" fontFamily={MONO}>
-        [#2原文, #3原文, #4]
+      <text x="62" y="258" fill="var(--color-text-primary)" fontSize="12" fontWeight="700" fontFamily={MONO}>
+        #2 · #3 · #4
       </text>
-      <text x="706" y="270" fill="var(--color-text-secondary)" fontSize="9.6" fontFamily={FONT}>
-        忽略摘要副本，直读原文
+      <text x="62" y="280" fill="var(--color-text-secondary)" fontSize="10" fontFamily={FONT}>
+        50KB 原文还在屏幕上
       </text>
-      <text x="706" y="287" fill="var(--color-text-muted)" fontSize="9.2" fontFamily={FONT}>
-        往上翻历史一字不丢
+      <text x="62" y="302" fill="var(--color-text-muted)" fontSize="9.6" fontFamily={FONT}>
+        摘要正文默认收起
+      </text>
+
+      <rect x="244" y="210" width="176" height="112" rx="11" fill={ccSoft} />
+      <text x="258" y="232" fill={cc} fontSize="11" fontWeight="800" fontFamily={FONT}>
+        发给模型
+      </text>
+      <text x="258" y="258" fill="var(--color-text-primary)" fontSize="12" fontWeight="700" fontFamily={MONO}>
+        摘要 · #4
+      </text>
+      <text x="258" y="280" fill="var(--color-text-secondary)" fontSize="10" fontFamily={FONT}>
+        不含 50KB 旧输出
+      </text>
+      <text x="258" y="302" fill="var(--color-text-muted)" fontSize="9.6" fontFamily={FONT}>
+        从边界往后只发这一段
+      </text>
+
+      <rect x="48" y="336" width="372" height="56" rx="11" fill={ccSoft} />
+      <text x="64" y="358" fill={cc} fontSize="11.5" fontWeight="800" fontFamily={FONT}>
+        关掉再打开，会话停在这条边界
+      </text>
+      <text x="64" y="378" fill="var(--color-text-secondary)" fontSize="10.2" fontFamily={FONT}>
+        已摘要的消息不再出现，只留在文件里
+      </text>
+
+      {/* Right: one log, two different reads */}
+      <rect x="468" y="10" width="436" height="412" rx="18" fill="var(--color-bg-nested)" />
+      <rect x="484" y="24" width="132" height="24" rx="12" fill={dshSoft} />
+      <text x="550" y="40" textAnchor="middle" fill={dsh} fontSize="11" fontWeight="800" fontFamily={FONT}>
+        DeepSeek Harness
+      </text>
+      <text x="628" y="40" fill="var(--color-text-primary)" fontSize="12" fontWeight="700" fontFamily={FONT}>
+        一份日志，两种读法
+      </text>
+
+      <rect x="484" y="60" width="404" height="348" rx="14" fill="var(--color-bg-surface)" />
+      <text x="500" y="84" fill={dsh} fontSize="11" fontWeight="800" fontFamily={FONT}>
+        1. 旧行保留，末尾追加一条替换
+      </text>
+      {dshLog.map((ev) => (
+        <g key={ev.seq}>
+          <rect x={ev.x} y="96" width={ev.w} height="44" rx="8" fill={ev.hi ? dshSoft : 'var(--color-bg-nested)'} />
+          <text x={ev.x + ev.w / 2} y="114" textAnchor="middle" fill={ev.hi ? dsh : 'var(--color-text-muted)'} fontSize="9.2" fontWeight="800" fontFamily={MONO}>
+            {ev.seq}
+          </text>
+          <text x={ev.x + ev.w / 2} y="130" textAnchor="middle" fill={ev.hi ? dsh : 'var(--color-text-primary)'} fontSize="10" fontWeight="600" fontFamily={FONT}>
+            {ev.txt}
+          </text>
+        </g>
+      ))}
+
+      <line x1="590" y1="150" x2="590" y2="196" stroke={dsh} strokeWidth="1.8" markerEnd={`url(#${arrDSH})`} />
+      <line x1="790" y1="150" x2="790" y2="196" stroke={dsh} strokeWidth="1.8" markerEnd={`url(#${arrDSH})`} />
+      <text x="602" y="176" fill={dsh} fontSize="10" fontWeight="700" fontFamily={FONT}>
+        套用替换
+      </text>
+      <text x="800" y="176" fill="var(--color-text-secondary)" fontSize="10" fontWeight="700" fontFamily={FONT}>
+        不套用
+      </text>
+
+      <rect x="500" y="210" width="176" height="112" rx="11" fill={dshSoft} />
+      <text x="514" y="232" fill={dsh} fontSize="11" fontWeight="800" fontFamily={FONT}>
+        模型读法
+      </text>
+      <text x="514" y="258" fill="var(--color-text-primary)" fontSize="12" fontWeight="700" fontFamily={MONO}>
+        #0 · #7 · #4
+      </text>
+      <text x="514" y="280" fill="var(--color-text-secondary)" fontSize="10" fontFamily={FONT}>
+        跳过 50KB 旧输出
+      </text>
+      <text x="514" y="302" fill="var(--color-text-muted)" fontSize="9.6" fontFamily={FONT}>
+        只读冻结，防插件改写
+      </text>
+
+      <rect x="696" y="210" width="176" height="112" rx="11" fill="var(--color-bg-nested)" />
+      <text x="710" y="232" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
+        界面读法
+      </text>
+      <text x="710" y="258" fill="var(--color-text-primary)" fontSize="12" fontWeight="700" fontFamily={MONO}>
+        #2 · #3 · #4
+      </text>
+      <text x="710" y="280" fill="var(--color-text-secondary)" fontSize="10" fontFamily={FONT}>
+        50KB 原文仍在
+      </text>
+      <text x="710" y="302" fill="var(--color-text-muted)" fontSize="9.6" fontFamily={FONT}>
+        重开后原文仍能翻到
+      </text>
+
+      <rect x="500" y="336" width="372" height="56" rx="11" fill={dshSoft} />
+      <text x="516" y="358" fill={dsh} fontSize="11.5" fontWeight="800" fontFamily={FONT}>
+        关掉再打开，界面仍能翻到原文
+      </text>
+      <text x="516" y="378" fill="var(--color-text-secondary)" fontSize="10.2" fontFamily={FONT}>
+        替换指令不把旧行移出会话
       </text>
     </svg>
   );
@@ -658,7 +681,7 @@ export function RecoveryComparisonSvg() {
       trigger: '限流 429 / 超时 / 输出触顶',
       ccLine1: '主循环内直接压缩重试、提上限或自动续写',
       ccLine2: '切换备用模型时作废旧输出，并丢弃旧工具',
-      dshLine1: '失败尝试单独记账，绝不放进模型上下文',
+      dshLine1: '记成 assistant/attempt，不进模型上下文',
       dshLine2: '交给外部重试插件决定等待退避或压缩重发',
     },
     {
@@ -677,7 +700,7 @@ export function RecoveryComparisonSvg() {
       scene: '进程崩溃或退出后重启',
       trigger: '终端关闭 / 断电 / 异常退出',
       ccLine1: '重启时直接从本地 JSONL 文件重新加载历史',
-      ccLine2: '下一次输入时补齐异常退出遗留的权限记录',
+      ccLine2: '首次 submitMessage() 重放 orphanedPermission',
       dshLine1: '启动先进入维护状态，暂停接收外部新消息',
       dshLine2: '自动截断残缺日志尾部，补写中断结果后再开放',
     },

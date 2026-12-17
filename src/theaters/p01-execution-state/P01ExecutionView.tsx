@@ -13,22 +13,22 @@ const CLAUDE_CODE_INSIGHTS: VolumeTwoInsight[] = [
   {
     tag: '外层入口',
     tone: 'claude',
-    heading: 'QueryEngine 管历史、本地命令短路与费用硬刹车',
+    heading: 'QueryEngine 管历史、本地命令短路与 maxBudgetUsd',
     points: [
       {
         label: '输入预处理与短路',
-        text: '维护跨轮会话历史，经 processUserInput() 补齐上次异常退出遗留的权限记录；识别到 /clear、/help 等纯本地命令直接短路返回，不调模型。',
+        text: '维护跨轮 mutableMessages。submitMessage() 第一次调用时重放 orphanedPermission，与 processUserInput() 分开。processUserInput() 解析斜杠命令和附件；shouldQuery = false 的本地命令（如 /clear）直接返回，不调模型。',
       },
       {
         label: '消费流与预算中断',
-        text: '通过 for await 消费内层 query() 流式事件并逐条累计费用；超 maxBudgetUsd 或按下 Ctrl+C 时直接 return，借助异步生成器自动中止底层模型流（REPL 也可直连 query()）。',
+        text: '通过 for await 消费内层 query() 的流式事件，并用 getTotalCost() 累计费用。达到 maxBudgetUsd，或 abortController 被触发时，外层 return，生成器沿调用链中止。REPL 也可以直接消费 query()。',
       },
     ],
   },
   {
     tag: '流式并发',
     tone: 'claude',
-    heading: '内层 query.ts 在模型吐字期间并行预取记忆与只读工具',
+    heading: '内层 query.ts 在模型吐字期间并行预取记忆，并提前执行并发安全的工具',
     points: [
       {
         label: '后台记忆预取',
@@ -36,26 +36,26 @@ const CLAUDE_CODE_INSIGHTS: VolumeTwoInsight[] = [
       },
       {
         label: '流式提前执行工具',
-        text: 'StreamingToolExecutor 一旦收到完整的并发安全只读工具块（isConcurrencySafe(input) === true，默认 false）立刻派发，写操作排队独占，同类并发命令报错联动取消。',
+        text: 'StreamingToolExecutor 解析完一个 tool_use 块后，isConcurrencySafe(input) === true 就立即执行，否则独占排队。只有 Bash 出错时，siblingAbortController 才中止其他正在并行的工具；读文件和 WebFetch 失败不级联。',
       },
       {
         label: '循环内自愈',
-        text: '遇到 413 上下文超限或输出截断时先留在循环内尝试压缩或续写，不立刻向上抛错。',
+        text: 'prompt_too_long（代码里记为 413）或 max_output_tokens 先扣留在 assistantMessages 里，不立刻 yield 给调用方。',
       },
     ],
   },
   {
     tag: '双分支流转',
     tone: 'claude',
-    heading: '有工具收齐结果开下一轮，无工具先过 6 处内置继续点',
+    heading: '有工具走 next_turn；无工具分支再查其余 6 个继续点',
     points: [
       {
         label: '工具分支',
         text: '等待尾部工具跑完并按原调用顺序汇总结果，注入预取记忆、技能或文件变更附件，确认未超 maxTurns 后跳回下一轮。',
       },
       {
-        label: '6 处继续点检查',
-        text: '无工具调用时依次检查两级压缩重试、输出上限由 8K 升至 64K 重试、自动续写（最多 3 次）、Stop Hook 外部验收与预算续跑，全部放行才结束。',
+        label: '7 个继续点',
+        text: 'query() 共 7 个 Continue Site，用 state.transition.reason 标记。有工具调用时为 next_turn。无工具分支里，prompt_too_long 先走 collapse_drain_retry，再走 reactive_compact_retry。max_output_tokens 只在特性 tengu_otk_slot_v1 打开、且没有 CLAUDE_CODE_MAX_OUTPUT_TOKENS 时，用 max_output_tokens_escalate 从 8,000 升到 64,000 重试一次；否则走 max_output_tokens_recovery，最多 3 次。Stop Hook 阻断走 stop_hook_blocking。TOKEN_BUDGET 打开时还可以走 token_budget_continuation。',
       },
     ],
   },
@@ -91,7 +91,7 @@ const DEEPSEEK_INSIGHTS: VolumeTwoInsight[] = [
     points: [
       {
         label: '双队列收件箱',
-        text: '正常追问（followup()）进入 next-turn 等下一轮；中途纠偏（steer()）与静默补充（inject()）进入 next-step，在当前步结束立刻生效。',
+        text: 'followup() 进入 next-turn，等当前 Turn 结束。steer() 进入 next-step，在步边界生效，空闲时也会唤醒。inject() 同样进入 next-step，但空闲时不唤醒。',
       },
       {
         label: '三态串行把关',
@@ -106,7 +106,7 @@ const DEEPSEEK_INSIGHTS: VolumeTwoInsight[] = [
     points: [
       {
         label: '固定步内快照',
-        text: '每步先经 ToolStep.capture() 固定工具清单，热更新工具留到下一步生效；新输入仅写一次日志，重试不重复记账。',
+        text: '每步先经 ToolStep.capture() 固定工具清单，热更新留到下一步。重试时 firstAttempt 已为 false，本步用户提问不再写第二次；只有压缩改过的系统段才补写 system/message。',
       },
       {
         label: '清晰持久化边界',
@@ -125,7 +125,7 @@ const DEEPSEEK_INSIGHTS: VolumeTwoInsight[] = [
       },
       {
         label: '明确终态收尾',
-        text: 'finally 块必写带 5 类原因（completed / max-tokens / blocked / aborted / error）的 turn/end 记录，并检查收件箱决定立即开下一轮或切回 idle。',
+        text: '循环里写出的 turn/end.reason.kind 是 completed、max-tokens、blocked、aborted、error 之一。崩溃恢复另补 interrupted，fork 种子另写 forked。写完后若 Inbox 还有 followup 就开下一轮，否则回到 idle。',
       },
     ],
   },
@@ -135,15 +135,15 @@ const STATE_INSIGHTS: VolumeTwoInsight[] = [
   {
     tag: 'Claude Code',
     tone: 'claude',
-    heading: '内存消息列表主驱，同步追加保存本地 JSONL',
+    heading: 'JSONL 同时留下原文和摘要，界面与模型各读一段',
     points: [
       {
-        label: '直接读写内存',
-        text: '运行期直接维护 mutableMessages，零额外格式转换，调模型前按需执行分级压缩（详见第 07 章）。',
+        label: '文件里两类记录都在',
+        text: '会话按时间追加写入本地 JSONL。压缩时再写入 compact_boundary 和一条摘要，已经写下的旧消息不删。摘要正文里带有这份文件的路径，模型要压缩前的原文时去读它。',
       },
       {
-        label: '本地持久化恢复',
-        text: '同步追加保存到本地 JSONL 文件，重启或执行恢复命令时直接读回记录。',
+        label: '本次还能翻，重开停在边界',
+        text: '同一次运行里，界面还能往上翻到边界前的消息，摘要正文默认收起。query() 经 getMessagesAfterCompactBoundary() 只把摘要和保留的尾部发给模型。关掉再打开时，恢复沿 parentUuid 从最新消息往回走；compact_boundary 的 parentUuid 为空，链停在边界。已经摘要的消息不再出现，只留在 JSONL 里，保留的尾部和摘要仍在。',
       },
     ],
   },
@@ -158,16 +158,16 @@ const STATE_INSIGHTS: VolumeTwoInsight[] = [
       },
       {
         label: '双视图无损读取',
-        text: '压缩绝不删旧记录，只在末尾追加 surfaceOp: replace 摘要：发模型前经 deriveMessages() 跳过旧输出并 deepFreeze 只读保护，界面直接读原文一字不丢。',
+        text: '压缩不改旧行，只追加 surfaceOp: { op: "replace", startSeq, endSeq }。deriveMessages() 按 surface 读给模型，并 deepFreeze。界面用 append 事件保留原文。关掉再打开后仍从完整日志重算，界面翻得到原文，模型继续套用替换。',
       },
     ],
   },
   {
     tag: '核心取舍',
     tone: 'neutral',
-    heading: '单机直观轻便 vs 历史零丢失与多端一致',
+    heading: '重开后原文还在不在会话里',
     summary:
-      '内存列表实现最简、单机交互最直接；只追加日志增加了派生缓存与格式演进成本，但彻底解决了压缩丢原文、多端状态分歧与离线回放复现问题。',
+      '两边发给模型的都是摘要加保留的尾部，原文也都留在文件里。Claude Code 关掉再打开后，已摘要的消息不再出现在会话里。DeepSeek Harness 重启后界面仍能翻到原文，模型继续套用替换。',
   },
 ];
 
@@ -183,7 +183,7 @@ const RECOVERY_INSIGHTS: VolumeTwoInsight[] = [
       },
       {
         label: 'DeepSeek Harness',
-        text: '失败请求单独记为尝试记录不送入模型上下文，交由外部重试插件决定退避重发或压缩后重试。',
+        text: '失败请求记为 assistant/attempt，不进模型上下文。agent/request-error 交给 llm-retry 等插件决定退避，或压缩后再试。',
       },
     ],
   },
@@ -209,11 +209,11 @@ const RECOVERY_INSIGHTS: VolumeTwoInsight[] = [
     points: [
       {
         label: 'Claude Code',
-        text: '重启直接读取本地 JSONL，并在下一次用户输入时补齐遗留权限记录。',
+        text: '重启读取本地 JSONL。带着 orphanedPermission 的 QueryEngine 只在第一次 submitMessage() 重放它，用过即清空。',
       },
       {
         label: 'DeepSeek Harness',
-        text: '启动期先暂停接收外部消息，自动扫描日志截断损坏尾部并补写中断记录，确认结构合法后再恢复运行。',
+        text: '启动时先停在 maintenance，把未落盘后缀刷下去，给未闭合的 Turn 补写 turn/end { kind: "interrupted" }，再经 inbox.restoreInterrupted() 把挂起的消息放回 next-turn 队头。',
       },
     ],
   },
@@ -226,8 +226,8 @@ export function P01ExecutionView() {
         id="sec-cc-loop"
         numberLabel="6.1"
         shortLabel="Claude Code 的主循环"
-        title="两层异步生成器如何串联输入预处理、流式并发工具、6 处内置继续点与费用刹车？"
-        lead="拆解 Claude Code 从用户输入到保存返回的完整链路，看它如何用异步生成器把流式输出、并发只读工具和预算控制收束在一条直线上。"
+        title="两层异步生成器如何串联输入预处理、流式并发工具、7 个继续点与 maxBudgetUsd？"
+        lead="拆解 Claude Code 从用户输入到保存返回的完整链路，看它如何用异步生成器把流式输出、并发安全的工具和预算控制收束在一条直线上。"
         isFirst
         figure={<ClaudeCodeLoopSvg />}
         insights={CLAUDE_CODE_INSIGHTS}
@@ -247,8 +247,8 @@ export function P01ExecutionView() {
         id="sec-session-persistence"
         numberLabel="6.3"
         shortLabel="会话存储与历史持久化"
-        title="会话记录存在哪里？压缩上下文或重启之后，怎么保证给用户看的历史不丢？"
-        lead="长对话既要压低发给模型的上下文长度，又要保住完整聊天记录并支持重启续跑，两套系统在持久化架构上走了不同路线。"
+        title="压缩之后谁读原文、谁读摘要？关掉再打开，已摘要的消息还在不在会话里？"
+        lead="Claude Code 同一次运行里界面还能翻到原文，模型只从边界后的摘要接着算；关掉再打开，已摘要的消息不再出现。DeepSeek Harness 不删旧行，重启后界面仍读原文，模型套用替换。摘要正文怎么写出来，放在第 07 章。"
         figure={<StatePersistenceSvg />}
         insights={STATE_INSIGHTS}
       />

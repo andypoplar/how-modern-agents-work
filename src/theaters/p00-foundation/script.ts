@@ -53,7 +53,7 @@ export const P00_INTERVIEW_BRIEF: InterviewBrief = {
         {
           title: '收益与代价',
           bullets: [
-            { label: '收益', text: '冷启动极快、零插件调度开销、从入口到主循环排查一条直线' },
+            { label: '收益', text: '启动关键路径约 235ms、主循环直接调用、从入口排到 query() 一条调用链' },
             { label: '代价', text: '运行期无法用配置文件把主循环、存储或底层文件系统整块替换' },
           ],
         },
@@ -128,7 +128,7 @@ export const P00_INTERVIEW_BRIEF: InterviewBrief = {
     },
     {
       dimension: '跨环境解耦',
-      claudeCode: '统一 Tool 接口直连本机 API（隔离靠沙箱 / Worktree / 云端）',
+      claudeCode: '统一 Tool 接口直连本机 API（隔离靠沙箱 / Worktree / Claude Code Remote）',
       deepseekHarness: 'Seam 接口与实现解耦，换底层后端即可零改动切 SSH / 沙箱',
     },
     {

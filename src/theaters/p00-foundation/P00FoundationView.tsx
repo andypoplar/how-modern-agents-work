@@ -63,15 +63,15 @@ const ORCHESTRATION_INSIGHTS: VolumeTwoInsight[] = [
   {
     tag: '04 多 Agent 协作拓扑',
     tone: 'accent',
-    heading: '单窗口噪声过高或工具过载时，按「协调者」或「对等交接」水平拆分',
+    heading: '单窗口装不下探索过程或工具清单时，拆成协调者派单，或代理之间交接',
     points: [
       {
         label: '两种主流拓扑',
         text: '中心协调者（Orchestrator-Workers / Supervisor）由主代理统一派单并汇总；对等交接（Decentralized Handoffs / 共享任务板）让专职代理按状态移交控制权。',
       },
       {
-        label: '避坑边界',
-        text: '切忌为拟人化而硬拆角色群聊，否则极易出现信息传话失真与 Token 消耗 3~5 倍放大。',
+        label: '使用边界',
+        text: '拆分是为了隔离上下文和工具集。为了凑角色而做成群聊，转述会失真，Token 也会明显变多。',
       },
     ],
   },
@@ -91,15 +91,15 @@ const HARNESS_INSIGHTS: VolumeTwoInsight[] = [
   {
     tag: '编排层趋同',
     tone: 'accent',
-    heading: '通用 Agent 收敛为「ReAct 单循环 + 内置 Plan Mode / 按需子代理」',
+    heading: '开放任务默认是 ReAct 单循环；Plan 模式和子 Agent 都挂在这条循环里',
     points: [
       {
-        label: '各自定位',
-        text: '确定性工作流仍是强合规审批与固定 SOP 的主场；而在开放编码与长程任务中，Claude Code、Codex CLI 与 DeepSeek Harness 都保持编排克制。',
+        label: '默认循环',
+        text: '固定 SOP 与合规审批仍用确定性工作流。开放编码里，Claude Code 的默认循环是 src/query.ts 的 while (true)；DeepSeek Harness 的默认循环是插件 ReactLoopAgent。',
       },
       {
-        label: '融合方式',
-        text: '不再写死外部两段式状态机，而是把“先规划后执行”吸收为循环内的 Plan Mode（只读勘察 → 方案确认 → 执行），只在需要隔离噪声或并发时按需派生子代理。',
+        label: '规划与分治',
+        text: '两边都不把「先规划后执行」写成循环外的两段状态机。Claude Code 在循环内调用 EnterPlanMode / ExitPlanMode：进入 Plan 模式后，工作区写操作被关掉，方案写入 ~/.claude/plans/，用户批准后才恢复写权限。默认 5 阶段工作流再通过 AgentTool 派 Explore 与 Plan 子 Agent。DeepSeek Harness 用 /plan 与 exit_plan_mode 做计划评审；plan-mode 只注入规划提示，写文件和 Bash 仍留在工具列表里。隔离上下文时，Claude Code 调用 AgentTool，DeepSeek Harness 调用 subagent 或 subagent_fork。',
       },
     ],
   },
@@ -154,12 +154,12 @@ const DIVERGENCE_CONTENTS: Record<DualDivergenceId, DivergenceContent> = {
         heading: '固定主循环内核，外围通过 Hooks、MCP、Skills 与 Subagent 扩展',
         points: [
           {
-            label: '零调度开销',
-            text: '主循环、内置工具与压缩逻辑集中组织并直接调用，对外发行时按构建开关裁掉内部实验分支。',
+            label: '直接调用',
+            text: '主循环、内置工具与压缩逻辑在同一进程里直接调用，不经过插件调度。对外发行时，Bun 的 feature() 在编译期删掉内部实验分支。',
           },
           {
             label: '扩展边界',
-            text: '日常定制走 CLAUDE.md、Hooks、MCP 与 Skills，不开放运行期替换主循环本体。',
+            text: '日常定制走 CLAUDE.md、Hooks、MCP、Skills 与子 Agent，不开放运行期替换主循环本体。',
           },
         ],
       },
@@ -173,17 +173,17 @@ const DIVERGENCE_CONTENTS: Record<DualDivergenceId, DivergenceContent> = {
             text: '所有能力作为平等插件按依赖声明自动启停，通过 Profile / Bundle / cordis.patch.yml 覆写组装，连主循环都可替换。',
           },
           {
-            label: '自动记账回滚',
-            text: '插件注册的监听、工具与钩子自动记账，卸载或启动失败时逆序撤回，不留残留。',
+            label: '可逆副作用',
+            text: '监听、工具和钩子经 ctx.effect() 或 ctx.on() 绑到插件 Fiber，并带回 disposer。卸载或启动失败时，Cordis 按注册逆序执行这些 disposer。',
           },
         ],
       },
       {
         tag: '工程取舍',
         tone: 'neutral',
-        heading: '轻量直驱 vs 内核级开放可替换',
+        heading: '进程内直调 vs 内核级可替换',
         summary:
-          '固定核心能将启动延迟压至 ~235ms 且调用链一目了然；插件化架构允许免改上游源码重写循环、路由或审批逻辑，但前置契约与卸载测试成本更高。',
+          '固定核心的启动关键路径约 235ms，调用链一目了然；插件化架构允许免改上游源码重写循环、路由或审批逻辑，但前置契约与卸载测试成本更高。',
       },
     ],
   },
@@ -196,7 +196,7 @@ const DIVERGENCE_CONTENTS: Record<DualDivergenceId, DivergenceContent> = {
       {
         tag: 'Claude Code',
         tone: 'claude',
-        heading: '内置与 MCP 工具共用 src/Tool.ts 约 20 个契约字段',
+        heading: '内置、MCP 与 REPL 工具共用 src/Tool.ts 的 Tool 接口',
         points: [
           {
             label: '统一接管',
@@ -204,7 +204,7 @@ const DIVERGENCE_CONTENTS: Record<DualDivergenceId, DivergenceContent> = {
           },
           {
             label: '隔离方式',
-            text: '工具直连本机 API，隔离靠 OS 沙箱、Git Worktree 或整会话迁入云端远程环境（CCR）。',
+            text: '工具直连本机 API。隔离靠 OS 沙箱、Git Worktree，或把整段会话迁到 Claude Code Remote（CCR）。',
           },
         ],
       },
@@ -264,7 +264,7 @@ const DIVERGENCE_CONTENTS: Record<DualDivergenceId, DivergenceContent> = {
           },
           {
             label: '双视图与回放',
-            text: '压缩只追加 surfaceOp: replace 摘要，让模型读压缩视图、人看完整原文，并原生支持无 API Key 离线回放与 v0→v4 迁移。',
+            text: '压缩不改旧行，只追加带 surfaceOp: { op: "replace", startSeq, endSeq } 的摘要。deriveMessages() 给模型读压缩后的 surface，界面仍保留完整原文。另支持无 API Key 离线回放与 v0→v4 迁移。',
           },
         ],
       },
@@ -290,7 +290,7 @@ const EVOLUTION_INSIGHTS: VolumeTwoInsight[] = [
     points: [
       {
         label: '克制选型',
-        text: '能用确定性工作流解决就不上自主 Agent；确实需要开放探索，则先以极简主循环、统一 Tool 契约与前缀缓存保护打穿体验。',
+        text: '能用确定性工作流解决就不上自主 Agent；确实需要开放探索，则先把极简主循环、统一 Tool 接口和前缀缓存保护做完。',
       },
       {
         label: '评测驱动',
@@ -336,9 +336,9 @@ export function P00FoundationView() {
       <VolumeTwoSection
         id="sec-orchestration-patterns"
         numberLabel="5.1"
-        shortLabel="编排层：四大正统架构"
-        title="从代码控路径到模型控路径：业界公认的四类 Agent 控制流架构"
-        lead="聊架构前先分清两层：编排层决定任务如何流转，运行时层决定代码与状态如何组织。编排层正统架构主要分为以下 4 类。"
+        shortLabel="编排层：四类控制流"
+        title="谁决定下一步：四类常见的 Agent 控制流"
+        lead="先分两层：编排层决定任务如何流转，运行时层决定代码与状态如何组织。下面 4 类按「谁决定下一步」归纳，用来和后面的运行时对照。"
         isFirst
         figure={<OrchestrationPatternsSvg />}
         insights={ORCHESTRATION_INSIGHTS}
@@ -350,7 +350,7 @@ export function P00FoundationView() {
         numberLabel="5.2"
         shortLabel="运行时层：Model + Harness"
         title="编排层趋同之后，真正拉开生产差距的是外围 Harness 工程底座"
-        lead="开放式任务在编排层已高度收敛为「单循环 ReAct + 按需子代理」。第二卷后续七章将逐一拆解支撑生产系统的 Harness 七大子系统。"
+        lead="开放任务的默认编排是这一条 ReAct 循环。规划用各自的 Plan 模式，分治用子 Agent，不另起外部状态机。后面七章拆的是托住这条循环的 Harness。"
         figure={<AgentHarnessMapSvg />}
         insights={HARNESS_INSIGHTS}
       />

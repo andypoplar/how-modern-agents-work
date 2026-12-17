@@ -52,7 +52,7 @@ export function PromptCacheLayoutSvg() {
         Claude Code
       </text>
       <text x="140" y="85" fill="var(--color-text-secondary)" fontSize="10.8" fontWeight="600" fontFamily={FONT}>
-        显式打两处 cache_control 断点，首轮锁死 1 小时缓存时长与请求头，回包哈希排查断裂原因
+        system 与 messages 各打一处 cache_control；1 小时 TTL 按资格锁存，不是人人默认
       </text>
 
       {/* CC Block 1: tools[] */}
@@ -123,7 +123,7 @@ export function PromptCacheLayoutSvg() {
       {/* CC Bottom Span Labels */}
       <rect x="30" y="182" width="336" height="22" rx="8" fill={okSoft} />
       <text x="198" y="196.5" textAnchor="middle" fill={ok} fontSize="9.4" fontWeight="700" fontFamily={FONT}>
-        稳定静态区（开新会话 / 清空后仍可命中 50K~100K 基础前缀）
+        稳定静态区（未跳过时静态段 cacheScope = global）
       </text>
       <rect x="400" y="182" width="488" height="22" rx="8" fill="var(--color-bg-surface)" />
       <text x="644" y="196.5" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.4" fontWeight="600" fontFamily={FONT}>
@@ -237,7 +237,7 @@ export function ProgressiveCompactionSvg() {
       tag: '纯本地 · 0 费用',
       tagColor: ok,
       tagSoft: okSoft,
-      line1: '单条输出超 50,000 字符写入本地文件，上下文仅留路径与 2KB 预览',
+      line1: '单条输出超 50,000 字符写入本地文件，上下文仅留路径与 2,000 字节预览',
       line2: '持久化替换决策，确保跨轮次与重启恢复时占位文本字节完全一致',
     },
     {
@@ -248,8 +248,8 @@ export function ProgressiveCompactionSvg() {
       tag: '精准剥离 · 0 费用',
       tagColor: ok,
       tagSoft: okSoft,
-      line1: '按模型自主选出的无用探索 ID 或用户 /force-snip 边界移除旧消息',
-      line2: '把释放的估算 Token 传给 L5 扣减，避免旧 usage 导致全量摘要过早触发',
+      line1: 'Snip 传入 message_ids，或由 /force-snip 写入 snip_boundary',
+      line2: '按 removedUuids 删除，tokensFreed 从 autocompact 阈值扣掉',
     },
     {
       y: 252,
@@ -259,8 +259,8 @@ export function ProgressiveCompactionSvg() {
       tag: '冷热双路径',
       tagColor: warn,
       tagSoft: warnSoft,
-      line1: '缓存过期（>60分钟）本地清成占位留近 5 条；仍热则发服务端指令就地删',
-      line2: '热删指令后续原位重发护缓存；API 端清理设 140K 下限避免重算缓存划不来',
+      line1: '开关打开且超过 60 分钟：旧结果改占位，只留最近 5 条',
+      line2: '超过 10 条才发 cache_edits；本快照头为空会 400',
     },
     {
       y: 330,
@@ -281,8 +281,8 @@ export function ProgressiveCompactionSvg() {
       tag: '最后兜底',
       tagColor: cc,
       tagSoft: ccSoft,
-      line1: '5a 优先复用本会话工作笔记 summary.md（免调模型），保留尾部 10K~40K',
-      line2: '5b 无笔记再调子代理写 9 段模板摘要（3 次失败熔断）并重新注入近 5 文件',
+      line1: '两个 flag 打开才用 summary.md，保留尾部 10K～40K',
+      line2: '否则子代理写 9 段摘要，连败 3 次停止，并补回近 5 个文件',
     },
   ];
 
@@ -291,19 +291,19 @@ export function ProgressiveCompactionSvg() {
       y: 96,
       h: 76,
       code: '第 1 级',
-      title: '入日志前存磁盘（头尾截断存盘）',
-      tag: '入库前拦截 · 0 缓存损伤',
+      title: 'spill-policy 头尾留预算',
+      tag: '入库前截断',
       tagColor: ok,
       tagSoft: okSoft,
-      line1: '工具返回进历史前扣除提示开销，精准留头 50% + 尾 50% 关键线索',
-      line2: '完整原文存磁盘供 read / grep 回查（read 豁免防循环存盘，脚本拿原值）',
+      line1: '先扣省略提示，剩余 Token 预算对半留给开头和结尾',
+      line2: '中间存盘。read 不溢写，PTC 仍拿完整原值',
       arrowLabel: '多轮累积达到容量阈值',
     },
     {
       y: 194,
       h: 70,
       code: '第 2 级',
-      title: '统一容量阈值检查（Token 计量）',
+      title: 'thresholdTokens 容量阈值',
       tag: '平时不动保缓存',
       tagColor: dsh,
       tagSoft: dshSoft,
@@ -315,24 +315,24 @@ export function ProgressiveCompactionSvg() {
       y: 286,
       h: 88,
       code: '第 3 级',
-      title: '零模型费裁剪（老工具 + 老图片）',
+      title: 'pruner 与 image-offload',
       tag: '达标免调摘要',
       tagColor: warn,
       tagSoft: warnSoft,
-      line1: '工具裁剪：只扫发给模型的活跃结果，超 8,192 字剪为前 4,096 + 后 1,024',
-      line2: '图片卸载：图片超限时按时间卸载最老 K 张换路径占位，不扣正常重试次数',
+      line1: 'pruner：超 8,192 码点剪成前 4,096 + 后 1,024',
+      line2: 'IMAGE_OFFLOAD_REQUIRED 时卸最早的 K 张，不扣重试次数',
       arrowLabel: '剪完重测仍超容量阈值',
     },
     {
       y: 396,
       h: 76,
       code: '第 4 级',
-      title: '兜底全量摘要（复用热缓存）',
-      tag: '复用热缓存写摘要',
+      title: 'compaction-basic 摘要',
+      tag: '回放前缀写摘要',
       tagColor: dsh,
       tagSoft: dshSoft,
-      line1: '保留近期约 16% 原文且绝不劈开工具调用配对，先写持久锁防崩溃死锁',
-      line2: '原样回放前缀命中热缓存写摘要，只追加替换区间，前端原文一字不丢',
+      line1: '默认留 (窗口−输出)×0.16，不拆工具对，先写 compaction/start',
+      line2: '原样回放前缀写摘要，再写 compaction/summary 与 end',
       arrowLabel: '',
     },
   ];
@@ -424,7 +424,7 @@ export function ProgressiveCompactionSvg() {
         DeepSeek Harness
       </text>
       <text x="620" y="79" fill="var(--color-text-primary)" fontSize="11.2" fontWeight="800" fontFamily={FONT}>
-        4 级分层插件压缩流水线
+        spill-policy → 阈值 → 裁剪 → 摘要
       </text>
 
       {dshStages.map((st, i) => (
@@ -499,8 +499,8 @@ export function SummaryMechanicsSvg() {
       w: 194,
       tag: '步骤 1 · 优先免调模型',
       title: '复用会话笔记 summary.md',
-      sub1: '读取后台维护的工作笔记',
-      sub2: '已有内容直接替代早期历史',
+      sub1: '两个 flag 打开才读 summary.md',
+      sub2: '有内容才替代早期历史',
       hi: false,
     },
     {
@@ -515,7 +515,7 @@ export function SummaryMechanicsSvg() {
     {
       x: 476,
       w: 214,
-      tag: '步骤 3 · 防止压后失忆',
+      tag: '步骤 3 · 压后补回现场',
       title: '重新注入关键文件与技能',
       sub1: '取回最近 5 个文件（≤5K/个）',
       sub2: '恢复已激活技能与计划状态',
@@ -710,9 +710,9 @@ export function CostGuardsSvg() {
       title: '零额外调用估算 Token',
       sub: '省去专门的计费接口延迟',
       ccLine1: '以上一条服务端精确 usage 作为基准锚点',
-      ccLine2: '仅对新增的几条尾部消息按字符估算（误差 <5%）',
-      dshLine1: '统一计量服务回放会话日志算总量与逐条用量',
-      dshLine2: '压缩触发、前端进度条与统计共用同一口径',
+      ccLine2: '消息估算约 4 字符 1 Token',
+      dshLine1: '压缩读 tokenMeter.measure()',
+      dshLine2: '请求头一致时用 usage 做基线',
     },
     {
       y: 186,
@@ -720,19 +720,19 @@ export function CostGuardsSvg() {
       title: '预算、轮次与输出上限',
       sub: '兜住单次与整轮总花费',
       ccLine1: '外层实时核对金额（maxBudgetUsd）与轮次上限',
-      ccLine2: '压缩时结转已用预算；输出默认 8K，截断才升 64K',
-      dshLine1: '统一按 min(窗口 80%, 窗口−输出−64K) 控容量',
-      dshLine2: '切小模型前先按新窗口检查容量，失败回退不丢输入',
+      ccLine2: 'slot cap 打开才降到 8K，截断可升 64K',
+      dshLine1: 'min(窗口×0.8, 窗口−输出−65536)',
+      dshLine2: '装不下时改由已回答的旧模型写摘要',
     },
     {
       y: 270,
       badge: '防线 03',
-      title: '慢工具超时与防空转',
+      title: '超时与重复调用提醒',
       sub: '叫停卡死任务与死循环',
       ccLine1: '靠外层总预算与轮次上限兜住失控循环',
       ccLine2: '自动全量压缩连续失败 3 次直接熔断止损',
       dshLine1: '对声明时限的工具设协作超时，到期报明确错误',
-      dshLine2: '连续 3/5/8 次相同参数调用温和提醒换思路',
+      dshLine2: '默认阈值 3/5/8，exclude 与 restart 默认为空',
     },
   ];
 
@@ -741,7 +741,7 @@ export function CostGuardsSvg() {
       viewBox="0 0 920 356"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="成本控制与防空转三道防线对照图：零额外调用估算 Token、预算与输出节流、慢工具超时与防重复空转"
+      aria-label="成本控制对照图：用量估算、预算与输出上限、超时和重复调用提醒"
     >
       <defs>
         <marker id={arrMuted} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -752,13 +752,13 @@ export function CostGuardsSvg() {
       {/* Top Cost Control Banner */}
       <rect x="16" y="10" width="888" height="38" rx="12" fill={dangerSoft} />
       <text x="460" y="33" textAnchor="middle" fill={danger} fontSize="11.2" fontWeight="800" fontFamily={FONT}>
-        成本兜底：不花额外接口算 Token、不盲目预留过大输出上限、外层设预算硬上限、内层防慢工具与死循环空转
+        成本兜底：不另打计数接口、slot cap 才把输出默认降到 8K、外层核对预算、内层处理超时和重复调用
       </text>
 
       {/* Column Headers */}
       <rect x="16" y="60" width="222" height="28" rx="10" fill={accentSoft} />
       <text x="127" y="78" textAnchor="middle" fill={accent} fontSize="10.8" fontWeight="800" fontFamily={FONT}>
-        成本与防空转防线
+        成本与重复调用防线
       </text>
 
       <rect x="260" y="60" width="308" height="28" rx="10" fill={ccSoft} />

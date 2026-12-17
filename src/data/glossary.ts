@@ -512,14 +512,14 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   },
   {
     id: 'defer-loading',
-    term: 'defer_loading / ToolSearch（按需延迟加载）',
-    aliases: ['defer_loading', 'ToolSearch'],
+    term: 'SearchExtraTools / ExecuteExtraTool（本机按需发现）',
+    aliases: ['SearchExtraTools', 'ExecuteExtraTool', 'defer_loading'],
     category: 'claude-code',
-    oneLiner: '让工具定义先留在服务端目录里，等模型真的搜到并用上时再展开进上下文，既省 Token 又稳住前缀缓存。',
+    oneLiner: '默认不把非核心工具放进请求的 tools 数组，模型先搜索再经另一个工具执行，从而稳住 tools 前缀。',
     mechanism:
-      '请求里的 tools 数组照常带着完整目录，但标了 defer_loading: true 的工具一开始不会塞进系统提示词前缀；模型调用 ToolSearch（支持精确点名 select:、关键词和前缀过滤）命中后，服务端在对话末尾追加 tool_reference 块就地展开定义，原有前缀纹丝不动。',
+      '默认模式 tst 下，不在 CORE_TOOLS、也没有 alwaysLoad 的工具不进入 API 的 tools 数组。模型调用 SearchExtraTools（select:、关键词、+前缀、discover:），再用 ExecuteExtraTool 带上 tool_name 和 params 执行。发现结果不再写回 tools 数组。',
     inProject:
-      'Claude Code 靠它把 60+ 内置与 MCP 工具压缩成开局仅常驻 3~5 个高频工具，同时保留 strict 语法缓存与前缀缓存命中率。',
+      '这份源码已经去掉 defer_loading 和 tool_reference。ENABLE_SEARCH_EXTRA_TOOLS=false 或 CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS 时进入 standard，全部内联。设为 auto 时，推迟工具的 token 达到窗口的 10% 才搜索。',
     sourceRef: 'src/Tool.ts · src/services/api/claude.ts · src/utils/searchExtraTools.ts',
     related: ['mcp', 'kv-cache'],
   },
@@ -889,14 +889,14 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   },
   {
     id: 'reasoning-blind-classifier',
-    term: '防忽悠输入裁剪（reasoning-blind）',
-    aliases: ['reasoning-blind', 'yoloClassifier', 'Auto Review', 'REVIEW_POLICY'],
+    term: '审核输入裁剪',
+    aliases: ['yoloClassifier', 'buildTranscriptEntries', 'auto-review', 'REVIEW_POLICY'],
     category: 'general',
-    oneLiner: '把待审工具调用送给 AI 安全审核器时，强行去掉主模型的回复正文与思考过程，防止被注入劫持的模型骗过审核。',
+    oneLiner: '送给安全审核模型的记录不含主模型回复正文，避免这段正文进入审核请求。',
     mechanism:
-      '间接提示注入劫持主模型后，主模型往往会在回复或思考链里编造“用户已明确同意执行此删除/外发命令”。审核器只看客观事实（真实用户输入、历史工具记录、待审参数与规则），完全看不到主模型的自我辩护，彻底切断社会工程绕过路径。',
+      'Claude Code 的 buildTranscriptEntries 只保留用户文本和 assistant 的 tool_use。DeepSeek Harness 的 auto-review 在 assistant/message 里只取 tool-call，并跳过 source.kind 为 tool 的用户消息；审核请求的 system 固定为 REVIEW_POLICY，不写入 Session。',
     inProject:
-      'Claude Code 的 yoloClassifier 采用 64→4096 两阶段分类加 3/20 连续被拒退回人工；DeepSeek Harness 的 dsh-experimental-auto-review 额外排除 tool results 并保留历史审核前缀以复用 KV Cache。',
+      'yoloClassifier 的外部模板只有 allow、soft_deny、environment。默认 both 模式下阶段 1 的 max_tokens 是 64（只跑 fast 时是 256），阶段 2 是 4096，两者都加 thinkingPadding。连续 3 次或累计 20 次拒绝后，无头模式抛 AbortError，否则退回弹窗。auto-review 只在会话预设为 auto 时审查原生调用和 PTC 内部调用，外层 run_code 不审。',
     sourceRef: 'CC: src/utils/permissions/yoloClassifier.ts · DSH: packages/experimental/auto-review/src/index.ts',
     related: ['bypass-immune', 'approval-seam'],
   },
@@ -928,12 +928,12 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   },
   {
     id: 'one-way-credentials',
-    term: '单向密钥隔离（dsh-credentials）',
+    term: 'CredentialRef 与 describe / resolve',
     aliases: ['dsh-credentials', 'CredentialRef', 'CredentialsController', 'FS_NOT_OBSERVED', 'FS_STALE_VERSION'],
     category: 'deepseek-harness',
-    oneLiner: '配置文件只存环境变量名、控制接口只写不可读的零明文密钥架构，彻底杜绝明文凭据流向前端或模型。',
+    oneLiner: '配置保存 CredentialRef；describe() 只给配置界面脱敏预览，resolve() 在每次调用时把值交给消费方。',
     mechanism:
-      'CredentialRef 只记录环境变量名，每次实际调用按需实时读取以支持免重启换密钥；CredentialsController 只提供写入接口，不存在任何回传明文密钥的读接口，describe() 只返回脱敏预览，并靠 modifyRecord 跨进程锁保证 OAuth 刷新原子安全。',
+      'CredentialRef 是引用，不是把明文写进配置。describe() 返回配置状态和可选的掩码预览，不返回完整值。resolve() 每次调用重新读取，供消费方使用，调用方不应跨操作缓存。MCP 诊断和工具失败把已解析的值换成 [redacted]。',
     inProject:
       '与 dsh-fs-observation-policy（先读再改与版本核验）及 packages/guard/ 防死循环超时保护共同构成底层安全能力。',
     sourceRef: 'packages/credentials/credentials/src/index.ts · packages/fs/fs-observation-policy/src/index.ts',

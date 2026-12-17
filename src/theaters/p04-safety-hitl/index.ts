@@ -15,7 +15,7 @@ export const p04SafetyHitlModule: TheaterModule = {
       tone: 'compare',
       badge: '09 · 权限控制与安全审批',
       title: '权限分级、OS 沙箱、AI 安全审核与纵深攻防',
-      narration: '从权限规则与人工审批、命令语法检查与三端 OS 沙箱、隔离主模型自辩的 AI 审核到典型攻防场景，完整拆解两家安全架构。',
+      narration: '从权限模式与人工审批、Bash 静态检查与 OS 沙箱、不含 assistant 正文的 AI 审核到几组攻防场景，对照两家的安全实现。',
     },
   ],
   Stage: P04Stage,
