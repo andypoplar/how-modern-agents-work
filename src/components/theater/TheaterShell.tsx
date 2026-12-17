@@ -188,7 +188,7 @@ export function TheaterShell({ module }: TheaterShellProps) {
         {/* Floating Rounded Reading Sheet */}
         <div
           ref={scrollContainerRef}
-          className="relative flex min-h-dvh flex-1 flex-col lg:min-h-0 lg:overflow-y-auto lg:rounded-[24px]"
+          className="no-scrollbar relative flex min-h-dvh flex-1 flex-col lg:min-h-0 lg:overflow-y-auto lg:rounded-[24px]"
           style={{ backgroundColor: 'var(--color-bg-canvas)' }}
         >
           {/* Sheet Top Header (No Progress Bar, No Desktop Collapse Button) */}

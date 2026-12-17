@@ -11,9 +11,18 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
     transition:
       background-color var(--duration-base) var(--ease-out-expo),
       color var(--duration-base) var(--ease-out-expo);
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
   }
 
   code,
@@ -31,6 +40,18 @@
   button:not(:disabled) {
     cursor: pointer;
   }
+}
+
+/* Cross-platform hidden scrollbar (macOS & Windows: Chrome, Edge, Safari, Firefox) */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 /* Unified 4-tier radius & pure surface helpers */

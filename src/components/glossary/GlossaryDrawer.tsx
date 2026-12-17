@@ -120,7 +120,7 @@ export function GlossaryDrawer() {
             </div>
 
             {/* Scrollable Body */}
-            <div ref={bodyRef} className="mt-5 min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+            <div ref={bodyRef} className="no-scrollbar mt-5 min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
               {/* One-liner Highlight */}
               <div
                 className="p-4"
