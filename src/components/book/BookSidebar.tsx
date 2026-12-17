@@ -54,7 +54,7 @@ function SidebarContent({
       </div>
 
       {/* Scrollable Chapter & Animated Sub-Section Navigation */}
-      <nav aria-label="全书章节目录" className="no-scrollbar min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-2">
+      <nav aria-label="全书章节目录" className="clean-scrollbar min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-2">
         {BOOK_PARTS.map((part) => (
           <div key={part.part}>
             <div

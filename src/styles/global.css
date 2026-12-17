@@ -11,18 +11,9 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
     transition:
       background-color var(--duration-base) var(--ease-out-expo),
       color var(--duration-base) var(--ease-out-expo);
-  }
-
-  html::-webkit-scrollbar,
-  body::-webkit-scrollbar {
-    display: none;
-    width: 0;
-    height: 0;
   }
 
   code,
@@ -42,16 +33,64 @@
   }
 }
 
-/* Cross-platform hidden scrollbar (macOS & Windows: Chrome, Edge, Safari, Firefox) */
-.no-scrollbar {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+/* Minimal transparent-track scrollbar (macOS & Windows: Chrome, Edge, Safari, Firefox)
+   Removes track background and arrow buttons while keeping a subtle floating progress thumb. */
+.clean-scrollbar::-webkit-scrollbar,
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+  background: transparent;
 }
 
-.no-scrollbar::-webkit-scrollbar {
+.clean-scrollbar::-webkit-scrollbar-track,
+.clean-scrollbar::-webkit-scrollbar-track-piece,
+.clean-scrollbar::-webkit-scrollbar-corner,
+html::-webkit-scrollbar-track,
+html::-webkit-scrollbar-track-piece,
+html::-webkit-scrollbar-corner,
+body::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track-piece,
+body::-webkit-scrollbar-corner {
+  background: transparent;
+  border: none;
+}
+
+.clean-scrollbar::-webkit-scrollbar-track {
+  margin-block: 10px;
+}
+
+.clean-scrollbar::-webkit-scrollbar-button,
+html::-webkit-scrollbar-button,
+body::-webkit-scrollbar-button {
   display: none;
   width: 0;
   height: 0;
+}
+
+.clean-scrollbar::-webkit-scrollbar-thumb,
+html::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb {
+  background-color: var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background-clip: content-box;
+}
+
+.clean-scrollbar::-webkit-scrollbar-thumb:hover,
+html::-webkit-scrollbar-thumb:hover,
+body::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-text-muted);
+}
+
+/* Firefox fallback (scoped so Chromium 121+ continues using ::-webkit-scrollbar rules above) */
+@supports not selector(::-webkit-scrollbar) {
+  .clean-scrollbar,
+  html,
+  body {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
+  }
 }
 
 /* Unified 4-tier radius & pure surface helpers */
