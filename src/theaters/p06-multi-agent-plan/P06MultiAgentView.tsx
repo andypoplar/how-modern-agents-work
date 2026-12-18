@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   VolumeTwoSection,
   type VolumeTwoInsight,
@@ -7,241 +8,382 @@ import {
   DynamicWorkflowSvg,
   SubagentDelegationSvg,
   TeamCollaborationSvg,
+  type AutonomyScene,
+  type SubagentScene,
+  type TeamScene,
+  type WorkflowScene,
 } from './P06MultiAgentSvgs';
+
+interface SceneTabsProps<T extends string> {
+  label: string;
+  options: { id: T; label: string }[];
+  value: T;
+  onChange: (next: T) => void;
+}
+
+function SceneTabs<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: SceneTabsProps<T>) {
+  return (
+    <div className="flex w-full flex-wrap items-center justify-between gap-2.5">
+      <span
+        className="text-xs font-semibold tracking-wide"
+        style={{ color: 'var(--color-text-muted)' }}
+      >
+        {label}
+      </span>
+      <div
+        role="tablist"
+        aria-label={label}
+        className="inline-flex flex-wrap items-center gap-1 rounded-full p-1"
+        style={{ backgroundColor: 'var(--color-tab-track)' }}
+      >
+        {options.map((opt) => {
+          const active = opt.id === value;
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => onChange(opt.id)}
+              className="cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-colors"
+              style={{
+                backgroundColor: active ? 'var(--color-tab-active-bg)' : 'transparent',
+                color: active ? 'var(--color-tab-active-text)' : 'var(--color-text-secondary)',
+              }}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 const SUBAGENT_INSIGHTS: VolumeTwoInsight[] = [
   {
-    tag: 'Claude Code',
-    tone: 'claude',
-    heading: 'AgentTool 的内置类型、FORK_AGENT，以及 coordinator 的工具白名单',
-    points: [
-      {
-        label: 'Explore / Plan / general-purpose',
-        text: '默认注册 general-purpose。feature(\'BUILTIN_EXPLORE_PLAN_AGENTS\') 打开后还有 Explore 和 Plan。Explore 的 disallowedTools 去掉 Agent、Edit、Write、NotebookEdit；外部构建 model 是 haiku，USER_TYPE === \'ant\' 时是 inherit，并设 omitClaudeMd。子代理工具先过 ALL_AGENT_DISALLOWED_TOOLS；fork 因 useExactTools 会绕过这一层，改由 filterParentToolsForFork 再滤一次。',
-      },
-      {
-        label: 'FORK_AGENT',
-        text: 'feature(\'FORK_SUBAGENT\') 打开、且不是 coordinator、也不是非交互会话时，省略 subagent_type 走 FORK_AGENT。子级使用父级已经渲染好的 system prompt，permissionMode 是内部模式 bubble，model 是 inherit。递归守卫看 querySource === \'agent:builtin:fork\'。coordinator 与这条 fork 路径互斥。',
-      },
-      {
-        label: 'coordinator 与 worktree',
-        text: 'feature(\'COORDINATOR_MODE\') 且 CLAUDE_CODE_COORDINATOR_MODE 打开后，applyCoordinatorToolFilter 只留 COORDINATOR_MODE_ALLOWED_TOOLS：Agent、TaskStop、SendMessage、SyntheticOutput，再加上名称以 subscribe_pr_activity / unsubscribe_pr_activity 结尾的 MCP。并行写可传 isolation: "worktree"。',
-      },
-    ],
-  },
-  {
-    tag: 'DeepSeek Harness',
-    tone: 'deepseek',
-    heading: '六个后端、maxDepth 与 maxActiveSubagents',
-    points: [
-      {
-        label: '六个后端',
-        text: '进程内是 subagent-spawn-in-process 和 subagent-fork-in-process。fork 截到父级上一个已完成轮次，并且不能换 agentPreset。进程外是 subagent-dsh-sdk、subagent-acp、subagent-claude-code、subagent-codex。面向模型的工具按 provider.inheritsParentContext 切换说明。',
-      },
-      {
-        label: 'maxDepth 与 maxActiveSubagents',
-        text: '工具默认 maxDepth = 1。整棵树共享 maxActiveSubagents，默认 8；根父级不占名额。新建和冷恢复在让出前预留名额，为选模型做的维护恢复不预留。满额返回 ACTIVATION_LIMIT_REACHED，接纳不排队。',
-      },
-      {
-        label: '单点冷恢复与树控制工具',
-        text: '完工退出后不占内存与槽位，发 send_message 即可原地复活（支持冷态换模），配合 list_agents、send_message、wait_agent 与按配置开启的 interrupt_agent（按辈分鉴权、内置默认关闭）协作。',
-      },
-    ],
-  },
-  {
-    tag: '工程选型',
-    tone: 'neutral',
-    heading: 'spawn 换预设，fork 保持前缀一致',
+    tag: '先看前因',
+    tone: 'accent',
+    heading: '为什么 1 个 Agent 从头干到尾，很快会变慢、变贵还漏需求？',
     summary:
-      'spawn 从空白上下文启动，可以换 agentPreset。fork 复制父级已完成轮次，不能换 agentPreset，这样系统提示、工具定义和顺序与父级一致。',
+      '假设你让 1 个 Agent 排查整个项目的接口漏洞并逐个修复。它每搜一次文件、每读一段代码，几千字原始输出都会留进对话历史。读完 30 个文件后，上下文窗口大头全被排查日志占满——真正有用的结论也许只有 3 行，但后面每轮改代码都要带着这几十页废日志反复重算，既烧钱又容易把最早的要求挤出注意力焦点。',
+  },
+  {
+    tag: '核心原理',
+    tone: 'neutral',
+    heading: '把子任务拆出去，为什么需要“空白”和“分叉”两条路，而且满额绝不能排队？',
+    points: [
+      {
+        label: '空白上下文启动（隔绝噪声）',
+        text: '派一个干净的新子代理去翻代码、查文档，过程全关在它自己的窗口里，干完只把 3 行浓缩结论交回主代理。因为不带父级历史，还可以自由切换更便宜、更快的轻量模型或只读角色。',
+      },
+      {
+        label: '上下文分叉（复用缓存）',
+        text: '如果子任务强依赖主对话里已经讨论了半小时的复杂背景，从零复述既麻烦又费 Token。分叉模式直接复用父级已经算好的系统提示词、工具定义与历史前缀，只在末尾追加新指令——由于前缀逐字节一致，可直接命中服务端前缀缓存（KV Cache），不必把前面的长对话从头重算一遍。',
+      },
+      {
+        label: '为什么活跃名额满了必须直接拒绝，绝不排队',
+        text: '为了防止子代理无限嵌套拖垮机器，系统通常会限制最大嵌套深度和整棵树同时活跃的子代理数量。但如果 8 个名额占满后允许第 9 个请求“排队等空位”，就会发生经典死锁：占着槽位的子代理 A 等孙子 B 完工才释放名额，而孙子 B 在队列里等 A 释放名额才能启动，双方永久卡死。因此满额必须立刻报错拒绝，倒逼模型先收尾已有任务。',
+      },
+    ],
+  },
+  {
+    tag: '两家真实落地',
+    tone: 'neutral',
+    heading: 'Claude Code 与 DeepSeek Harness 分别怎么落这套机制？',
+    points: [
+      {
+        label: 'Claude Code',
+        text: '内置只读探索（Explore）、方案规划（Plan）和通用角色，两个只读角色都会裁剪编辑类工具并跳过项目长规则，其中 Explore 对外版默认用轻量模型快速检索，Plan 继承主模型做架构规划；省略子代理类型时可走分叉路径，逐字节复用父级已渲染的系统提示词、工具定义与历史前缀，并在调用时拦截递归分叉。开启协调器模式后，主代理只保留派发、中止和消息工具，专注拆解与汇总；多个子代理并行改代码时，可通过 Git Worktree 各自检出独立工作目录，任务结束无改动自动清理。',
+      },
+      {
+        label: 'DeepSeek Harness',
+        text: '用同一套子代理服务挂载 6 种后端：进程内提供空白启动（可换预设）与上下文分叉（截断至父级上一已完成轮次，锁定同预设保缓存）；进程外支持一次性调用 DSH SDK、标准 ACP 远端代理、Claude Code 与 Codex。默认最大深度 1、整棵树共享 8 个活跃名额（根代理不占名额），满额立刻拒绝。本地子代理完成任务且无待处理输入后退出内存并归还名额，后续发消息可从持久会话日志单独恢复该节点（还支持休眠态先切换模型再唤醒）。',
+      },
+    ],
+  },
+  {
+    tag: '一句话选型',
+    tone: 'neutral',
+    heading: '查资料选空白，接着深聊选分叉，调用外部代理选进程外一次性执行',
+    summary:
+      '凡是过程脏、结论短的调研类任务，优先空白启动保主对话清爽；只有高度依赖当前长上下文时才用分叉复用缓存；跨生态协作则通过进程外一次性调用解耦，不必维持长驻内存。',
   },
 ];
 
 const TEAM_INSIGHTS: VolumeTwoInsight[] = [
   {
-    tag: 'Claude Code',
-    tone: 'claude',
-    heading: '任务文件锁、SendMessage 的 to，以及 cross-session-message',
-    points: [
-      {
-        label: '文件级并发任务板',
-        text: 'Team 即共享任务列表（每会话默认隐式团队），一任务一 JSON 文件并双向维护 blocks / blockedBy；改单任务仅锁单文件，新建分配 ID 才动用目录 .lock 与 .highwatermark 防 ID 复用。',
-      },
-      {
-        label: 'SendMessage 的 to',
-        text: '普通输出队友看不见，要调 SendMessage。to 可以是队友名、*、uds:、bridge:。feature(\'LAN_PIPES\') 打开时还可以是 tcp:。uds: 和 bridge: 的发现走 ListPeers。',
-      },
-      {
-        label: 'cross-session-message',
-        text: '入站包在 <cross-session-message> 里。feature(\'UDS_INBOX\') 打开时，发往 bridge: 的 checkPermissions 返回 ask，decisionReason.type 是 safetyCheck，classifierApprovable: false。tcp: 在 feature(\'LAN_PIPES\') 下同样处理。',
-      },
-    ],
-  },
-  {
-    tag: 'DeepSeek Harness',
-    tone: 'deepseek',
-    heading: '共享目录 + DAG 依赖、双锁 CAS 认领与 writeScopes 重叠预警',
-    points: [
-      {
-        label: 'DAG 前置依赖硬锁',
-        text: '成员共享同一目录，根会话开启 Team 模式激活共享任务板（上限 256 任务）；blockedBy 未全完成时拒绝认领（TEAM_TASK_BLOCKED），变更依赖实时做环检测。',
-      },
-      {
-        label: '双锁防并发认领覆盖',
-        text: '同进程内先经 journal.transact 排成 Promise 串行链独占读写，再凭 expectedRevision 乐观锁（CAS）校验版本，版本落后立刻报 TEAM_TASK_STALE_REVISION 重读改领。',
-      },
-      {
-        label: '路径重叠软预警与安静通知',
-        text: 'pending 或进行中任务与其他进行中任务的 writeScopes 路径重叠时返回软警告（不阻认领，已完成/已删除不触发）；仅 lead 可强派，任务板变动不主动唤醒空闲队友。',
-      },
-    ],
-  },
-  {
-    tag: '对比取舍',
-    tone: 'neutral',
-    heading: '物理 Worktree 隔离 vs 路径重叠预警软协同',
+    tag: '先看前因',
+    tone: 'accent',
+    heading: '从“主代理派活”升级为“多代理平级协作”，为什么会立刻撞上三个事故？',
     summary:
-      '模块边界清晰、轻度分工时，共享目录配 CAS 任务板与 writeScopes 软预警省去了多份工作树维护成本；高频并行改相邻代码时，Git Worktree 物理隔离能彻底消除文件覆盖风险。',
+      '一旦任务大到需要几个代理同时看同一张任务清单、改同一个代码库并互相传话，三个工程事故就会冒出来：① 两个代理同时看到“任务 #3 待办”并伸手去领，后写入的把先领的悄悄覆盖掉；② 两个代理同时修改同一个源码文件，后保存的把前者的改动直接抹掉；③ 某个已经被不可信网页内容注入的外部会话发来一条消息，如果接收方把它当成“真人发话”，就能借刀绕过权限防线。',
+  },
+  {
+    tag: '核心原理',
+    tone: 'neutral',
+    heading: '用锁机制、工作目录隔离和消息来源边界，逐个堵住三个缺口',
+    points: [
+      {
+        label: '防抢任务覆盖（文件锁 / 乐观锁 CAS）',
+        text: '最朴素的做法是给每个任务单独存文件，改单任务锁单文件；更精细的做法是在内存中先将写入串行化，再引入“乐观锁（CAS）”——每个任务带一个版本号，认领时必须附带自己读到的旧版本号（如 v1）。先抢到的人把它改成 v2，慢一毫秒到达的请求因为还拿着旧 v1 会被立刻拒绝，重新读取任务板改领别的任务即可。同时用前置依赖图（DAG，即不允许循环依赖的任务顺序图）加环检测，防止任务 A 等 B、B 又等 A。',
+      },
+      {
+        label: '防改代码覆盖（独立副本 vs 路径提醒）',
+        text: '彻底不冲突的办法是 Git Worktree：利用 Git 原生能力给每个代理建一个独立工作目录，改完再合并，缺点是多了目录维护和合并成本；更轻量的办法是大家共用同一个目录，但在任务板上提前声明各自要改的文件路径，一旦发现两个进行中任务路径重叠就发提醒让大家错开。',
+      },
+      {
+        label: '防跨会话越权（入站不授信，跨机必确认）',
+        text: '平级代理之间发消息必须显式调用消息工具（普通回复队友看不见）。系统把其他会话发来的入站消息明确标成“跨会话来源”，绝不等同于真人审批；而向外发往另一台机器的消息更被划进不可豁免的安全红线，哪怕用户开了自动放行模式，也要弹窗让真人点确认。',
+      },
+    ],
+  },
+  {
+    tag: '两家真实落地',
+    tone: 'neutral',
+    heading: 'Claude Code 重物理隔离与跨会话闸门，DeepSeek Harness 重乐观锁任务板',
+    points: [
+      {
+        label: 'Claude Code',
+        text: '采用“一任务一 JSON 文件”存共享任务列表并双向记录依赖关系：改单任务只锁单文件，新建任务分配递增 ID 时才加目录锁，结合已有文件与重置时保存的高水位标记，防止编号冲突或复用。显式消息工具支持同队点对点、全队广播、本机套接字跨会话与远程桥接跨机通信；入站消息标记跨会话来源，跨机发信触发不可豁免的人工确认。代码并发写冲突靠 Git Worktree 物理解决。',
+      },
+      {
+        label: 'DeepSeek Harness',
+        text: '根会话开启团队模式后，代理树共享一张持久化任务板（默认上限 256 个活跃任务），前置依赖未完成时拒绝认领，依赖变更实时做环检测。并发写入由进程内串行事务加期望版本号乐观锁（CAS）双重把关。成员共享同一代码检出目录不自动开 Worktree，靠写入路径重叠给出非阻塞提醒；任务板变动不自动唤醒空闲队友，需要协同由成员显式发消息。',
+      },
+    ],
+  },
+  {
+    tag: '一句话选型',
+    tone: 'neutral',
+    heading: '模块边界清晰用共享目录更轻快，高频同改相邻文件用 Worktree 更保险',
+    summary:
+      '前后端分离或各改各的独立模块时，共享工作目录配 CAS 任务板和路径提醒省心省资源；如果多个代理要同时动同一批核心文件，花一点开销上 Git Worktree 是最稳妥的止损方式。',
   },
 ];
 
 const WORKFLOW_INSIGHTS: VolumeTwoInsight[] = [
   {
-    tag: '共通模型',
+    tag: '先看前因',
+    tone: 'accent',
+    heading: '要批量审计 50 个接口文件时，为什么让模型边聊边派单又慢又容易漏？',
+    summary:
+      '如果把 50 个文件交给主模型在对话里一轮一轮点名派子代理，每派一批都要等模型重新读结果再思考下一批，来回十几轮既慢又烧钱，中途还可能漏掉第 37 个文件。更隐蔽的坑在于“傻等”：如果每个文件都要先审再复核，你把 50 个文件放进同一批等全部审完再一起复核，49 个早早审完的文件就得白白干等最慢那 1 个。',
+  },
+  {
+    tag: '核心原理',
     tone: 'neutral',
-    heading: '五大编排原语、默认无屏障 pipeline 与 StructuredOutput 结构化交接',
+    heading: '把调度写成确定性脚本，用无屏障流水线和结构化校验同时拉高吞吐与稳定性',
     points: [
       {
-        label: '默认 pipeline，慎用 parallel 屏障',
-        text: '两者均提供 agent / parallel / pipeline / phase / log 原语，单次上限 4096 项、总计上限 1000 代理；pipeline 让每条项独立穿行、总耗时压到最慢单链，仅在全量去重、零发现跳过或跨项比对时设屏障。',
+        label: '模型写一次脚本，运行时确定性执行',
+        text: '主模型不再充当逐轮发号施令的“人工调度员”，而是先写一段清晰的编排脚本（列好 50 个目标和步骤），把循环、并发上限与错误兜底交给运行时确定性执行，彻底消除漏项和反复调度延迟。',
       },
       {
-        label: '结构化交接与单点失败隔离',
-        text: '传 JSON Schema 会注入 StructuredOutput / structured_output 工具在调用层强制校验返回结构；单点失败默认隔离为 null，不拖垮整批流程。',
+        label: '默认选 pipeline（无屏障流水线），少用 parallel 同步屏障',
+        text: '就像工厂流水线：pipeline 让每个文件各自独立穿过“审计 → 复核”两道工序，快文件审完立刻进复核，总耗时只约等于最慢那一条单链；而 parallel 会在阶段间竖起一道同步屏障，强迫所有快任务干等慢任务。只有在“必须凑齐全部 50 份结果才能做全局去重或交叉比对”时，才该使用同步屏障。',
+      },
+      {
+        label: '结构化交卷 + 单点失败隔离',
+        text: '流水线里前一步的输出要喂给下一步，如果靠自由文本很容易格式跑偏。给子代理挂上结构约束（JSON Schema，就像提前定好固定表格字段），即可在调用层强制校验返回格式；同时把单个子代理的偶发报错隔离为 null 并跳过该条后续工序，绝不让 1 个文件失败拖垮整批 50 个任务。',
       },
     ],
   },
   {
-    tag: 'Claude Code',
-    tone: 'claude',
-    heading: '叶子限权 + 断点续跑、硬 Token 预算与 Worktree 隔离',
+    tag: '两家真实落地',
+    tone: 'neutral',
+    heading: '脚本工作流（DeepSeek Harness） vs 模型并行编排底座（Claude Code）',
     points: [
       {
-        label: '并发上限与子代理工具',
-        text: 'maxConcurrency 默认 3，硬顶 MAX_CONCURRENCY_CAP = 16。单次 parallel / pipeline 不超过 MAX_ITEMS_PER_CALL = 4096，整个 workflow 不超过 MAX_TOTAL_AGENTS = 1000。子代理工具集去掉 ALL_AGENT_DISALLOWED_TOOLS：TaskOutput、ExitPlanMode、EnterPlanMode、AskUserQuestion、TaskStop，以及非 ant 构建里的 Agent；WORKFLOW_SCRIPTS 打开时再去掉 Workflow。',
+        label: 'DeepSeek Harness',
+        text: '内置确定性脚本工作流引擎（workflow-ptc），直接复用与编程式工具调用相同的 Node 沙箱进程和会话文件策略运行 JavaScript，暴露 agent、parallel、pipeline、phase、log 五个核心原语。支持 JSON Schema 强校验和单点失败收敛为 null；以单批 4,096 项、总计 1,000 个子代理、按 CPU 核数解析的并发上限与 5 秒首段同步超时兜底，整体不设总超时，外部中止时立即停沙箱并级联清理全部在途子代理。',
       },
       {
-        label: '3 项重型长跑增强',
-        text: 'journal.jsonl 按内容哈希断点续跑（禁用 Date.now / Math.random 保重放）；budget.remaining() 设硬 Token 预算天花板；支持 isolation: "worktree" 并行写隔离（/deep-research 即基于此打造）。',
+        label: 'Claude Code',
+        text: '在核心运行时中，多任务并发主要依靠主代理或协调器在单轮内同时发起多个子代理调用，并通过异步任务通知回流主循环；子代理默认移除了交互询问、任务强停与递归派发等容易失控的工具，遇到并行写冲突则叠加 Git Worktree 隔离。把控制流留在模型推理层，面对随时需要改道的探索型任务更灵活，但在百级同构批量任务下比脚本工作流消耗更多调度轮次。',
       },
     ],
   },
   {
-    tag: 'DeepSeek Harness',
-    tone: 'deepseek',
-    heading: '复用 ptc-runtime-node 统一沙箱与可插拔子代理底座',
-    points: [
-      {
-        label: '一套沙箱支撑双编排',
-        text: '直接复用 ptc-runtime-node 隔离进程与 OS 文件沙箱，通过 ctx.subagents 驱动本地或外部代理；子代理结果由调用方直接收集（不发父完成通知），协作上限由 OS 策略与 PTC maxPendingCalls 兜底。',
-      },
-      {
-        label: '长跑无总超时与级联回收',
-        text: '向沙箱请求 timeoutMs: null 放开总时长，仅限首段同步 5000ms 防卡死；外部中止时立刻停沙箱并级联回收全部排队与活跃子代理。',
-      },
-    ],
+    tag: '一句话选型',
+    tone: 'neutral',
+    heading: '路线未知靠模型临场派单，条目多且步骤固定靠脚本流水线',
+    summary:
+      '修一个成因不明的线上故障，下一步取决于上一步的线索，用模型驱动编排最顺手；做全仓 50 个接口审计、批量迁移或逐项复核，用确定性脚本加无屏障 pipeline 效率与可靠性都高出一个量级。',
   },
 ];
 
 const AUTONOMY_INSIGHTS: VolumeTwoInsight[] = [
   {
-    tag: 'Claude Code',
-    tone: 'claude',
-    heading: '/goal 独立裁判、/loop 缓存感知排程与 /bg 按需本地守护进程',
-    points: [
-      {
-        label: '/goal 独立无工具裁判',
-        text: '会话级 Stop Hook 每轮将对话交高推理档无工具评估器，按 JSON Schema 判 ok / false / impossible（不轻信主代理自称“做不到”），进度落入 goal_status 可回放。',
-      },
-      {
-        label: '/loop 固定定时与缓存感知自定节奏',
-        text: '固定间隔走会话内 CronCreate（7 天过期、避开 :00/:30 整点并叠加抖动，≥1 小时优先提议云端 /schedule）；自定节奏调 ScheduleWakeup 按 5 分钟缓存 TTL 避开 300 秒踩坑（选 60–270 秒或 1200–1800 秒），禁止短间隔轮询后台任务。',
-      },
-      {
-        label: '/bg 脱终端运行与交付红线',
-        text: '关闭终端仍存活（attach 与 resume 互斥），按需启动本地守护进程负责健康检查、崩溃重生、低内存退休与孤儿收养；允许自动提交并开 Draft PR，严禁直推主分支、强推或合并。',
-      },
-    ],
-  },
-  {
-    tag: 'DeepSeek Harness',
-    tone: 'deepseek',
-    heading: 'plan-mode、todo_write、jobs、goal-round-driver、schedule',
-    points: [
-      {
-        label: '前期规划与后台任务',
-        text: 'plan-mode 软引导出 Markdown 方案走审批闭环（不私自裁剪工具）；todo_write 跨轮投影待办；ctx.jobs 按会话严格隔离长耗时后台任务并完工通知。',
-      },
-      {
-        label: 'goal-round-driver（无独立评估器）',
-        text: '刻意不设独立评估模型，仅当主代理与全部子代理均空闲且目标活跃时投递 <goal_round>（仅入步轮次扣 maxGoalRounds，人类消息不计）；设三道保护——人类输入绝对优先、触限或写入失败停机、重启 / 恢复 / fork 后自动续行一律默认关闭防误消费。',
-      },
-      {
-        label: '宿主级持久化定时 schedule',
-        text: '宿主定时支持 cron、rrule、every。target 是 session、new_once 或 new；工具侧对应 this_session、new_once、new。new 的 newSessionIntervalSeconds 默认 60。一批到期消息只带每个任务最近一次错过的发生时点。编辑带 expectedUpdatedAt。',
-      },
-    ],
-  },
-  {
-    tag: '架构收束',
-    tone: 'neutral',
-    heading: '子代理、任务板、workflow 和 goal / schedule 各管一块',
+    tag: '先看前因',
+    tone: 'accent',
+    heading: '离开电脑让 Agent 自己跑几小时或每天巡检，真正可怕的不是“跑不起来”',
     summary:
-      '子代理和 agent-team 管同时有多个人在改。workflow 用脚本调用 agent / parallel / pipeline。goal-round-driver 在主代理和子代理都空闲时投入 <goal_round>。schedule 到点往收件箱投一条消息。',
+      '把一个循环或定时器接上去其实只需几十行代码，但只要你合上电脑离开屏幕，三个真实翻车现场就会找上门：① 遇到死胡同反复重试把账单烧光，或者电脑半夜重启后把昨天的长任务悄悄续跑起来；② 大家随口说的“每天早 9 点巡检”都落成 09:00:00，全球客户端同一秒把接口打爆；③ 笔记本合盖休眠一整晚，第二天开机把错过的 12 次定时任务一口气全补发一遍。',
+  },
+  {
+    tag: '核心原理',
+    tone: 'neutral',
+    heading: '好用的无人值守系统，每一条护栏都精准对应一个翻车现场',
+    points: [
+      {
+        label: '只等空闲触发 + 人类消息绝对优先',
+        text: '不管是自动推进下一轮长目标，还是到点触发定时任务，都必须等主代理和正在干活的子代理全部空闲才启动，绝不在推理中途强行插队；一旦人类发来新消息，自动续行立刻让路。',
+      },
+      {
+        label: '停机边界明确 + 重启后默认关闭自动续行',
+        text: '达到最大轮次上限、单轮回复因输出长度触顶被截断、持久化写入失败或任务被取消时，必须立刻停机；更重要的是，进程重启、会话恢复或分叉后，自动续行必须默认保持关闭，等人类重新确认再开启，杜绝半夜重启悄悄空烧额度。',
+      },
+      {
+        label: '错点抖动防拥堵 + 停机错过只补跑最近一次',
+        text: '面对近似整点需求，主动挑偏离 :00 和 :30 的分钟并在触发时叠加小幅随机或确定性抖动，削平服务端并发尖峰；宿主机关机错过多次定时触发时，重启后把历史漏掉的合并为只补发最近 1 次，避免补跑风暴。',
+      },
+    ],
+  },
+  {
+    tag: '两家真实落地',
+    tone: 'neutral',
+    heading: 'Claude Code 的防拥堵本地 Cron 与 DeepSeek Harness 的目标续行 + 宿主定时',
+    points: [
+      {
+        label: 'Claude Code',
+        text: '内置本地时区 5 字段 Cron 定时工具（标准定时表达式），支持一次性提醒（触发即删）和周期任务（默认 7 天自动过期）。默认仅存当前会话内存，退出即清；开启持久化配置且用户明确要求长期保留时，才写入项目目录的 scheduled_tasks.json 跨重启恢复。指令显式引导避开 :00/:30 整点，运行时对周期任务叠加最多 10%（上限 15 分钟）的确定性延后抖动、对整点一次性任务最多提前 90 秒触发，且严格仅在交互循环空闲时执行。',
+      },
+      {
+        label: 'DeepSeek Harness',
+        text: '把前期方案审批（规划模式，不强行裁剪底层工具）、跨轮进度（待办清单）与长耗时命令（进程内按会话隔离的后台任务）拆成独立模块。长目标靠目标续行驱动器推进——不额外引入独立裁判模型，仅在主子代理全空闲且目标活跃时投递下一轮，内置人类优先、轮次上限 / max tokens 截断 / 写失败即停，以及重启/恢复/分叉后默认关闭续行三道硬护栏。宿主级定时服务支持 cron、日历重复规则（rrule）与固定间隔（every），可投递到已有或新建会话（每次新建会话默认最小间隔 60 秒防误配），编辑带版本号防覆盖，宿主机停机错过多次重复触发时重启后仅补发最近 1 次。',
+      },
+    ],
+  },
+  {
+    tag: '全章串联带走',
+    tone: 'neutral',
+    heading: '把这 4 节连成一张决策地图：按任务规模逐级加装备，不过度设计',
+    summary:
+      '单个 Agent 上下文被检索日志挤爆时，先拆子代理（空白隔噪声、分叉保缓存、满额即拒防死锁）；需要多成员平级分工时，再上共享任务板锁、Worktree 或路径提醒与跨会话安全边界；遇到几十上百个同类批量条目，改用确定性脚本和无屏障 pipeline 流水线；最后要跨小时或跨天无人值守时，把空闲触发、人工优先、错点抖动、补跑合并与重启默认暂停全部钉死在运行时里。',
   },
 ];
 
 export function P06MultiAgentView() {
+  const [subagentScene, setSubagentScene] = useState<SubagentScene>('single');
+  const [teamScene, setTeamScene] = useState<TeamScene>('conflict');
+  const [workflowScene, setWorkflowScene] = useState<WorkflowScene>('manual');
+  const [autonomyScene, setAutonomyScene] = useState<AutonomyScene>('risks');
+
   return (
     <div className="w-full space-y-14">
+      {/* Chapter Storyline Anchor */}
+      <div
+        className="rounded-2xl px-5 py-4 text-[14.5px] leading-[1.8]"
+        style={{
+          backgroundColor: 'var(--color-bg-surface)',
+          color: 'var(--color-text-secondary)',
+        }}
+      >
+        <span
+          className="mr-2 inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold"
+          style={{
+            backgroundColor: 'var(--color-accent-soft)',
+            color: 'var(--color-accent)',
+          }}
+        >
+          贯穿场景
+        </span>
+        假设你要让 Agent 帮一个中型项目完成
+        <strong style={{ color: 'var(--color-text-primary)' }}>
+          「全仓 50 个接口的安全排查、修复漏洞，并每天定时巡检」
+        </strong>
+        。这一章不急着丢概念，而是顺着这个真实任务，一步步看清只靠 1 个 Agent 会撞上哪四堵墙，以及现代运行时为什么长出了今天这四层机制。
+      </div>
+
       <VolumeTwoSection
         id="p06-subagent-delegation"
         numberLabel="11.1"
-        shortLabel="AgentTool、FORK_AGENT 与六个后端"
-        title="什么时候用 spawn，什么时候省略 subagent_type 走 FORK_AGENT，满额时为什么直接拒绝？"
-        lead="Claude Code 用 AgentTool 派 Explore、Plan、general-purpose，或在 FORK_SUBAGENT 打开时走 FORK_AGENT。DeepSeek Harness 的 ctx.subagents 底下有 spawn、fork 和四个进程外后端。"
+        shortLabel="为什么 1 个 Agent 干不动大活？子代理隔离、分叉与防死锁"
+        title="上下文被排查日志塞爆之后：什么时候空白启动、什么时候分叉复用，以及为什么满额不能排队？"
+        lead="大任务的第一堵墙来自单窗口塞爆与串行慢跑。先把脏活拆给子代理，再搞清楚“要不要带父级历史”和“名额满了为什么宁可报错也不能排队”。"
         isFirst
-        figure={<SubagentDelegationSvg />}
+        controls={
+          <SceneTabs
+            label="切换演进画面"
+            value={subagentScene}
+            onChange={setSubagentScene}
+            options={[
+              { id: 'single', label: '① 单代理撞墙' },
+              { id: 'split', label: '② 空白隔离 vs 分叉复用' },
+              { id: 'deadlock', label: '③ 为什么排队会死锁' },
+            ]}
+          />
+        }
+        figure={<SubagentDelegationSvg scene={subagentScene} />}
         insights={SUBAGENT_INSIGHTS}
       />
 
       <VolumeTwoSection
         id="p06-team-collaboration"
         numberLabel="11.2"
-        shortLabel="任务板、SendMessage 与 cross-session-message"
-        title="多个 Agent 平级组队协作时，怎么保证认领任务不互相覆盖、跨会话通信不越权？"
-        lead="升级为多成员共享任务板与横向互发消息后，核心难题落在两处：并发认领如何不互相覆盖，以及跨会话消息如何不冒充真人授权。"
-        figure={<TeamCollaborationSvg />}
+        shortLabel="多个 Agent 平级组队：任务抢重、代码改重与消息越权怎么防？"
+        title="当几个 Agent 共享同一份任务清单和代码库，如何堵住并发覆盖与跨会话安全漏洞？"
+        lead="第二堵墙出现在多成员平级协作：不加锁就会抢重任务、不隔离就会冲掉彼此改动、不划清消息边界就会被其他会话借刀越权。"
+        controls={
+          <SceneTabs
+            label="切换因果视图"
+            value={teamScene}
+            onChange={setTeamScene}
+            options={[
+              { id: 'conflict', label: '① 不加保护的 3 类事故' },
+              { id: 'solved', label: '② 锁、隔离与边界解法' },
+            ]}
+          />
+        }
+        figure={<TeamCollaborationSvg scene={teamScene} />}
         insights={TEAM_INSIGHTS}
       />
 
       <VolumeTwoSection
         id="p06-dynamic-workflows"
         numberLabel="11.3"
-        shortLabel="动态代码工作流：用确定性脚本编排批量子代理"
-        title="面对几十上百个子任务，为什么不让模型边想边调度，而是让它写一段确定性编排脚本？"
-        lead="批量审计或对抗复核时，让模型每轮临场派单既慢又不稳；两套系统不约而同采用“模型写确定性脚本、运行时按上限并发驱动子代理”的方案。"
-        figure={<DynamicWorkflowSvg />}
+        shortLabel="批量处理 50 个文件：为什么让模型写脚本比逐轮派单快得多？"
+        title="面对几十上百个同类子任务，如何用确定性脚本与无屏障 pipeline 流水线摆脱空等和漏项？"
+        lead="第三堵墙是批量吞吐瓶颈：让模型在聊天里一轮轮派单既慢又容易漏，而每阶段死等最慢任务的同步屏障又会浪费大量时间。"
+        controls={
+          <SceneTabs
+            label="切换对比视图"
+            value={workflowScene}
+            onChange={setWorkflowScene}
+            options={[
+              { id: 'manual', label: '① 逐轮派单 vs 脚本编排' },
+              { id: 'pipeline', label: '② parallel 屏障 vs pipeline 流水线' },
+            ]}
+          />
+        }
+        figure={<DynamicWorkflowSvg scene={workflowScene} />}
         insights={WORKFLOW_INSIGHTS}
       />
 
       <VolumeTwoSection
         id="p06-autonomy-runtime"
         numberLabel="11.4"
-        shortLabel="长任务自治、定时调度与后台运行"
-        title="怎样让 Agent 在无人盯守时跨轮推进、按点巡检并脱离终端存活，同时避免失控超支？"
-        lead="workflow 按 MAX_TOTAL_AGENTS 和 MAX_ITEMS_PER_CALL 跑脚本。goal-round-driver 与 schedule 决定空闲之后还要不要再开一轮。"
-        figure={<AutonomyRuntimeSvg />}
+        shortLabel="离开电脑让它自己跑：无人值守真正怕什么，护栏怎么设？"
+        title="跨几小时自动推进或每天定时巡检时，如何防死循环、防整点拥堵、防重启补跑风暴？"
+        lead="第四堵墙发生在人离开屏幕之后：让循环转起来很简单，真正体现工程功力的是把停机条件、人工让路、错点抖动和重启安全写死在运行时。"
+        controls={
+          <SceneTabs
+            label="切换因果视图"
+            value={autonomyScene}
+            onChange={setAutonomyScene}
+            options={[
+              { id: 'risks', label: '① 无人值守 3 大翻车现场' },
+              { id: 'guards', label: '② 运行时护栏如何逐一拦截' },
+            ]}
+          />
+        }
+        figure={<AutonomyRuntimeSvg scene={autonomyScene} />}
         insights={AUTONOMY_INSIGHTS}
       />
     </div>

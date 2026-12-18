@@ -48,7 +48,7 @@
 | **08** | **工具系统与扩展编排** | 按需加载 + 原生 vs PTC + 跨环境与 MCP | Claude Code 流式并发管道 · DeepSeek Harness PTC 沙箱编排与跨环境抽象 | ✅ 已完成 |
 | **09** | **权限控制与安全审批** | 权限分级 + OS 沙箱 + AI 自动审核与纵深防御 | Claude Code 权限决策链与 Auto Mode · DeepSeek Harness OS 沙箱与本地凭据隔离 | ✅ 已完成 |
 | **10** | **记忆、知识检索与技能** | 长期记忆边界 + 历史检索/RAG + 技能按需披露 | Claude Code `MEMORY.md` 封闭四类记忆 · DeepSeek Harness 内核外置与 FTS5 历史检索 | ✅ 已完成 |
-| **11** | **多 Agent 协作与长任务编排** | 子代理桥接 + 团队防冲突 + 动态工作流与后台自治 | Claude Code Fork/Worktree/Teams 与 `/bg` · DeepSeek Harness 6 后端、CAS 任务板与定时自治 | ✅ 已完成 |
+| **11** | **多 Agent 协作与长任务编排** | 子代理委派 + 团队防冲突 + 脚本流水线与长任务护栏 | Claude Code 角色子代理、Worktree 隔离与防拥堵 Cron · DeepSeek Harness 6 后端、CAS 任务板、workflow-ptc 与目标续行护栏 | ✅ 已完成 |
 | **12** | **可观测性、测试与评测** | 四层追踪 + 出口脱敏 + 无密钥回放与发版门禁 | Claude Code 耗时拆分与编译期防泄密 · DeepSeek Harness 双通道 OTel、四端回放与 16 位结构哈希 | ✅ 已完成 |
 
 ---

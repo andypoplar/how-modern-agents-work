@@ -14,8 +14,9 @@ export const p07ObservabilityEvalModule: TheaterModule = {
       id: 'p07-unified',
       tone: 'compare',
       badge: '12 · 可观测性、测试与评测',
-      title: '指标、事件、Span、test:snapshot 与 .schema.json',
-      narration: '对照 prompt.id、tool.blocked_on_user、FEEDBACK_ONLY、dsh-llm-replay 和子图摘要的前 16 位十六进制。',
+      title: '从排障、脱敏、离线回放到发版门禁：让 Agent 可排查、可放心迭代',
+      narration:
+        '按「遇到什么问题 → 通用解法是什么 → Claude Code 与 DeepSeek Harness 怎么落地」的顺序，拆解可观测分层、隐私防泄密、无密钥录制回放与持续发版门禁。',
     },
   ],
   Stage: P07Stage,

@@ -26,7 +26,7 @@ export function PromptCacheLayoutSvg() {
       viewBox="0 0 920 396"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="上下文排布与前缀缓存对照图：Claude Code 显式缓存断点与静态动态切分 vs DeepSeek Harness 自动前缀缓存首条锁死与末尾补丁"
+      aria-label="上下文排布与前缀缓存对照图：Claude Code 显式缓存断点与静态动态切分 vs DeepSeek Harness 自动前缀缓存固定第 0 条与末尾追加"
     >
       <defs>
         <marker id={arrCC} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -40,7 +40,7 @@ export function PromptCacheLayoutSvg() {
       {/* Top Core Principle Banner */}
       <rect x="16" y="10" width="888" height="36" rx="12" fill={okSoft} />
       <text x="460" y="32" textAnchor="middle" fill={ok} fontSize="11.2" fontWeight="800" fontFamily={FONT}>
-        前缀缓存铁律：服务端从第 0 字节逐字比对，稳定内容必须固定在最左，每轮变化的内容全部追加在最右
+        前缀缓存基本原则：服务端从第 0 字节逐字比对，稳定内容固定在最左，每轮变化的内容全部追加在最右
       </text>
 
       {/* ================================================================
@@ -52,7 +52,7 @@ export function PromptCacheLayoutSvg() {
         Claude Code
       </text>
       <text x="140" y="85" fill="var(--color-text-secondary)" fontSize="10.8" fontWeight="600" fontFamily={FONT}>
-        system 与 messages 各打一处 cache_control；1 小时 TTL 按资格锁存，不是人人默认
+        system 与 messages 各设一处 cache_control 断点，首轮锁定缓存有效期与关键请求头
       </text>
 
       {/* CC Block 1: tools[] */}
@@ -99,7 +99,7 @@ export function PromptCacheLayoutSvg() {
         输出风格 · 开场 Git 快照
       </text>
       <text x="487" y="160" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8.8" fontFamily={FONT}>
-        切到边界后，不伤静态缓存
+        放在边界后，不影响静态缓存
       </text>
 
       <line x1="574" y1="138" x2="592" y2="138" stroke={cc} strokeWidth="1.6" markerEnd={`url(#${arrCC})`} />
@@ -110,10 +110,10 @@ export function PromptCacheLayoutSvg() {
         messages[] 对话与提醒
       </text>
       <text x="743" y="144" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.4" fontFamily={FONT}>
-        首条放 CLAUDE.md 与日期 · 对话与记忆向后追加
+        开头放 CLAUDE.md 与日期 · 对话与记忆向后追加
       </text>
       <text x="743" y="160" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8.8" fontFamily={FONT}>
-        断点 ② 每轮跟最新回复后移，下轮只算新增部分
+        断点 ② 每轮随最新消息后移，下轮只算新增部分
       </text>
       <rect x="838" y="96" width="54" height="17" rx="8.5" fill={cc} />
       <text x="865" y="107.8" textAnchor="middle" fill="var(--color-bg-canvas)" fontSize="8.8" fontWeight="800" fontFamily={FONT}>
@@ -123,11 +123,11 @@ export function PromptCacheLayoutSvg() {
       {/* CC Bottom Span Labels */}
       <rect x="30" y="182" width="336" height="22" rx="8" fill={okSoft} />
       <text x="198" y="196.5" textAnchor="middle" fill={ok} fontSize="9.4" fontWeight="700" fontFamily={FONT}>
-        稳定静态区（未跳过时静态段 cacheScope = global）
+        稳定静态区（无自定义 MCP 可全局共享，接入后降为组织内共享）
       </text>
       <rect x="400" y="182" width="488" height="22" rx="8" fill="var(--color-bg-surface)" />
       <text x="644" y="196.5" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.4" fontWeight="600" fontFamily={FONT}>
-        会话增长区（每次只在尾部追加，发前统一清洗格式防止报 400）
+        会话增长区（每次只在尾部追加，发送前统一规范化防止格式报错）
       </text>
 
       {/* ================================================================
@@ -139,7 +139,7 @@ export function PromptCacheLayoutSvg() {
         DeepSeek Harness
       </text>
       <text x="172" y="255" fill="var(--color-text-secondary)" fontSize="10.8" fontWeight="600" fontFamily={FONT}>
-        依托服务端自动前缀缓存（免手打断点），第 0 条写死不动，中途变更只追在对话末尾
+        依托服务端自动前缀缓存（无需手动设置断点），第 0 条固定不变，中途变更追加在末尾
       </text>
 
       {/* DSH Block 1: tools[] */}
@@ -151,7 +151,7 @@ export function PromptCacheLayoutSvg() {
         按配置固定排列顺序
       </text>
       <text x="102" y="330" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8.8" fontFamily={FONT}>
-        防插件加载顺序飘移
+        防插件加载顺序漂移
       </text>
 
       <line x1="174" y1="308" x2="192" y2="308" stroke={dsh} strokeWidth="1.6" markerEnd={`url(#${arrDSH})`} />
@@ -159,13 +159,13 @@ export function PromptCacheLayoutSvg() {
       {/* DSH Block 2: Node 0 System Locked */}
       <rect x="198" y="274" width="174" height="68" rx="11" fill={dshSoft} stroke={dsh} strokeWidth="1.2" />
       <text x="285" y="295" textAnchor="middle" fill={dsh} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
-        第 0 条 system（锁死）
+        第 0 条 system（固定）
       </text>
       <text x="285" y="314" textAnchor="middle" fill="var(--color-text-primary)" fontSize="9.6" fontWeight="600" fontFamily={FONT}>
-        首轮写定后会话期不回改
+        首轮写定后会话期内不修改
       </text>
       <text x="285" y="330" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8.8" fontFamily={FONT}>
-        禁放当前目录/时间等变量
+        不放当前目录或时间等变量
       </text>
 
       {/* Divider */}
@@ -178,10 +178,10 @@ export function PromptCacheLayoutSvg() {
         独立上下文 + 对话历史
       </text>
       <text x="518" y="314" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.4" fontFamily={FONT}>
-        AGENTS.md / 时间 / @file 与多轮消息
+        工作区文档 / 时间 / 引用文件与多轮消息
       </text>
       <text x="518" y="330" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8.8" fontFamily={FONT}>
-        以持久消息向后追加，不碰第 0 条
+        以独立消息向后追加，不改动第 0 条
       </text>
 
       <line x1="636" y1="308" x2="654" y2="308" stroke={dsh} strokeWidth="1.6" markerEnd={`url(#${arrDSH})`} />
@@ -189,10 +189,10 @@ export function PromptCacheLayoutSvg() {
       {/* DSH Block 4: Tail system patch */}
       <rect x="660" y="274" width="228" height="68" rx="11" fill={warnSoft} stroke={warn} strokeWidth="1.2" strokeDasharray="4 3" />
       <text x="774" y="295" textAnchor="middle" fill={warn} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
-        末尾 system 增量补丁
+        末尾 system 补充消息
       </text>
       <text x="774" y="314" textAnchor="middle" fill="var(--color-text-primary)" fontSize="9.4" fontWeight="600" fontFamily={FONT}>
-        插件热增删只在末尾发替代通知
+        插件热增删只在末尾追加替代声明
       </text>
       <text x="774" y="330" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.8" fontFamily={FONT}>
         等触发压缩时再统一合并回第 0 条
@@ -201,11 +201,11 @@ export function PromptCacheLayoutSvg() {
       {/* DSH Bottom Span Labels */}
       <rect x="30" y="352" width="342" height="22" rx="8" fill={okSoft} />
       <text x="201" y="366.5" textAnchor="middle" fill={ok} fontSize="9.4" fontWeight="700" fontFamily={FONT}>
-        首轮锁死前缀（服务端自动从第 0 字节复用 KV Cache）
+        首轮固定前缀（服务端自动从第 0 字节复用 KV Cache）
       </text>
       <rect x="400" y="352" width="488" height="22" rx="8" fill="var(--color-bg-surface)" />
       <text x="644" y="366.5" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.4" fontWeight="600" fontFamily={FONT}>
-        只追加增长区（即使第 10 轮热更新插件，前 9 轮缓存依旧一字节未动）
+        只追加增长区（即使第 10 轮热更新插件，前 9 轮缓存依旧完全命中）
       </text>
     </svg>
   );
@@ -213,7 +213,7 @@ export function PromptCacheLayoutSvg() {
 
 /* ==========================================================================
    7.2 Progressive Context Compaction: CC 5-Level Pipeline vs DSH 4-Stage Plugins
-   viewBox: 920 × 496 — Full explicit L1~L5 ladder alongside DSH 4-stage pipeline
+   viewBox: 920 × 552 — Full L1~L5 + PTL recovery alongside DSH 4-stage pipeline
    ========================================================================== */
 export function ProgressiveCompactionSvg() {
   const uid = useId().replace(/:/g, '');
@@ -225,6 +225,8 @@ export function ProgressiveCompactionSvg() {
   const okSoft = 'var(--color-success-soft)';
   const warn = 'var(--color-warning)';
   const warnSoft = 'var(--color-warning-soft)';
+  const danger = 'var(--color-danger)';
+  const dangerSoft = 'var(--color-danger-soft)';
   const arrCC = `p02-l-cc-${uid}`;
   const arrDSH = `p02-l-dsh-${uid}`;
 
@@ -233,56 +235,56 @@ export function ProgressiveCompactionSvg() {
       y: 96,
       h: 64,
       code: 'L1',
-      title: '超大工具输出存磁盘（Tool Result Budget）',
-      tag: '纯本地 · 0 费用',
+      title: '超大工具结果存文件（Tool Result Budget）',
+      tag: '公开发布 · 0 费用',
       tagColor: ok,
       tagSoft: okSoft,
-      line1: '单条输出超 50,000 字符写入本地文件，上下文仅留路径与 2,000 字节预览',
-      line2: '持久化替换决策，确保跨轮次与重启恢复时占位文本字节完全一致',
+      line1: '超 50,000 字符写入本地文件，上下文仅留路径与 2,000 字节预览',
+      line2: '需要时用 Read 读取原文；持久化替换决策，恢复会话不破坏缓存',
     },
     {
       y: 174,
       h: 64,
       code: 'L2',
       title: '历史消息剪裁（History Snip）',
-      tag: '精准剥离 · 0 费用',
+      tag: '仅内部版 · 0 费用',
       tagColor: ok,
       tagSoft: okSoft,
-      line1: 'Snip 传入 message_ids，或由 /force-snip 写入 snip_boundary',
-      line2: '按 removedUuids 删除，tokensFreed 从 autocompact 阈值扣掉',
+      line1: '唯一配套独立工具、由模型决定裁剪旧历史的一级，隐藏发送视图',
+      line2: '将释放量传入 L5 阈值公式扣减，避免旧 usage 虚高过早触发压缩',
     },
     {
       y: 252,
       h: 64,
       code: 'L3',
       title: '旧工具结果微压缩（Microcompact）',
-      tag: '冷热双路径',
+      tag: '公开发布 · 分冷热',
       tagColor: warn,
       tagSoft: warnSoft,
-      line1: '开关打开且超过 60 分钟：旧结果改占位，只留最近 5 条',
-      line2: '超过 10 条才发 cache_edits；本快照头为空会 400',
+      line1: '冷缓存（超时失效）：直接改占位符留近 5 条；热缓存：发 cache_edits 删',
+      line2: 'API 原生清理：工具清理至少 140K 才抵消重写费；闲置超 1h 清思考块',
     },
     {
       y: 330,
       h: 64,
       code: 'L4',
-      title: '局部区间折叠（Context Collapse）',
-      tag: '只读视图 · 不改原文',
+      title: '上下文局部折叠（Context Collapse）',
+      tag: '仅内部版 · 可逆',
       tagColor: warn,
       tagSoft: warnSoft,
-      line1: '后台按区间预生成短摘要暂存，~90% 水位渐进提交、~95% 阻塞补做',
-      line2: '在 ~93% 主动抑制 L5 防止过早全量摘要；遇 413 超限时一次性全量提交',
+      line1: '只读投影不改底层数组；后台算好暂存，约 90% 渐进提交、95% 阻塞',
+      line2: '活跃时在约 93% 主动抑制 L5，避免全量摘要提前覆盖细粒度上下文',
     },
     {
       y: 408,
       h: 64,
       code: 'L5',
       title: '自动全量压缩（Autocompact）',
-      tag: '最后兜底',
+      tag: '公开发布 · 最后级',
       tagColor: cc,
       tagSoft: ccSoft,
-      line1: '两个 flag 打开才用 summary.md，保留尾部 10K～40K',
-      line2: '否则子代理写 9 段摘要，连败 3 次停止，并补回近 5 个文件',
+      line1: '达有效窗口 − 13K 触发：优先复用本会话 summary.md，留末尾 10K~40K',
+      line2: '无可用笔记再派生禁工具子代理写 9 段摘要；连续失败 3 次熔断停止',
     },
   ];
 
@@ -291,58 +293,58 @@ export function ProgressiveCompactionSvg() {
       y: 96,
       h: 76,
       code: '第 1 级',
-      title: 'spill-policy 头尾留预算',
-      tag: '入库前截断',
+      title: '写入前大结果存盘（spill-policy）',
+      tag: '不破坏缓存',
       tagColor: ok,
       tagSoft: okSoft,
-      line1: '先扣省略提示，剩余 Token 预算对半留给开头和结尾',
-      line2: '中间存盘。read 不溢写，PTC 仍拿完整原值',
+      line1: '写入历史前先扣提示预算，剩余预算头尾各留一半，完整原文存本地文件',
+      line2: '支持 read / grep 按需读取；read 本身豁免，PTC 脚本仍拿完整原值',
       arrowLabel: '多轮累积达到容量阈值',
     },
     {
       y: 194,
       h: 70,
       code: '第 2 级',
-      title: 'thresholdTokens 容量阈值',
-      tag: '平时不动保缓存',
+      title: '容量阈值检查',
+      tag: '未达阈值不改历史',
       tagColor: dsh,
       tagSoft: dshSoft,
-      line1: '触发线 = min(窗口 × 80%, 窗口 − 输出预留 − 65,536)',
-      line2: '未达阈值一字不动；触线、遇超限报错或切小窗口模型时启动压缩',
-      arrowLabel: '先跑零模型费用插件',
+      line1: '触发阈值 = min(总窗口 × 80%, 总窗口 − 输出预留 − 65,536)',
+      line2: '未达阈值不做修改；达到阈值、遇超限报错或切小窗口模型时启动压缩',
+      arrowLabel: '先执行无模型费用插件',
     },
     {
       y: 286,
       h: 88,
       code: '第 3 级',
-      title: 'pruner 与 image-offload',
-      tag: '达标免调摘要',
+      title: '旧结果裁剪与旧图片替换',
+      tag: '达标后跳过摘要',
       tagColor: warn,
       tagSoft: warnSoft,
-      line1: 'pruner：超 8,192 码点剪成前 4,096 + 后 1,024',
-      line2: 'IMAGE_OFFLOAD_REQUIRED 时卸最早的 K 张，不扣重试次数',
-      arrowLabel: '剪完重测仍超容量阈值',
+      line1: 'tool-result-pruner：超 8,192 字符剪成前 4,096 + 后 1,024',
+      line2: 'image-offload：图片超限时按时间替换最早旧图，不消耗正常重试配额',
+      arrowLabel: '裁剪重测仍超容量阈值',
     },
     {
       y: 396,
       h: 76,
       code: '第 4 级',
-      title: 'compaction-basic 摘要',
-      tag: '回放前缀写摘要',
+      title: '全量摘要压缩（compaction-basic）',
+      tag: '复用热缓存前缀',
       tagColor: dsh,
       tagSoft: dshSoft,
-      line1: '默认留 (窗口−输出)×0.16，不拆工具对，先写 compaction/start',
-      line2: '原样回放前缀写摘要，再写 compaction/summary 与 end',
+      line1: '默认留近 16% 原文且不拆工具对；发摘要前先写持久化锁防并发冲突',
+      line2: '原样回放前缀写摘要命中热缓存，确认有效后写入摘要并释放锁',
       arrowLabel: '',
     },
   ];
 
   return (
     <svg
-      viewBox="0 0 920 496"
+      viewBox="0 0 920 552"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="渐进式上下文压缩架构图：左侧 Claude Code L1 到 L5 五级压缩流水线，右侧 DeepSeek Harness 四级分层插件压缩流水线"
+      aria-label="渐进式上下文压缩架构图：左侧 Claude Code L1 到 L5 五级压缩流程与 PTL 应急恢复，右侧 DeepSeek Harness 四级分层插件压缩流水线"
     >
       <defs>
         <marker id={arrCC} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -355,20 +357,20 @@ export function ProgressiveCompactionSvg() {
 
       {/* Top Strategy Banner */}
       <rect x="16" y="10" width="888" height="34" rx="11" fill="var(--color-bg-nested)" />
-      <text x="460" y="31" textAnchor="middle" fill="var(--color-text-primary)" fontSize="11" fontWeight="700" fontFamily={FONT}>
-        渐进式压缩铁律：每一级都比前一级更重——先免费存盘与局部裁剪，尽量不动前缀缓存，实在装不下才调模型全量摘要
+      <text x="460" y="31" textAnchor="middle" fill="var(--color-text-primary)" fontSize="10.8" fontWeight="700" fontFamily={FONT}>
+        渐进式压缩原则：L1～L3 零模型费用高频清理，L4～L5 优先可逆投影、最后不可逆全量替换，并全程保护前缀缓存
       </text>
 
       {/* ================================================================
-          LEFT: Claude Code 5-Level Progressive Pipeline (L1 -> L5)
+          LEFT: Claude Code 5-Level Progressive Pipeline (L1 -> L5) + PTL
          ================================================================ */}
-      <rect x="16" y="54" width="436" height="430" rx="16" fill="var(--color-bg-nested)" />
+      <rect x="16" y="54" width="436" height="486" rx="16" fill="var(--color-bg-nested)" />
       <rect x="30" y="64" width="98" height="22" rx="11" fill={ccSoft} />
       <text x="79" y="78.5" textAnchor="middle" fill={cc} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
         Claude Code
       </text>
-      <text x="138" y="79" fill="var(--color-text-primary)" fontSize="11.2" fontWeight="800" fontFamily={FONT}>
-        请求前集中式 5 级压缩流水线（L1 → L5）
+      <text x="138" y="79" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
+        每次发请求前按顺序执行（L1 → L5）
       </text>
 
       {ccLevels.map((lv, i) => (
@@ -382,23 +384,23 @@ export function ProgressiveCompactionSvg() {
             fill="var(--color-bg-surface)"
             stroke={i === 2 || i === 3 ? cc : 'none'}
             strokeWidth="1"
-            strokeDasharray={i === 3 ? '4 3' : undefined}
+            strokeDasharray={i === 1 || i === 3 ? '4 3' : undefined}
           />
           <rect x="40" y={lv.y + 9} width="28" height="17" rx="8.5" fill={ccSoft} />
           <text x="54" y={lv.y + 20.5} textAnchor="middle" fill={cc} fontSize="9" fontWeight="800" fontFamily={MONO}>
             {lv.code}
           </text>
-          <text x="75" y={lv.y + 21} fill="var(--color-text-primary)" fontSize="10.2" fontWeight="800" fontFamily={FONT}>
+          <text x="75" y={lv.y + 21} fill="var(--color-text-primary)" fontSize="10.1" fontWeight="800" fontFamily={FONT}>
             {lv.title}
           </text>
-          <rect x="334" y={lv.y + 9} width="94" height="17" rx="8.5" fill={lv.tagSoft} />
-          <text x="381" y={lv.y + 20.5} textAnchor="middle" fill={lv.tagColor} fontSize="8.4" fontWeight="700" fontFamily={FONT}>
+          <rect x="328" y={lv.y + 9} width="100" height="17" rx="8.5" fill={lv.tagSoft} />
+          <text x="378" y={lv.y + 20.5} textAnchor="middle" fill={lv.tagColor} fontSize="8.3" fontWeight="700" fontFamily={FONT}>
             {lv.tag}
           </text>
-          <text x="42" y={lv.y + 40} fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+          <text x="42" y={lv.y + 40} fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
             {lv.line1}
           </text>
-          <text x="42" y={lv.y + 55} fill="var(--color-text-muted)" fontSize="8.8" fontFamily={FONT}>
+          <text x="42" y={lv.y + 55} fill="var(--color-text-muted)" fontSize="8.7" fontFamily={FONT}>
             {lv.line2}
           </text>
           {i < ccLevels.length - 1 && (
@@ -415,16 +417,25 @@ export function ProgressiveCompactionSvg() {
         </g>
       ))}
 
+      {/* CC Bottom PTL Fallback Strip */}
+      <rect x="30" y="484" width="408" height="44" rx="10" fill={dangerSoft} />
+      <text x="42" y="502" fill={danger} fontSize="9.1" fontWeight="800" fontFamily={FONT}>
+        五级之外 · API 返回 PTL（提示词超长）应急恢复（仅内部版 · 静默重试）
+      </text>
+      <text x="42" y="518" fill="var(--color-text-secondary)" fontSize="8.7" fontFamily={FONT}>
+        阶段 1 一次性提交 L4 剩余暂存折叠 → 空间仍不够再执行阶段 2 应急全量压缩
+      </text>
+
       {/* ================================================================
           RIGHT: DeepSeek Harness 4-Stage Pluggable Pipeline
          ================================================================ */}
-      <rect x="468" y="54" width="436" height="430" rx="16" fill="var(--color-bg-nested)" />
+      <rect x="468" y="54" width="436" height="486" rx="16" fill="var(--color-bg-nested)" />
       <rect x="482" y="64" width="128" height="22" rx="11" fill={dshSoft} />
       <text x="546" y="78.5" textAnchor="middle" fill={dsh} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
         DeepSeek Harness
       </text>
-      <text x="620" y="79" fill="var(--color-text-primary)" fontSize="11.2" fontWeight="800" fontFamily={FONT}>
-        spill-policy → 阈值 → 裁剪 → 摘要
+      <text x="620" y="79" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
+        存盘 → 阈值 → 裁剪 → 摘要
       </text>
 
       {dshStages.map((st, i) => (
@@ -443,17 +454,17 @@ export function ProgressiveCompactionSvg() {
           <text x="513" y={st.y + 21.5} textAnchor="middle" fill={dsh} fontSize="8.8" fontWeight="800" fontFamily={FONT}>
             {st.code}
           </text>
-          <text x="541" y={st.y + 22} fill="var(--color-text-primary)" fontSize="10.2" fontWeight="800" fontFamily={FONT}>
+          <text x="541" y={st.y + 22} fill="var(--color-text-primary)" fontSize="10.1" fontWeight="800" fontFamily={FONT}>
             {st.title}
           </text>
           <rect x="774" y={st.y + 10} width="106" height="17" rx="8.5" fill={st.tagSoft} />
           <text x="827" y={st.y + 21.5} textAnchor="middle" fill={st.tagColor} fontSize="8.2" fontWeight="700" fontFamily={FONT}>
             {st.tag}
           </text>
-          <text x="494" y={st.y + (st.h > 80 ? 45 : 43)} fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+          <text x="494" y={st.y + (st.h > 80 ? 45 : 43)} fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
             {st.line1}
           </text>
-          <text x="494" y={st.y + (st.h > 80 ? 67 : 60)} fill="var(--color-text-muted)" fontSize="8.8" fontFamily={FONT}>
+          <text x="494" y={st.y + (st.h > 80 ? 67 : 60)} fill="var(--color-text-muted)" fontSize="8.7" fontFamily={FONT}>
             {st.line2}
           </text>
           {i < dshStages.length - 1 && (
@@ -474,6 +485,15 @@ export function ProgressiveCompactionSvg() {
           )}
         </g>
       ))}
+
+      {/* DSH Bottom Persistence Guarantee Strip */}
+      <rect x="482" y="484" width="408" height="44" rx="10" fill={dshSoft} />
+      <text x="494" y="502" fill={dsh} fontSize="9.1" fontWeight="800" fontFamily={FONT}>
+        底层日志与模型视图分离（追加式事件日志 + 活跃序号视图）
+      </text>
+      <text x="494" y="518" fill="var(--color-text-secondary)" fontSize="8.7" fontFamily={FONT}>
+        压缩仅更新模型发送视图，不删改历史日志；用户界面仍可完整回看全部原文
+      </text>
     </svg>
   );
 }
@@ -498,36 +518,36 @@ export function SummaryMechanicsSvg() {
       x: 30,
       w: 194,
       tag: '步骤 1 · 优先免调模型',
-      title: '复用会话笔记 summary.md',
-      sub1: '两个 flag 打开才读 summary.md',
-      sub2: '有内容才替代早期历史',
+      title: '复用本会话 summary.md',
+      sub1: '开启会话笔记且内容非空时',
+      sub2: '直接替代早期历史省去调用',
       hi: false,
     },
     {
       x: 248,
       w: 204,
-      tag: '步骤 2 · 无笔记再兜底',
-      title: '9 段结构化模板写摘要',
-      sub1: '禁调工具 · 原字保留关键约束',
-      sub2: '连续失败 3 次自动熔断止损',
+      tag: '步骤 2 · 无笔记再调模型',
+      title: '9 段模板两阶段摘要',
+      sub1: '禁止调工具 · 先写分析草稿',
+      sub2: '剥离草稿留结论 · 3 次熔断',
       hi: false,
     },
     {
       x: 476,
       w: 214,
-      tag: '步骤 3 · 压后补回现场',
+      tag: '步骤 3 · 恢复上下文并清理',
       title: '重新注入关键文件与技能',
-      sub1: '取回最近 5 个文件（≤5K/个）',
-      sub2: '恢复已激活技能与计划状态',
+      sub1: '补回最近 5 文件与已激活技能',
+      sub2: '再重置折叠与提示词分段缓存',
       hi: true,
     },
     {
       x: 714,
       w: 174,
       tag: '步骤 4 · 无缝继续执行',
-      title: '保留近期尾部原文',
-      sub1: '留尾部 10K~40K 原文',
-      sub2: '不劈开工具调用配对',
+      title: '保留近期末尾原文',
+      sub1: '保留末尾 10K~40K 原文',
+      sub2: '自动修正边界不拆工具对',
       hi: false,
       done: true,
     },
@@ -540,13 +560,13 @@ export function SummaryMechanicsSvg() {
       tag: '步骤 1 · 切模型保护',
       title: '大窗口切小窗口防溢出',
       sub1: '若新小模型装不下长历史',
-      sub2: '先由旧大模型代写摘要再交接',
+      sub2: '先请旧大模型代写摘要交接',
       hi: false,
     },
     {
       x: 248,
       w: 214,
-      tag: '步骤 2 · 复用热缓存省钱',
+      tag: '步骤 2 · 复用热缓存降成本',
       title: '原样回放前缀写摘要',
       sub1: '不另起新提示，末尾加一句指令',
       sub2: '直接命中热 KV Cache 省重算费',
@@ -556,7 +576,7 @@ export function SummaryMechanicsSvg() {
       x: 486,
       w: 204,
       tag: '步骤 3 · 安全提交日志',
-      title: '持久锁 + 追加替换标记',
+      title: '持久化锁 + 追加替换标记',
       sub1: '先写锁防并发冲突与崩溃死锁',
       sub2: '只追加摘要范围，不删改旧行',
       hi: false,
@@ -564,10 +584,10 @@ export function SummaryMechanicsSvg() {
     {
       x: 714,
       w: 174,
-      tag: '步骤 4 · 上下文与历史分离',
+      tag: '步骤 4 · 视图与日志分离',
       title: '模型精简 · 用户完整',
       sub1: '模型读摘要 + 近 16% 原文',
-      sub2: '界面翻历史原文一字不丢',
+      sub2: '界面翻历史原文完整保留',
       hi: false,
       done: true,
     },
@@ -578,7 +598,7 @@ export function SummaryMechanicsSvg() {
       viewBox="0 0 920 346"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="全量摘要压缩机制对照图：Claude Code 优先复用笔记与重新注入最近文件 vs DeepSeek Harness 原样回放前缀命中热缓存与跨模型代写"
+      aria-label="全量摘要压缩机制对照图：Claude Code 优先复用会话笔记与重新注入最近文件 vs DeepSeek Harness 原样回放前缀命中热缓存与跨模型代写"
     >
       <defs>
         <marker id={arrCC} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -596,7 +616,7 @@ export function SummaryMechanicsSvg() {
         Claude Code
       </text>
       <text x="140" y="37" fill="var(--color-text-secondary)" fontSize="10.8" fontWeight="600" fontFamily={FONT}>
-        先复用后台会话笔记省调用，再按 9 段模板兜底，压缩后重新注入最近读过的文件和技能
+        优先复用后台会话笔记省调用，否则走两阶段 9 段模板，压缩后重新注入关键文件并重置旧缓存
       </text>
 
       {ccSteps.map((s, i) => (
@@ -644,7 +664,7 @@ export function SummaryMechanicsSvg() {
         DeepSeek Harness
       </text>
       <text x="172" y="207" fill="var(--color-text-secondary)" fontSize="10.8" fontWeight="600" fontFamily={FONT}>
-        摘要请求原样回放前缀直接命中热缓存，跨模型切小窗时由旧大模型代写，并完整保留历史原文
+        摘要请求原样回放前缀直接命中热缓存，切小窗口时由旧大模型代写，并完整保留历史原文
       </text>
 
       {dshSteps.map((s, i) => (
@@ -706,33 +726,33 @@ export function CostGuardsSvg() {
   const rows = [
     {
       y: 102,
-      badge: '防线 01',
-      title: '零额外调用估算 Token',
-      sub: '省去专门的计费接口延迟',
-      ccLine1: '以上一条服务端精确 usage 作为基准锚点',
-      ccLine2: '消息估算约 4 字符 1 Token',
-      dshLine1: '压缩读 tokenMeter.measure()',
-      dshLine2: '请求头一致时用 usage 做基线',
+      badge: '问题 01',
+      title: '怎么算清当前用量？',
+      sub: '不额外调计数接口，省时间',
+      ccLine1: '拿上次服务端返回的精确用量当底数',
+      ccLine2: '只估算新加消息（约 4 字符算 1 Token）',
+      dshLine1: '由 token-meter 统一测量当前占用',
+      dshLine2: '前缀未变则沿用上次精确值，账单分开记',
     },
     {
       y: 186,
-      badge: '防线 02',
-      title: '预算、轮次与输出上限',
-      sub: '兜住单次与整轮总花费',
-      ccLine1: '外层实时核对金额（maxBudgetUsd）与轮次上限',
-      ccLine2: 'slot cap 打开才降到 8K，截断可升 64K',
-      dshLine1: 'min(窗口×0.8, 窗口−输出−65536)',
-      dshLine2: '装不下时改由已回答的旧模型写摘要',
+      badge: '问题 02',
+      title: '怎么防止花超预算？',
+      sub: '管住单次输出与整场总费用',
+      ccLine1: '外层设总费用与轮次上限，压缩后扣已用',
+      ccLine2: '开启限流默认申请 8K 输出，截断再升 64K',
+      dshLine1: '提前触发压缩留余量，减少撞上限重发',
+      dshLine2: '切小窗口模型时先请旧大模型压缩交接',
     },
     {
       y: 270,
-      badge: '防线 03',
-      title: '超时与重复调用提醒',
-      sub: '叫停卡死任务与死循环',
-      ccLine1: '靠外层总预算与轮次上限兜住失控循环',
-      ccLine2: '自动全量压缩连续失败 3 次直接熔断止损',
-      dshLine1: '对声明时限的工具设协作超时，到期报明确错误',
-      dshLine2: '默认阈值 3/5/8，exclude 与 restart 默认为空',
+      badge: '问题 03',
+      title: '卡死或死循环怎么办？',
+      sub: '及时中断超时工具与重复调用',
+      ccLine1: '到总金额或轮次上限直接强制停止',
+      ccLine2: '自动全量压缩连续失败 3 次即停止重试',
+      dshLine1: '按工具声明限时取消（如抓网页 30 秒）',
+      dshLine2: '相同参数连调第 3/5/8 次插入温和提醒',
     },
   ];
 
@@ -741,7 +761,7 @@ export function CostGuardsSvg() {
       viewBox="0 0 920 356"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="成本控制对照图：用量估算、预算与输出上限、超时和重复调用提醒"
+      aria-label="成本与异常处理对照图：怎么算清当前用量、怎么防止花超预算、卡死或死循环怎么办"
     >
       <defs>
         <marker id={arrMuted} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -752,23 +772,23 @@ export function CostGuardsSvg() {
       {/* Top Cost Control Banner */}
       <rect x="16" y="10" width="888" height="38" rx="12" fill={dangerSoft} />
       <text x="460" y="33" textAnchor="middle" fill={danger} fontSize="11.2" fontWeight="800" fontFamily={FONT}>
-        成本兜底：不另打计数接口、slot cap 才把输出默认降到 8K、外层核对预算、内层处理超时和重复调用
+        除了省缓存和压缩，还要解决三件事：快速算清当前用量、限住单次与总花费、拦住超时卡死与重复死循环
       </text>
 
       {/* Column Headers */}
       <rect x="16" y="60" width="222" height="28" rx="10" fill={accentSoft} />
       <text x="127" y="78" textAnchor="middle" fill={accent} fontSize="10.8" fontWeight="800" fontFamily={FONT}>
-        成本与重复调用防线
+        实际运行中的 3 个常见难题
       </text>
 
       <rect x="260" y="60" width="308" height="28" rx="10" fill={ccSoft} />
       <text x="414" y="78" textAnchor="middle" fill={cc} fontSize="10.8" fontWeight="800" fontFamily={FONT}>
-        Claude Code（外层硬上限 + 输出节流）
+        Claude Code 的做法
       </text>
 
       <rect x="596" y="60" width="308" height="28" rx="10" fill={dshSoft} />
       <text x="750" y="78" textAnchor="middle" fill={dsh} fontSize="10.8" fontWeight="800" fontFamily={FONT}>
-        DeepSeek Harness（统一计量 + 工具守卫）
+        DeepSeek Harness 的做法
       </text>
 
       {rows.map((r) => (

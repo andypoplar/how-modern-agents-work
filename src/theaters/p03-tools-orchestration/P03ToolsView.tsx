@@ -11,152 +11,225 @@ import {
 
 const REGISTRY_INSIGHTS: VolumeTwoInsight[] = [
   {
-    tag: 'Claude Code',
-    tone: 'claude',
-    heading: '编译期裁剪 + 内置/MCP 分区排序护缓存 + SearchExtraTools 本机发现',
-    points: [
-      {
-        label: '静态裁剪与分区排序',
-        text: 'getAllBaseTools() 用编译期 feature() 去掉内部工具；getTools() 再按 SIMPLE、REPL、deny 规则和 isEnabled() 过滤。assembleToolPool() 先按名排内置工具、再拼接 MCP，uniqBy 同名时内置优先，避免 MCP 插进内置前缀打掉缓存断点。',
-      },
-      {
-        label: '本机搜索（SearchExtraTools）',
-        text: '环境变量未设置时是 tst：不在 CORE_TOOLS、也没有 alwaysLoad 的工具不进请求的 tools 数组。模型用 SearchExtraTools 查询（select:、关键词、+前缀、discover:），再用 ExecuteExtraTool 执行。这份源码不再给工具标 defer_loading，也不靠服务端 tool_reference 展开。设为 false，或 CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS 为真，进入 standard，全部内联。设为 auto 时，推迟工具的 token 达到上下文窗口的 10% 才搜索，没到也内联。',
-      },
-    ],
-  },
-  {
-    tag: 'DeepSeek Harness',
-    tone: 'deepseek',
-    heading: '动态工具注册表按 Agent 只收不放，步前拍快照防热更新错配',
-    points: [
-      {
-        label: '说明绑定与严格收缩',
-        text: '工具说明（guidance）随工具注册绑定，禁用即自动从提示词消失；多层 restrict 规则取交集只收不放，白名单拼错当场报错；状态工具通过 AgentToolRegistry 按 Agent 动态启停。',
-      },
-      {
-        label: '单步引用快照（ToolStep）',
-        text: '每步发请求前 ToolStep.capture() 记下工具对象引用，执行时用 === 比对。思考期间换成新实例或卸掉，本步还没开始的调用返回 UNKNOWN_TOOL。新定义要等下一步重新 capture，这一步不会自动改去调用新实例。',
-      },
-    ],
-  },
-  {
-    tag: '核心取舍',
+    tag: '先看问题从哪来',
     tone: 'neutral',
-    heading: '静态清单启动快 vs 动态注册表支撑热插拔与多代理裁剪',
+    heading: '还没读第一行代码，80 个工具清单自己就会先引发三个麻烦',
     summary:
-      '产品形态固定、追求启动速度时，静态清单、分区排序和 SearchExtraTools 最直接；底座需要插件热重载和按 Agent 裁剪工具集时，动态注册表加 ToolStep 快照把同一步的工具引用锁住。',
+      '假设你让 Agent 排查一个线上登录报错、修好代码并放到远端测试机验证。为了让它什么都能干，环境里接了读写文件、命令行、Git、监控、文档库、工单系统等七八十个工具。如果把它们一股脑全放进对话，马上会撞上三个坑：',
+    points: [
+      {
+        label: '开局就占掉大量上下文',
+        text: '大模型每轮请求都要把“工具说明书”附在最前面。几十上百个工具的名字、用途和参数结构加起来动辄占掉数万 Token，真正的代码和对话还没开始，窗口先被吃掉一大截，模型也更容易在相似工具里挑花眼。',
+      },
+      {
+        label: '随便增删工具会让前缀缓存白算',
+        text: '大模型服务端的前缀缓存是“从第 0 个字节开始逐字比对”的：前面一模一样，就能直接复用上一轮算好的结果。一旦新接入的外部工具插到了列表中间，后面一整段前缀全部对不上，只能重新花钱计算。',
+      },
+      {
+        label: '运行中热更新插件可能导致参数错配',
+        text: '如果系统支持对话途中热更新插件，可能模型刚按旧版参数格式决定调用某个工具，半秒前插件已经被升级成新版、字段名都变了——直接按名字去调就会把旧参数传给新实现。',
+      },
+    ],
+  },
+  {
+    tag: '通用解决思路',
+    tone: 'accent',
+    heading: '把变动往后放、低频工具按需展开、执行前核对实例',
+    summary:
+      '拆清原因后，思路其实很直观：第一，把最稳定的内置工具固定排在前面，经常变动的外部工具放到后面，避免牵连前面的前缀缓存；第二，一开局只把高频核心工具摆在模型眼前，其余工具先收起来，等用到时再按需查出来；第三，如果支持热插拔，发请求前先记下“这一步给模型看的是哪几个工具实例”，真正执行前再核对一遍，绝不中途偷换。',
+  },
+  {
+    tag: 'Claude Code 怎么做',
+    tone: 'claude',
+    heading: '内置排前保前缀缓存，低频工具靠 ToolSearch 由服务端按需展开',
+    points: [
+      {
+        label: '静态筛选与分区排序',
+        text: '构建阶段先剔除未启用的内部实验工具，运行阶段再按当前模式和禁用规则过滤。排列清单时，所有内置工具按名称排在前面，MCP 外部工具统一拼在末尾，重名时一律以内建优先——这样增删外部服务不会打乱前面的内置工具顺序，尽量保住前缀缓存。',
+      },
+      {
+        label: '服务端延迟加载（ToolSearch + defer_loading）',
+        text: '请求里依然携带完整工具定义以保持前缀稳定，但低频工具会被标上延迟加载标记（defer_loading），开局不进入模型上下文；模型只直接看见少数高频工具和一个搜索工具 ToolSearch。真要查监控或操作特定服务时，本地 ToolSearch 先按名称或关键词搜出匹配的工具名，把工具引用块（tool_reference）写进本次工具结果；下一次发请求时，再由大模型服务端按这些引用把完整工具定义就地展开进上下文（也可配置为延迟工具占窗口达 10% 时自动开启；该能力依赖大模型服务端支持）。',
+      },
+    ],
+  },
+  {
+    tag: 'DeepSeek Harness 怎么做',
+    tone: 'deepseek',
+    heading: '动态注册表支持热插拔，每步用 ToolStep 快照锁住工具对象',
+    points: [
+      {
+        label: '说明随工具绑定，多层规则只能收紧',
+        text: '它面向插件可随时热加载的底座架构，因此采用动态工具注册表。绑定在工具定义上的使用说明会随工具一起生效或隐藏：一旦工具被禁用、限制或卸载，对应说明会自动从系统提示词里消失，避免残留“模型看得见说明却调不到”的干扰信息（与工具分开注册的独立系统提示词段除外）。多层作用域限制规则只取交集，只能越收越紧、不能放宽；白名单里写了不存在或拼错的工具名会直接报错，黑名单则允许提前填写尚未加载的工具名。',
+      },
+      {
+        label: '单步工具快照（ToolStep）',
+        text: '为防止模型思考期间插件热更新引发错配，每一步发起请求前，系统都会记录当下这一步向模型声明的精确工具实例集合。真正派发调用前，会核对当前注册表里的工具是不是拍照时的同一个对象。如果中途被热替换或卸载，这一步尚未开始的调用会安全返回“工具未找到”，新定义留到下一步再正式生效。',
+      },
+    ],
+  },
+  {
+    tag: '怎么选',
+    tone: 'neutral',
+    heading: '工具集合固定优先用静态清单加延迟展开；需要插件热插拔必配动态注册表与快照',
+    summary:
+      '如果产品形态相对固定、追求冷启动速度，静态清单加分区排序与服务端延迟加载最简单直接；如果底座要支持运行中热插拔插件、为不同子代理独立裁剪工具，动态注册表加上单步实例快照就是绕不开的基础设施。',
   },
 ];
 
 const CONCURRENCY_PTC_INSIGHTS: VolumeTwoInsight[] = [
   {
-    tag: 'Claude Code',
-    tone: 'claude',
-    heading: '流式提前并发把只读耗时叠进吐字期，写操作独占排队按原序交付',
-    points: [
-      {
-        label: '流式提前派发',
-        text: 'StreamingToolExecutor 在模型吐字期间，每闭合一个 isConcurrencySafe(input) 为真的块就启动。这条流式路径没有数字并发上限。静态路径 runToolsConcurrently() 才用 getMaxToolUseConcurrency()，默认 10，可用 CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY 覆盖。',
-      },
-      {
-        label: '按入参判定安全与保序',
-        text: 'TOOL_DEFAULTS 里 isConcurrencySafe 默认为 false，与 isReadOnly 分开判断。返回 false 的调用独占排队。只有 Bash 出错才经 siblingAbortController.abort(\'sibling_error\') 取消同批正在执行的工具；Read、WebFetch 失败不级联。结果按模型输出顺序交付。',
-      },
-    ],
-  },
-  {
-    tag: 'DeepSeek Harness',
-    tone: 'deepseek',
-    heading: '原生走上限 10 并发池，切到 PTC 沙箱将多轮往返压成 1 段代码',
-    points: [
-      {
-        label: '原生上限 10 滑动并发',
-        text: '原生模式等整步回复落盘后，再进 DEFAULT_MAX_PARALLEL_TOOL_CALLS（10）的滑动池。已启动的调用记下 tool/call 的 seq，结果按模型顺序提交。exclusive 调用是屏障，不跳过它去跑后面的调用。',
-      },
-      {
-        label: 'PTC 代码编排（一行不改工具）',
-        text: 'setRoot() 换成 PTC 根注册表后，getAll() 只返回 run_code，其余工具写成系统提示词里的 SDK 声明。discardCompletion 为 true，return 不进上下文，只有 inspect() 送出。默认 persistent-in-memory 按 stateOwner 跨轮保留变量；环境失效时发 ptc-runtime/state-lost。maxOldGenerationSizeMb 默认 512。',
-      },
-    ],
-  },
-  {
-    tag: '为什么不用 bash 脚本替代 PTC？',
+    tag: '先看问题从哪来',
     tone: 'neutral',
-    heading: 'PTC 不绕过审批与限额，且能统一编排跨环境与外部 MCP 工具',
+    heading: '排查 15 个日志文件时，每读一个都问一遍大模型既慢又浪费上下文',
     summary:
-      'bash 放行后不再逐次走工具审批，也不能直接调 MCP。PTC 里每次 await tools.*() 经子进程 birpc 回宿主，仍过审批和独占屏障。子调用限额是 maxSubCallsPerMinute（默认 1024）乘以超时分钟数；ptc-runtime-node 的 timeoutMs 默认 120_000，maxTimeoutMs 默认 600_000，所以默认上限是 2048 次。第 2049 次会 abort 这次运行并返回 CODE_RUN_FAILED，catch 住这一次也发不出后面的子调用。',
+      '工具清单理顺后，Agent 正式开始查登录报错。它需要翻看十几个模块的日志和源码文件。如果沿用最朴素的串行做法，马上会遇到两道现实瓶颈：',
+    points: [
+      {
+        label: '来回等待太慢，中间废话太多',
+        text: '如果每读一个文件都走一遍“发给大模型 → 等回复 → 跑工具 → 把全文发回大模型”，15 个文件就要往返 15 趟；而且读回来的几万行日志里往往只有 3 行真正有用，全文却全堆进了对话历史，迅速撑爆上下文。',
+      },
+      {
+        label: '为什么不能把所有工具一股脑全并发？',
+        text: '设想模型一口气发出 4 个调用：读 a.ts、搜 auth 关键词、修改 a.ts、读 b.ts。前两个都是只读操作，同时跑完全没问题；但如果第 3 步“修改文件”不等前两个读完就抢跑，或者第 4 步不等改完就提前去读，就可能读到旧内容甚至把文件改坏。',
+      },
+    ],
+  },
+  {
+    tag: '通用解决思路',
+    tone: 'accent',
+    heading: '只读并发 + 写操作独占屏障，或者干脆让模型写一段脚本在沙箱里一次查完',
+    summary:
+      '面对读写混合的批量调用，所有系统都必须守住同一条底线：连续的并发安全操作可以同时跑，一旦遇到写文件或改状态的独占操作就立起一道“独占屏障”，等前面全部跑完再单独执行，最后把结果按模型发出的原始顺序交回去。在此基础上，业界发展出两条提速路线：一条是尽量把只读工具提前并发；另一条更进一步——编程式工具调用（PTC），让模型直接写一小段代码放进沙箱，把循环读取、过滤和汇总一次跑完，只把提炼出的 3 行结论送回大模型。',
+  },
+  {
+    tag: 'Claude Code 怎么做',
+    tone: 'claude',
+    heading: '模型还在流式输出时就提前并发跑只读工具，遇到写操作独占排队',
+    points: [
+      {
+        label: '把等待时间叠进模型生成过程',
+        text: '流式工具执行器（StreamingToolExecutor）不等整条模型回复全部生成完：只要流式输出里刚闭合了一个并发安全的工具调用，就立刻在后台启动执行，把只读 I/O 的耗时藏进模型继续生成的时间里。流式路径不设固定并发数上限；静态批量路径默认并发上限为 10。',
+      },
+      {
+        label: '默认保守串行，按入参判断并发安全与错误隔离',
+        text: '为防止漏标写操作酿成事故，所有工具默认都按不可并发处理，而且“能否并发”与“是否只读”分开判断——同一个命令行工具，跑只读查询命令可并发，跑修改命令则独占排队。同一批任务里，只有 Shell 命令出错才会中止同批正在执行的兄弟工具，普通读文件或抓取网页失败互不牵连。最终结果严格按模型发出的顺序交付。',
+      },
+    ],
+  },
+  {
+    tag: 'DeepSeek Harness 怎么做',
+    tone: 'deepseek',
+    heading: '原生走上限 10 的并发池，切到 PTC 沙箱脚本把多轮往返压成一次执行',
+    points: [
+      {
+        label: '原生上限 10 滚动并发池',
+        text: '原生模式下，系统先等整条模型回复完整落盘并拿到事件序号，再送入默认上限为 10 的并发池：池里只要有一个任务完成腾出空位，就立刻补入下一个并发安全任务；遇到独占工具同样立起屏障等待前序完成，结果按原始顺序提交。',
+      },
+      {
+        label: '一键切换编程式工具调用（PTC）',
+        text: '切到 PTC 模式无需改动任何原有工具代码。模型能直接调用的只剩一个独占执行的代码入口（run_code），其余内置与外部工具全部自动生成为沙箱里的 TypeScript SDK 函数。模型写一段脚本放进带操作系统文件隔离的独立 Node 子进程运行（默认跨轮保留顶层变量，V8 堆内存默认上限 512 MiB），脚本里并发发起的嵌套子调用同样受上限控制（默认 10 并发，独占工具依然形成屏障）。脚本返回值默认丢弃不进上下文，系统引导模型只用 inspect() 输出提炼后的结论（原生标准输出也会捕获），把大量原始中间数据留在沙箱里。',
+      },
+    ],
+  },
+  {
+    tag: '新手常见疑问',
+    tone: 'neutral',
+    heading: '既然都是写脚本，为什么不直接让模型跑一段 Shell 脚本替代 PTC？',
+    summary:
+      '核心差别在安全边界与工具范围。普通 Shell 脚本一旦放行，里面具体执行了什么就脱离了工具级细粒度审批，而且 Shell 也无法直接调用远程 MCP 服务。而在 PTC 里，脚本中每一次调用宿主工具都会通过进程间通信回到宿主，照常经过权限审批、独占屏障和硬性调用限额（默认按每分钟 1,024 次随超时折算，Node 默认 2 分钟超时即上限 2,048 次；超限直接中止整次运行，靠 try/catch 也绕不过去）。',
   },
 ];
 
 const PIPELINE_INSIGHTS: VolumeTwoInsight[] = [
   {
-    tag: 'Claude Code',
-    tone: 'claude',
-    heading: '8 步调用流水线：PreToolUse 可改入参，Bash 才并行分类器',
+    tag: '先看问题从哪来',
+    tone: 'neutral',
+    heading: '查出原因准备动手改代码、跑命令时，哪些环节最容易出事故？',
+    summary:
+      '日志筛完、定位到了鉴权 Bug，Agent 接下来要真正修改源码并跑测试命令。一条工具调用如果直接拿模型吐出的参数就去碰磁盘和终端，马上会面临三类风险，以及一个非常现实的架构分歧：',
     points: [
       {
-        label: '两阶段校验与参数修正',
-        text: '经 Zod 与 validateInput() 之后跑 PreToolUse。工具名是 Bash 时，startSpeculativeClassifierCheck() 会先启动，和钩子重叠。钩子可以返回 updatedInput，替换这一次的入参。',
+        label: '必须守住的三道基础关口',
+        text: '第一，模型可能把参数格式写错或填错路径，执行前必须先校验；第二，涉及改文件或跑命令必须经过权限规则与人工确认；第三，工具万一卡死或一次吐出几十万字输出，没有超时控制和体积限制就会把整场会话拖死或撑爆。',
       },
       {
-        label: '8 源拒绝优先与三道体积防线',
-        text: '汇总 8 个规则来源按 deny > ask > allow 裁决；输出按 50,000 字符存盘、100,000 Token 单条上限与 200,000 字符聚合上限控体积，异常转为模型可读数据。',
+        label: '最核心的设计分歧：前置扩展到底能不能改写参数？',
+        text: '不少团队想在工具执行前挂一段自定义脚本（钩子），比如自动把模型写的相对路径补全成绝对路径，或者顺手加上安全选项。这样做定制起来很顺手，但会埋下一个隐患——模型以为自己发的是参数 A、日志记的也是参数 A，实际执行的却是被改过的参数 B，事后排障复盘和离线回放测试就对不上账。',
       },
     ],
   },
   {
-    tag: 'DeepSeek Harness',
-    tone: 'deepseek',
-    heading: '三阶段 5 关流水线：入参即冻结，审批后再加不可绕过底线守卫',
+    tag: 'Claude Code 怎么做',
+    tone: 'claude',
+    heading: '顺序流水线允许 PreToolUse 钩子改写参数，Shell 调用并行预检安全',
     points: [
       {
-        label: 'prepare 冻结入参与 guard() 守卫',
-        text: '拆成 prepare → dispatch → complete（仅中间段并发）。入参进门立刻 deepFreeze 禁改参，确保日志、界面与执行 100% 一致；审批后设只能拒绝或弃权的 guard()，全自动免审模式亦不可绕过。',
+        label: '两阶段校验 + 允许钩子修正参数',
+        text: '调用进来后先过结构模式校验和工具自定义业务校验，接着运行前置钩子（PreToolUse）。钩子可以显式返回更新后的参数来替换本次输入，方便做本地自动纠偏与补全。针对 Shell 工具，安全分类检查会与前置钩子并行启动，尽量不额外拖慢响应。',
+      },
+      {
+        label: '拒绝优先裁决 + 三级输出限制',
+        text: '权限系统汇总 8 个规则来源，严格遵循“拒绝优先于询问、询问优先于允许”。执行完成后按三道上限控制体积：单条超过 50,000 字符写入本地文件并只保留开头预览；单条硬上限 100,000 Token（约 400KB）；单条用户消息内所有并发工具结果合计不超过 200,000 字符（防止 10 个并发工具各自返回 4 万字符、单条没超标却合力挤爆本轮，超限时把最大的几个结果存盘换预览）。执行抛错不崩溃主循环，而是转为模型可读的错误文本，最后触发成功或失败后置钩子。',
+      },
+    ],
+  },
+  {
+    tag: 'DeepSeek Harness 怎么做',
+    tone: 'deepseek',
+    heading: '准备、执行、收尾三段分工：入参进门即只读冻结，审批后再加不可绕过的守卫',
+    points: [
+      {
+        label: '只读冻结参数 + 一票否决同步守卫',
+        text: '整条流水线拆成准备、执行、收尾三段，只有中间的执行段允许并发重叠，前后两段严格按模型原始顺序串行。参数一进入准备阶段就深层冻结为只读，禁止任何前置扩展改写，保证日志、界面与实际执行完全一致。常规审批之后还设有一层同步守卫（guard），只能否决或弃权、没有“允许”返回值——即便开了全自动免审模式也无法绕过。',
       },
       {
         label: '双通道产出与按序收尾',
-        text: 'dispatch 挂超时并同时产出原始 JSON 值（给 PTC）与渲染文本（给模型）；complete 按原序完成大输出存盘、重复调用提醒与只读监控广播。',
+        text: '执行阶段按工具声明挂载超时策略，并同时产出两份结果：一份结构化原始值（供 PTC 脚本直接做数据处理），一份格式化文本（供大模型阅读）；调用失败或被拒绝同样转为结构化错误文本，不会打断整轮对话。收尾阶段按原始顺序执行后置策略（包括超大结果存盘与重复调用提醒），最后在结果冻结后广播给只读监控与审计插件。',
       },
     ],
   },
   {
-    tag: '核心取舍',
+    tag: '怎么选',
     tone: 'neutral',
-    heading: '灵活改参纠偏 vs 审计回放绝对一致与免审底线',
+    heading: '个人终端看重灵活定制可允许改参；多端审计与离线回放更适合参数只读冻结',
     summary:
-      '允许前置钩子改参方便脚本自动纠偏和注默认值；冻结参数配不可绕过底线守卫则换来全链路离线回放一致与全自动模式下的硬安全红线。',
+      '如果目标是个人开发命令行，允许前置钩子改参能顺手解决很多本地自动化需求；如果平台强调全链路审计一致、离线确定性回放以及全自动模式下的硬安全底线，冻结入参并配单向否决守卫会更稳妥。',
   },
 ];
 
 const CROSS_ENV_MCP_INSIGHTS: VolumeTwoInsight[] = [
   {
-    tag: '跨环境执行与隔离',
+    tag: '难题一 · 怎么换环境跑',
     tone: 'neutral',
-    heading: '本机进程、可选沙箱与远端 vs 接口 / 后端 / 工具三层切 SSH',
+    heading: '代码不能只在开发者本机跑：如何把工具迁到容器沙箱或远端 SSH？',
+    summary:
+      '登录 Bug 在本机修好了，但团队要求在隔离容器或远端测试机里跑最终验证。如果在每个文件、命令工具内部都直接写死了本机 API，一旦切换运行环境，所有工具就得全部重写一遍。两套系统在这里走出了两种截然不同的结构：',
     points: [
       {
-        label: 'Claude Code',
-        text: '文件和 Bash 直接调用本机进程。OS 沙箱走 @anthropic-ai/sandbox-runtime，Linux 路径的注释写的是 bwrap。EnterWorktreeTool 另开 Git Worktree；CCR 把整段会话迁到远端环境。',
+        label: 'Claude Code：本机直连，按需叠加三档隔离',
+        text: '优先保证单机终端的低延迟和原生手感，文件和命令工具默认直接调用本机进程。需要隔离时按需往上加层：轻度限制叠加本机操作系统沙箱，并行开发用 Git Worktree 另开独立工作目录，需要彻底脱离本机时再把整段会话托管到云端远端环境（CCR）。',
       },
       {
-        label: 'DeepSeek Harness',
-        text: '严拆抽象接口（ctx.fs / ctx.shell）、后端（local / sandbox / ssh）与工具三层；替换后端即零改代码迁容器或远端 SSH，不支持远端的工具在准备期直接拦截不静默退回本机。',
+        label: 'DeepSeek Harness：接口、后端与工具三层解耦',
+        text: '把能力严拆成“抽象接口（文件系统、命令行等）— 后端实现（本机、沙箱、远端 SSH）— 面向模型的工具”三层。换一套后端配置就能让全部上层工具零改动迁往容器或远端主机；显式组合多主机环境注册表插件（实验能力）后，准备阶段会先解析目标主机，未适配远端的工具会在策略检查前直接拦截报错，绝不静默退回本机误操作。像“先读后改”这类文件保护也作为独立事件插件挂载在接口层（发行默认配置关闭，按需启用）。',
       },
     ],
   },
   {
-    tag: '大规模 MCP 生态接入',
+    tag: '难题二 · 怎么接外部生态',
     tone: 'neutral',
-    heading: '传输协议全覆盖与自动续期 vs 命名隔离、宿主按需加载与凭据脱敏',
+    heading: '接入几十个外部 MCP 服务时，怎么防重名、防爆窗、防断线、防泄密？',
+    summary:
+      '修完代码后，Agent 还要连上 GitHub 提变更、去监控系统看指标。MCP（Model Context Protocol）用统一协议解决了“怎么连”的问题，但在生产环境里接入几十个服务后，真正棘手的是四个工程治理难题：两家服务工具重名怎么办？大服务几十个工具撑爆窗口怎么办？网络闪断怎么办？报错日志带出密钥怎么办？',
     points: [
       {
-        label: 'Claude Code',
-        text: 'TransportSchema 有 7 个值：stdio、sse、sse-ide、http、ws、sdk、claudeai-proxy。McpServerConfigSchema 是 8 种配置，比传输枚举多出 ws-ide。ConfigScopeSchema 有 7 个作用域。OAuth 走授权码加 PKCE。MCP 输出默认 DEFAULT_MAX_MCP_OUTPUT_TOKENS 25,000，超出就地截断，图片块先压缩。',
+        label: 'Claude Code：多协议全覆盖与输出截断保护',
+        text: '传输层支持 stdio、SSE、IDE 专用 SSE、HTTP、WebSocket 与 SDK 共 6 种协议，服务端配置共 8 种（外加 IDE 专用 WebSocket 与 Claude.ai 代理），划分 7 层配置作用域；远程鉴权内置 OAuth 授权码加 PKCE 流程。单个 MCP 工具返回默认上限为 25,000 Token，超限就地截断，其中的图片块会先压缩再尽量塞进剩余预算。',
       },
       {
-        label: 'mcp-client 命名、加载与重连',
-        text: 'publicToolName() 用本地配置名拼 mcp__<serverName>__<rawName>；名字被替换或超过 64 字符时才附 12 位 SHA-256。toolLoading 默认 eager；设成 on-demand 后用 mcp__<server>__load_tools 加载，只进当前 agent，子 agent 起步没有已加载工具。重连默认 500ms 起到 30s、最多 10 次。诊断里已解析的凭据换成 [redacted]。',
+        label: 'DeepSeek Harness：命名防冲突、宿主按需加载、自动重连与脱敏',
+        text: '一是按本地配置名统一拼接命名空间（mcp__服务名__工具名）避免重名，仅在名称含非法字符或超 64 字符时才追加哈希后缀；二是默认立即加载，遇到工具极多的服务可改为按需加载——只在系统提示词放精简目录，等模型调用加载工具再按需引入，且只对当前 Agent 生效、不污染子 Agent；三是断线后按 500 毫秒起、上限 30 秒的指数退避最多重连 10 次；四是诊断信息里已解析的凭据会自动替换为脱敏占位符，防止密钥外泄。',
       },
     ],
   },
@@ -169,8 +242,8 @@ export function P03ToolsView() {
         id="sec-tool-registry"
         numberLabel="8.1"
         shortLabel="工具注册、按需加载与热更新一致"
-        title="几十上百个内置与 MCP 工具怎么避免塞爆上下文、不打碎缓存，并防止热更新错配？"
-        lead="工具定义会占掉请求前缀，增删还会改掉 tools 数组。下面对照分区排序、本机工具搜索，以及按步锁定工具引用。"
+        title="开场就接入七八十个工具：怎么避免占爆上下文、不破坏前缀缓存，还不怕热更新错乱？"
+        lead="用一条真实任务串起全章：假设你让 Agent 排查线上登录报错、修好代码并在远端测试机验证。任务还没开始，面对几十上百个内置与外部工具，系统先要过第一关。"
         isFirst
         figure={<ToolRegistryDiscoverySvg />}
         insights={REGISTRY_INSIGHTS}
@@ -179,9 +252,9 @@ export function P03ToolsView() {
       <VolumeTwoSection
         id="sec-concurrency-ptc"
         numberLabel="8.2"
-        shortLabel="并发调度与代码编排（原生 vs PTC）"
-        title="面对多文件扫描和重 I/O 任务，如何打破“一轮一调工具”的延迟与 Token 瓶颈？"
-        lead="串行调工具每步都要往返大模型且把大量中间数据灌进上下文；两套系统分别将流式提前并发与沙箱代码编排（PTC）做到了生产级。"
+        shortLabel="并发调度与编程式工具调用（PTC）"
+        title="要翻 15 个日志文件定位报错：怎么打破“每调一次工具就问一遍大模型”的瓶颈？"
+        lead="工具摆好了，Agent 开始翻文件、搜日志。逐个串行调用既慢又把大量一次性原始数据灌满上下文；这一节看两套系统如何通过流式并发与沙箱脚本（PTC）把效率拉上来。"
         figure={<ConcurrencyAndPtcSvg />}
         insights={CONCURRENCY_PTC_INSIGHTS}
       />
@@ -189,9 +262,9 @@ export function P03ToolsView() {
       <VolumeTwoSection
         id="sec-execution-pipeline"
         numberLabel="8.3"
-        shortLabel="单次工具执行流水线与参数约束"
-        title="一条工具调用进门后要过哪些关卡？前置钩子到底该不该允许修改参数？"
-        lead="从参数校验、权限审批、超时控制到体积截断，单次调用的流水线决定了整个工具系统的灵活性与审计一致性。"
+        shortLabel="单次调用流水线与参数约束"
+        title="定位 Bug 后准备改文件、跑命令：一次工具调用进门后要过哪些保护关口？"
+        lead="参数填错了怎么拦、高危命令谁来审、输出太大怎么截断？更重要的是——前置钩子到底该不该允许修改参数？这直接决定了系统的灵活性与审计一致性。"
         figure={<ToolExecutionPipelineSvg />}
         insights={PIPELINE_INSIGHTS}
       />
@@ -200,8 +273,8 @@ export function P03ToolsView() {
         id="sec-cross-env-mcp"
         numberLabel="8.4"
         shortLabel="跨环境执行解耦与 MCP 生态接入"
-        title="如何把工具从本机迁移到容器或远端 SSH？接入大规模 MCP 服务时怎么做好生产治理？"
-        lead="工具不仅要在本机跑通，还要应对容器、远端主机与数十个外部 MCP 服务；看两家在运行环境抽象与 MCP 加固上的不同取舍。"
+        title="修完代码还要上远端测试机、连 GitHub 与监控：工具怎么跨环境迁移，外部 MCP 怎么治理？"
+        lead="走到最后一公里，Agent 不能只局限于本机和内置工具。下面对比两套系统如何把工具迁移到容器或远端 SSH，以及如何在大规模接入外部 MCP 服务时守住稳定与安全。"
         figure={<CrossEnvAndMcpSvg />}
         insights={CROSS_ENV_MCP_INSIGHTS}
       />

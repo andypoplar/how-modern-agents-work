@@ -4,7 +4,7 @@ const FONT = 'var(--font-sans)';
 const MONO = 'var(--font-mono)';
 
 /* ==========================================================================
-   12.1 Observability Layers, Causal Tracing & OTel Channel Isolation (920 × 434)
+   12.1 Observability Layers, Span Breakdown & Channel Isolation (920 × 416)
    ========================================================================== */
 export function ObservabilityArchitectureSvg() {
   const uid = useId().replace(/:/g, '');
@@ -12,196 +12,246 @@ export function ObservabilityArchitectureSvg() {
   const ccSoft = 'var(--color-brand-claude-soft)';
   const dsh = 'var(--color-brand-deepseek)';
   const dshSoft = 'var(--color-brand-deepseek-soft)';
+  const warn = 'var(--color-warning)';
+  const warnSoft = 'var(--color-warning-soft)';
   const ok = 'var(--color-success)';
   const okSoft = 'var(--color-success-soft)';
 
-  const arrCC = `p07-obs-cc-${uid}`;
   const arrDSH = `p07-obs-dsh-${uid}`;
 
   return (
     <svg
-      viewBox="0 0 920 434"
+      viewBox="0 0 920 416"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="可观测对照图：指标、事件、Span、会话 JSONL，以及 dsh-otel 的产品埋点与会话日志两条队列"
+      aria-label="可观测性图解：左侧展示按用途拆分四层数据，并把等待人工确认从工具耗时里拆出来；右侧展示轻量产品埋点与大体积会话日志分开传输"
     >
       <defs>
-        <marker id={arrCC} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
-          <path d="M 1 1 L 9 5 L 1 9 z" fill={cc} />
-        </marker>
-        <marker id={arrDSH} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+        <marker
+          id={arrDSH}
+          viewBox="0 0 10 10"
+          refX="8"
+          refY="5"
+          markerWidth="5.5"
+          markerHeight="5.5"
+          orient="auto-start-reverse"
+        >
           <path d="M 1 1 L 9 5 L 1 9 z" fill={dsh} />
         </marker>
       </defs>
 
       {/* Top Banner */}
-      <rect x="16" y="10" width="888" height="34" rx="11" fill="var(--color-bg-nested)" />
-      <text x="460" y="31" textAnchor="middle" fill="var(--color-text-primary)" fontSize="11" fontWeight="700" fontFamily={FONT}>
-        核心前提：总账汇总、明细检索、耗时因果与本地回放结构各异，观测本身绝不能拖垮主流程
+      <rect x="16" y="10" width="888" height="32" rx="10" fill="var(--color-bg-nested)" />
+      <text
+        x="460"
+        y="30"
+        textAnchor="middle"
+        fill="var(--color-text-primary)"
+        fontSize="11.2"
+        fontWeight="700"
+        fontFamily={FONT}
+      >
+        先分清要查什么问题，再选对应的数据结构——并且上报绝不能拖慢 Agent 干活
       </text>
 
-      {/* LEFT: Claude Code */}
-      <rect x="16" y="54" width="436" height="368" rx="16" fill="var(--color-bg-nested)" />
-      <rect x="30" y="65" width="98" height="22" rx="11" fill={ccSoft} />
-      <text x="79" y="79.5" textAnchor="middle" fill={cc} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
+      {/* ==================== LEFT: Claude Code ==================== */}
+      <rect x="16" y="52" width="436" height="354" rx="16" fill="var(--color-bg-nested)" />
+      <rect x="30" y="64" width="96" height="22" rx="11" fill={ccSoft} />
+      <text x="78" y="78.5" textAnchor="middle" fill={cc} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
         Claude Code
       </text>
-      <text x="138" y="80" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
-        指标、事件、Span、会话 JSONL
+      <text x="136" y="79" fill="var(--color-text-primary)" fontSize="11.2" fontWeight="800" fontFamily={FONT}>
+        按用途拆成 4 层 + 摘出「等人确认」耗时
       </text>
 
-      {/* 2x2 Layer Grid */}
-      <rect x="30" y="98" width="198" height="50" rx="10" fill="var(--color-bg-surface)" />
-      <text x="42" y="117" fill={cc} fontSize="9.8" fontWeight="800" fontFamily={FONT}>
-        汇总指标 Metrics
+      {/* 2x2 Layer Grid: Question -> Data Type */}
+      <rect x="30" y="96" width="198" height="46" rx="10" fill="var(--color-bg-surface)" />
+      <text x="42" y="114" fill={cc} fontSize="10" fontWeight="800" fontFamily={FONT}>
+        看总账 → 汇总指标
       </text>
-      <text x="42" y="135" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-        8 个 delta 计数器 · 拒 prompt.id
-      </text>
-
-      <rect x="240" y="98" width="198" height="50" rx="10" fill="var(--color-bg-surface)" />
-      <text x="252" y="117" fill={cc} fontSize="9.8" fontWeight="800" fontFamily={FONT}>
-        明细事件 Events
-      </text>
-      <text x="252" y="135" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-        prompt.id + event.sequence 排序
+      <text x="42" y="131" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        只累加计数，不放提问 ID 防撑爆库
       </text>
 
-      <rect x="30" y="156" width="198" height="50" rx="10" fill="var(--color-bg-surface)" />
-      <text x="42" y="175" fill={cc} fontSize="9.8" fontWeight="800" fontFamily={FONT}>
-        耗时树 Trace Span
+      <rect x="240" y="96" width="198" height="46" rx="10" fill="var(--color-bg-surface)" />
+      <text x="252" y="114" fill={cc} fontSize="10" fontWeight="800" fontFamily={FONT}>
+        查单次 → 明细事件
       </text>
-      <text x="42" y="193" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-        6 类 Span · AsyncLocalStorage
-      </text>
-
-      <rect x="240" y="156" width="198" height="50" rx="10" fill="var(--color-bg-surface)" />
-      <text x="252" y="175" fill={cc} fontSize="9.8" fontWeight="800" fontFamily={FONT}>
-        本地 JSONL（默认开）
-      </text>
-      <text x="252" y="193" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-        parentUuid + logicalParentUuid
+      <text x="252" y="131" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        带提问 ID 和递增序号还原顺序
       </text>
 
-      <line x1="234" y1="206" x2="234" y2="222" stroke={cc} strokeWidth="1.5" markerEnd={`url(#${arrCC})`} />
-
-      {/* Span & Cost Details */}
-      <rect x="30" y="226" width="408" height="90" rx="11" fill={ccSoft} stroke={cc} strokeWidth="1.1" />
-      <text x="44" y="246" fill={cc} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        耗时拆分、实时算费与权限决策四路分发
+      <rect x="30" y="150" width="198" height="46" rx="10" fill="var(--color-bg-surface)" />
+      <text x="42" y="168" fill={cc} fontSize="10" fontWeight="800" fontFamily={FONT}>
+        找卡顿 → 耗时追踪 Span
       </text>
-      <text x="44" y="266" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • tool 下拆出 tool.blocked_on_user（等人审批）与 tool.execution（真执行）
-      </text>
-      <text x="44" y="285" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 并发请求显式传 Span 句柄防错配；弱引用 + 30 分钟回收防内存泄漏
-      </text>
-      <text x="44" y="304" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 4 类 Token 实时算费跨 /resume 续接；logPermissionDecision 分发 4 处
+      <text x="42" y="185" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        记录每步起止与父子耗时树
       </text>
 
-      <line x1="234" y1="316" x2="234" y2="330" stroke={cc} strokeWidth="1.5" markerEnd={`url(#${arrCC})`} />
-
-      {/* Dual Pipeline & Startup Guard */}
-      <rect x="30" y="334" width="408" height="74" rx="11" fill="var(--color-bg-surface)" />
-      <text x="44" y="354" fill="var(--color-text-primary)" fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        双上报管线与冷启动性能护栏
+      <rect x="240" y="150" width="198" height="46" rx="10" fill="var(--color-bg-surface)" />
+      <text x="252" y="168" fill={cc} fontSize="10" fontWeight="800" fontFamily={FONT}>
+        留底复盘 → 本地 JSONL
       </text>
-      <text x="44" y="374" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 用户自建 OTLP 与官方分析并行；1.2MB 导出器按需动态导入不拖冷启动
-      </text>
-      <text x="44" y="393" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • BigQuery opt-out 用 1 小时内存 + 24 小时磁盘缓存（日约 1 次查询）
+      <text x="252" y="185" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        完整存盘，压缩后仍留逻辑父指针
       </text>
 
-      {/* RIGHT: DeepSeek Harness */}
-      <rect x="468" y="54" width="436" height="368" rx="16" fill="var(--color-bg-nested)" />
-      <rect x="482" y="65" width="128" height="22" rx="11" fill={dshSoft} />
-      <text x="546" y="79.5" textAnchor="middle" fill={dsh} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
+      {/* Span Waterfall Visual */}
+      <rect x="30" y="208" width="408" height="184" rx="12" fill="var(--color-bg-surface)" />
+      <text x="44" y="229" fill="var(--color-text-primary)" fontSize="10.4" fontWeight="800" fontFamily={FONT}>
+        一次 14.6 秒的任务：拆开后才发现程序并不慢
+      </text>
+
+      {/* Ruler */}
+      <line x1="142" y1="244" x2="422" y2="244" stroke="var(--color-border-strong)" strokeWidth="1" />
+      {[
+        { x: 142, label: '0s' },
+        { x: 235, label: '5s' },
+        { x: 329, label: '10s' },
+        { x: 422, label: '15s' },
+      ].map((t) => (
+        <g key={t.label}>
+          <line
+            x1={t.x}
+            y1="241"
+            x2={t.x}
+            y2="352"
+            stroke="var(--color-border-subtle)"
+            strokeWidth="1"
+            strokeDasharray="2 3"
+          />
+          <text x={t.x} y="240" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8.5" fontFamily={MONO}>
+            {t.label}
+          </text>
+        </g>
+      ))}
+
+      {/* Row 1: Interaction */}
+      <text x="44" y="266" fill="var(--color-text-secondary)" fontSize="9.3" fontFamily={FONT}>
+        整轮交互
+      </text>
+      <rect x="142" y="253" width="272" height="17" rx="5" fill="var(--color-signal-soft)" />
+      <text x="150" y="265" fill="var(--color-text-primary)" fontSize="8.8" fontWeight="700" fontFamily={FONT}>
+        总耗时 14.6 秒
+      </text>
+
+      {/* Row 2: LLM */}
+      <text x="44" y="291" fill="var(--color-text-secondary)" fontSize="9.3" fontFamily={FONT}>
+        调大模型
+      </text>
+      <rect x="144" y="278" width="38" height="17" rx="5" fill={ccSoft} />
+      <text x="188" y="290" fill={cc} fontSize="8.8" fontWeight="700" fontFamily={FONT}>
+        1.8 秒
+      </text>
+
+      {/* Row 3: Tool total */}
+      <text x="44" y="316" fill="var(--color-text-secondary)" fontSize="9.3" fontFamily={FONT}>
+        Bash 工具
+      </text>
+      <rect x="182" y="303" width="232" height="17" rx="5" fill={ccSoft} />
+      <text x="190" y="315" fill={cc} fontSize="8.8" fontWeight="700" fontFamily={FONT}>
+        表面上看耗了 12.8 秒
+      </text>
+
+      {/* Row 4: Split */}
+      <text x="44" y="341" fill="var(--color-text-muted)" fontSize="9.1" fontFamily={FONT}>
+        ↳ 拆开看
+      </text>
+      <rect x="184" y="328" width="216" height="17" rx="5" fill={warnSoft} stroke={warn} strokeWidth="1" />
+      <text x="292" y="340" textAnchor="middle" fill={warn} fontSize="8.9" fontWeight="800" fontFamily={FONT}>
+        等用户点「允许」12.4 秒
+      </text>
+      <rect x="402" y="328" width="12" height="17" rx="4" fill={cc} />
+
+      <text x="44" y="375" fill="var(--color-text-muted)" fontSize="9.1" fontFamily={FONT}>
+        命令实际运行仅 0.4 秒；不拆分就会误判工具变慢，白白排查错误方向
+      </text>
+
+      {/* ==================== RIGHT: DeepSeek Harness ==================== */}
+      <rect x="468" y="52" width="436" height="354" rx="16" fill="var(--color-bg-nested)" />
+      <rect x="482" y="64" width="126" height="22" rx="11" fill={dshSoft} />
+      <text x="545" y="78.5" textAnchor="middle" fill={dsh} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
         DeepSeek Harness
       </text>
-      <text x="620" y="80" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
-        ctx.otel 无全局 Provider 双通道隔离
+      <text x="618" y="79" fill="var(--color-text-primary)" fontSize="11.2" fontWeight="800" fontFamily={FONT}>
+        共享工厂按需建通道，轻重数据分道跑
       </text>
 
-      {/* ctx.otel Core */}
-      <rect x="482" y="98" width="408" height="74" rx="11" fill="var(--color-bg-surface)" />
-      <text x="496" y="118" fill={dsh} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        共享 OTel 服务（显式配置、零隐式副作用）
+      {/* Shared Factory */}
+      <rect x="482" y="96" width="408" height="60" rx="11" fill="var(--color-bg-surface)" />
+      <text x="496" y="117" fill={dsh} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
+        共享 OTel 工厂（ctx.otel）
       </text>
-      <text x="496" y="138" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 不安装全局 Provider，不继承环境变量中的认证头或 TLS 身份
-      </text>
-      <text x="496" y="157" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 关闭 exporter 与 processor 自观测指标，防止监控流量回灌噪声
+      <text x="496" y="139" fill="var(--color-text-secondary)" fontSize="9.4" fontFamily={FONT}>
+        只建通道不改全局状态 · 不自动连网 · 不隐式读取环境变量中的认证头
       </text>
 
-      {/* Split arrows */}
-      <line x1="581" y1="172" x2="581" y2="192" stroke={dsh} strokeWidth="1.4" markerEnd={`url(#${arrDSH})`} />
-      <line x1="791" y1="172" x2="791" y2="192" stroke={dsh} strokeWidth="1.4" markerEnd={`url(#${arrDSH})`} />
+      {/* Fork Arrows */}
+      <line x1="581" y1="156" x2="581" y2="180" stroke={dsh} strokeWidth="1.5" markerEnd={`url(#${arrDSH})`} />
+      <line x1="791" y1="156" x2="791" y2="180" stroke={dsh} strokeWidth="1.5" markerEnd={`url(#${arrDSH})`} />
 
-      {/* Two isolated channels */}
-      <rect x="482" y="196" width="198" height="118" rx="11" fill="var(--color-bg-surface)" />
-      <text x="494" y="216" fill={dsh} fontSize="9.8" fontWeight="800" fontFamily={FONT}>
-        产品埋点通道
+      {/* Channel 1: Product Events */}
+      <rect x="482" y="184" width="198" height="142" rx="11" fill="var(--color-bg-surface)" />
+      <text x="496" y="206" fill={dsh} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
+        通道 1 · 轻量产品埋点
       </text>
-      <text x="494" y="233" fill="var(--color-text-muted)" fontSize="8.4" fontFamily={MONO}>
-        createEventReporter
+      <text x="496" y="224" fill="var(--color-text-muted)" fontSize="8.8" fontFamily={FONT}>
+        单条体积小、不含对话内容
       </text>
-      <text x="494" y="252" fill="var(--color-text-secondary)" fontSize="8.7" fontFamily={FONT}>
-        • 仅发显式提交的标量事件
+      <text x="496" y="246" fill="var(--color-text-secondary)" fontSize="9.3" fontFamily={FONT}>
+        • 只发业务显式提交的数字统计
       </text>
-      <text x="494" y="270" fill="var(--color-text-secondary)" fontSize="8.7" fontFamily={FONT}>
-        • 不读会话、凭证或文件内容
+      <text x="496" y="266" fill="var(--color-text-secondary)" fontSize="9.3" fontFamily={FONT}>
+        • 不碰会话正文、凭证或文件
       </text>
-      <text x="494" y="288" fill="var(--color-text-secondary)" fontSize="8.7" fontFamily={FONT}>
-        • 按条数批量（512 / 队列 2048）
+      <text x="496" y="286" fill="var(--color-text-secondary)" fontSize="9.3" fontFamily={FONT}>
+        • 按条数批量打包定时发送
       </text>
-      <text x="494" y="305" fill="var(--color-text-secondary)" fontSize="8.7" fontFamily={FONT}>
-        • 30 秒间隔 · 21 秒排空期限
+      <text x="496" y="306" fill="var(--color-text-secondary)" fontSize="9.3" fontFamily={FONT}>
+        • 退出时有明确等待超时上限
       </text>
 
-      <rect x="692" y="196" width="198" height="118" rx="11" fill={dshSoft} stroke={dsh} strokeWidth="1.1" />
-      <text x="704" y="216" fill={dsh} fontSize="9.8" fontWeight="800" fontFamily={FONT}>
-        会话日志通道
+      {/* Channel 2: Session Logs */}
+      <rect x="692" y="184" width="198" height="142" rx="11" fill={dshSoft} stroke={dsh} strokeWidth="1.1" />
+      <text x="706" y="206" fill={dsh} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
+        通道 2 · 完整会话日志
       </text>
-      <text x="704" y="233" fill="var(--color-text-muted)" fontSize="8.4" fontFamily={MONO}>
-        createSessionLogReporter
+      <text x="706" y="224" fill="var(--color-text-muted)" fontSize="8.8" fontFamily={FONT}>
+        单条可能很大、须先过授权脱敏
       </text>
-      <text x="704" y="252" fill="var(--color-text-secondary)" fontSize="8.7" fontFamily={FONT}>
-        • 与产品通道完全分队列/连接
+      <text x="706" y="246" fill="var(--color-text-secondary)" fontSize="9.3" fontFamily={FONT}>
+        • 独立队列与独立 HTTP 连接
       </text>
-      <text x="704" y="270" fill="var(--color-text-secondary)" fontSize="8.7" fontFamily={FONT}>
-        • 压缩前严控 ≤ 4,000,000 字节
+      <text x="706" y="266" fill="var(--color-text-secondary)" fontSize="9.3" fontFamily={FONT}>
+        • 严格控制单次请求 ≤ 4 MB
       </text>
-      <text x="704" y="288" fill="var(--color-text-secondary)" fontSize="8.7" fontFamily={FONT}>
+      <text x="706" y="286" fill="var(--color-text-secondary)" fontSize="9.3" fontFamily={FONT}>
         • 单条超限直接拒绝，绝不截断
       </text>
-      <text x="704" y="305" fill="var(--color-text-secondary)" fontSize="8.7" fontFamily={FONT}>
-        • 串行发送队列 · 3 秒退出排空
+      <text x="706" y="306" fill="var(--color-text-secondary)" fontSize="9.3" fontFamily={FONT}>
+        • 支持逐条或按连续批次发送
       </text>
 
-      <line x1="686" y1="314" x2="686" y2="330" stroke={dsh} strokeWidth="1.5" markerEnd={`url(#${arrDSH})`} />
-
-      {/* Batch Formats */}
-      <rect x="482" y="334" width="408" height="74" rx="11" fill={okSoft} />
-      <text x="496" y="354" fill={ok} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        会话日志两种导出粒度（携带版本与连续 seq 区间）
+      {/* Bottom Isolation Summary */}
+      <rect x="482" y="338" width="408" height="54" rx="11" fill={okSoft} />
+      <text x="496" y="359" fill={ok} fontSize="10" fontWeight="800" fontFamily={FONT}>
+        为什么要把两条通道彻底隔开？
       </text>
-      <text x="496" y="374" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • per-event（默认）：每条完整事件对应一条 session-log 记录
-      </text>
-      <text x="496" y="393" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • per-batch（灰度可选）：单会话连续批次打包（128 条 / 1MB / 1 秒）
+      <text x="496" y="378" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        防止大体积日志堵死轻量统计队列，也防止普通统计与敏感会话混发
       </text>
     </svg>
   );
 }
 
 /* ==========================================================================
-   12.2 Privacy Boundary, Redaction Pipeline & Deduplication (920 × 426)
+   12.2 Privacy Boundary & Fail-Closed Redaction Pipeline (920 × 396)
+   Interactive toggle between normal flow and fault / leak injection
    ========================================================================== */
-export function PrivacyRedactionSvg() {
+export type PrivacySimMode = 'normal' | 'fault';
+
+export function PrivacyRedactionSvg({ mode = 'normal' }: { mode?: PrivacySimMode }) {
   const uid = useId().replace(/:/g, '');
   const cc = 'var(--color-brand-claude)';
   const ccSoft = 'var(--color-brand-claude-soft)';
@@ -209,20 +259,20 @@ export function PrivacyRedactionSvg() {
   const dshSoft = 'var(--color-brand-deepseek-soft)';
   const ok = 'var(--color-success)';
   const okSoft = 'var(--color-success-soft)';
-  const warn = 'var(--color-warning)';
-  const warnSoft = 'var(--color-warning-soft)';
   const danger = 'var(--color-danger)';
   const dangerSoft = 'var(--color-danger-soft)';
 
   const arrCC = `p07-priv-cc-${uid}`;
   const arrDSH = `p07-priv-dsh-${uid}`;
+  const arrDanger = `p07-priv-err-${uid}`;
+  const isFault = mode === 'fault';
 
   return (
     <svg
-      viewBox="0 0 920 426"
+      viewBox="0 0 920 396"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="隐私边界与出口脱敏对比图：Claude Code 默认只导形状、编译期防泄密类型与 CI 认证头剥离 vs DeepSeek Harness 严格 FEEDBACK_ONLY、本地原文零改写、fail-closed 脱敏链与三字段幂等去重"
+      aria-label="隐私防线图解：上方展示 Claude Code 默认不传正文、编译期拦住误传与子进程清密钥；下方展示 DeepSeek Harness 反馈后授权、副本脱敏出错即拦截与接收端自动去重"
     >
       <defs>
         <marker id={arrCC} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -231,128 +281,313 @@ export function PrivacyRedactionSvg() {
         <marker id={arrDSH} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
           <path d="M 1 1 L 9 5 L 1 9 z" fill={dsh} />
         </marker>
+        <marker id={arrDanger} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+          <path d="M 1 1 L 9 5 L 1 9 z" fill={danger} />
+        </marker>
       </defs>
 
       {/* Top Banner */}
-      <rect x="16" y="10" width="888" height="34" rx="11" fill="var(--color-bg-nested)" />
-      <text x="460" y="31" textAnchor="middle" fill="var(--color-text-primary)" fontSize="11" fontWeight="700" fontFamily={FONT}>
-        化解排障与隐私的天然冲突：默认只导形状或严限反馈后导出，脱敏异常一律 fail-closed 拦下
+      <rect x="16" y="10" width="888" height="32" rx="10" fill={isFault ? dangerSoft : 'var(--color-bg-nested)'} />
+      <text
+        x="460"
+        y="30"
+        textAnchor="middle"
+        fill={isFault ? danger : 'var(--color-text-primary)'}
+        fontSize="11.2"
+        fontWeight="700"
+        fontFamily={FONT}
+      >
+        {isFault
+          ? '故障演练：当开发者误传路径、子进程尝试读密钥或脱敏插件抛错时，防线在原地直接拦下'
+          : '不靠口头提醒「记得打码」：把默认不传、编译拦截和报错即扣留写进系统机制'}
       </text>
 
-      {/* LEFT: Claude Code */}
-      <rect x="16" y="54" width="436" height="360" rx="16" fill="var(--color-bg-nested)" />
-      <rect x="30" y="65" width="98" height="22" rx="11" fill={ccSoft} />
-      <text x="79" y="79.5" textAnchor="middle" fill={cc} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
+      {/* ==================== TOP LANE: Claude Code ==================== */}
+      <rect x="16" y="52" width="888" height="156" rx="16" fill="var(--color-bg-nested)" />
+      <rect x="30" y="64" width="96" height="22" rx="11" fill={ccSoft} />
+      <text x="78" y="78.5" textAnchor="middle" fill={cc} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
         Claude Code
       </text>
-      <text x="138" y="80" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
-        默认只导“形状” + 编译期防泄密护栏
+      <text x="136" y="79" fill="var(--color-text-primary)" fontSize="11.2" fontWeight="800" fontFamily={FONT}>
+        默认只传元数据 + 编译器防误传 + 子进程剥离密钥
       </text>
 
-      <rect x="30" y="98" width="408" height="88" rx="11" fill={ccSoft} stroke={cc} strokeWidth="1.1" />
-      <text x="44" y="118" fill={cc} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        5 项正文内容开关默认全关（仅留长度、耗时与状态）
+      {/* Node 1 */}
+      <rect x="30" y="98" width="164" height="96" rx="11" fill="var(--color-bg-surface)" />
+      <text x="42" y="120" fill="var(--color-text-primary)" fontSize="10" fontWeight="800" fontFamily={FONT}>
+        本机敏感信息
       </text>
-      <text x="44" y="138" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 用户 Prompt / 助手回复 / 工具参数 / 工具内容 / 原始 API 体默认省略
+      <text x="42" y="142" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        • 用户提示词与代码
       </text>
-      <text x="44" y="157" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • System Prompt 仅 Beta 详细追踪按哈希去重发一次；代码不进指标或事件
+      <text x="42" y="160" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        • 工具参数与返回值
       </text>
-      <text x="44" y="175" fill={cc} fontSize="8.8" fontWeight="700" fontFamily={FONT}>
-        模型思考原文（Thinking）仅限内部，外部构建永不导出
-      </text>
-
-      <line x1="234" y1="186" x2="234" y2="202" stroke={cc} strokeWidth="1.5" markerEnd={`url(#${arrCC})`} />
-
-      <rect x="30" y="206" width="408" height="86" rx="11" fill="var(--color-bg-surface)" />
-      <text x="44" y="226" fill="var(--color-text-primary)" fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        TypeScript 编译期防泄密类型 + PII 专列路由
-      </text>
-      <text x="44" y="246" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • logEvent 拒绝裸 string，须显式断言为非代码/非路径的专用验证类型
-      </text>
-      <text x="44" y="265" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 确需传递 PII 时标 _PROTO_ 前缀进受控列，扇出 Datadog 前统一剥离
-      </text>
-      <text x="44" y="282" fill="var(--color-text-muted)" fontSize="8.4" fontFamily={MONO}>
-        AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS
+      <text x="42" y="178" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        • 环境变量里的密钥
       </text>
 
-      <line x1="234" y1="292" x2="234" y2="308" stroke={cc} strokeWidth="1.5" markerEnd={`url(#${arrCC})`} />
+      <line x1="194" y1="146" x2="216" y2="146" stroke={cc} strokeWidth="1.5" markerEnd={`url(#${arrCC})`} />
 
-      <rect x="30" y="312" width="408" height="88" rx="11" fill={warnSoft} />
-      <text x="44" y="332" fill={warn} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        不可信 CI 剥离认证头 + 内部观测工具编译期裁剪
+      {/* Gate 1 */}
+      <rect x="220" y="98" width="204" height="96" rx="11" fill={ccSoft} />
+      <text x="232" y="120" fill={cc} fontSize="10" fontWeight="800" fontFamily={FONT}>
+        防线 1 · 默认不传正文
       </text>
-      <text x="44" y="352" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 开启 SUBPROCESS_ENV_SCRUB 剥离 4 个 OTLP 认证头，保留 W3C TRACEPARENT
+      <text x="232" y="142" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        正文开关全部默认关闭
       </text>
-      <text x="44" y="371" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • ant-trace 与 Perfetto 火焰图在对外构建经编译期死代码消除物理裁空
+      <text x="232" y="160" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        只上报字数、耗时、成功状态
       </text>
-      <text x="44" y="389" fill={warn} fontSize="8.8" fontWeight="700" fontFamily={FONT}>
-        既防止子进程泄露导出凭证，又保住跨进程调用链关联
+      <text x="232" y="178" fill={cc} fontSize="9" fontWeight="700" fontFamily={FONT}>
+        提示词自动替换为 &lt;REDACTED&gt;
       </text>
 
-      {/* RIGHT: DeepSeek Harness */}
-      <rect x="468" y="54" width="436" height="360" rx="16" fill="var(--color-bg-nested)" />
-      <rect x="482" y="65" width="128" height="22" rx="11" fill={dshSoft} />
-      <text x="546" y="79.5" textAnchor="middle" fill={dsh} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
+      <line
+        x1="424"
+        y1="146"
+        x2="446"
+        y2="146"
+        stroke={isFault ? danger : cc}
+        strokeWidth="1.5"
+        markerEnd={`url(#${isFault ? arrDanger : arrCC})`}
+      />
+
+      {/* Gate 2 */}
+      <rect
+        x="450"
+        y="98"
+        width="210"
+        height="96"
+        rx="11"
+        fill={isFault ? dangerSoft : 'var(--color-bg-surface)'}
+        stroke={isFault ? danger : 'none'}
+        strokeWidth={isFault ? '1.2' : '0'}
+      />
+      <text x="462" y="120" fill={isFault ? danger : 'var(--color-text-primary)'} fontSize="10" fontWeight="800" fontFamily={FONT}>
+        防线 2 · 编译期挡住误传
+      </text>
+      {isFault ? (
+        <>
+          <text x="462" y="142" fill={danger} fontSize="9.2" fontWeight="700" fontFamily={FONT}>
+            ✕ 模拟：开发者传入裸文件路径
+          </text>
+          <text x="462" y="161" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+            埋点拒绝普通 string，编译直接失败
+          </text>
+          <text x="462" y="179" fill={danger} fontSize="9" fontWeight="700" fontFamily={FONT}>
+            代码还没合入就被工具链拦下
+          </text>
+        </>
+      ) : (
+        <>
+          <text x="462" y="142" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+            埋点拒绝普通 string，须显式核验
+          </text>
+          <text x="462" y="160" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+            必要敏感名分流进受控专用列
+          </text>
+          <text x="462" y="178" fill="var(--color-text-muted)" fontSize="8.9" fontFamily={FONT}>
+            发往其他监控平台前统一剥离
+          </text>
+        </>
+      )}
+
+      <line
+        x1="660"
+        y1="146"
+        x2="682"
+        y2="146"
+        stroke={isFault ? danger : cc}
+        strokeWidth="1.5"
+        markerEnd={`url(#${isFault ? arrDanger : arrCC})`}
+      />
+
+      {/* Gate 3 */}
+      <rect
+        x="686"
+        y="98"
+        width="204"
+        height="96"
+        rx="11"
+        fill={isFault ? dangerSoft : 'var(--color-bg-surface)'}
+        stroke={isFault ? danger : 'none'}
+        strokeWidth={isFault ? '1.2' : '0'}
+      />
+      <text x="698" y="120" fill={isFault ? danger : 'var(--color-text-primary)'} fontSize="10" fontWeight="800" fontFamily={FONT}>
+        防线 3 · 子进程清密钥
+      </text>
+      {isFault ? (
+        <>
+          <text x="698" y="142" fill={danger} fontSize="9.2" fontWeight="700" fontFamily={FONT}>
+            ✕ 模拟：命令试图读取 API Key
+          </text>
+          <text x="698" y="161" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+            子进程启动前已剥离 23 个密钥变量
+          </text>
+          <text x="698" y="179" fill={danger} fontSize="9" fontWeight="700" fontFamily={FONT}>
+            读取结果为空，无法外泄凭证
+          </text>
+        </>
+      ) : (
+        <>
+          <text x="698" y="142" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+            不可信 CI 剥离 23 个密钥环境变量
+          </text>
+          <text x="698" y="160" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+            含 API Key、云凭证与 OTLP 认证头
+          </text>
+          <text x="698" y="178" fill="var(--color-text-muted)" fontSize="8.9" fontFamily={FONT}>
+            内部诊断工具在对外构建彻底裁空
+          </text>
+        </>
+      )}
+
+      {/* ==================== BOTTOM LANE: DeepSeek Harness ==================== */}
+      <rect x="16" y="222" width="888" height="162" rx="16" fill="var(--color-bg-nested)" />
+      <rect x="30" y="234" width="126" height="22" rx="11" fill={dshSoft} />
+      <text x="93" y="248.5" textAnchor="middle" fill={dsh} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
         DeepSeek Harness
       </text>
-      <text x="620" y="80" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
-        严格反馈授权 + Fail-Closed 出口脱敏链
+      <text x="166" y="249" fill="var(--color-text-primary)" fontSize="11.2" fontWeight="800" fontFamily={FONT}>
+        平时绝不上传 + 主动反馈才授权 + 脱敏出错立刻扣下
       </text>
 
-      <rect x="482" y="98" width="408" height="88" rx="11" fill={dangerSoft} stroke={danger} strokeWidth="1.2" />
-      <text x="496" y="118" fill={danger} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        严格 FEEDBACK_ONLY（配置直接拒绝 FULL 模式）
+      {/* Node 1 */}
+      <rect x="30" y="268" width="164" height="102" rx="11" fill="var(--color-bg-surface)" />
+      <text x="42" y="290" fill="var(--color-text-primary)" fontSize="10" fontWeight="800" fontFamily={FONT}>
+        本地完整日志
       </text>
-      <text x="496" y="138" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 仅活跃会话收到新反馈（文本/评分/备注/撤回）才释放截至该点的前缀
+      <text x="42" y="312" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        • 权威原文永不改动
       </text>
-      <text x="496" y="157" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 模型请求、会话恢复、热重载与父会话反馈均不授权；直接调 emit() 无效
+      <text x="42" y="330" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        • 平时对话留在本地
       </text>
-      <text x="496" y="175" fill={danger} fontSize="8.8" fontWeight="700" fontFamily={FONT}>
-        杜绝静默全量上传：未触发显式反馈的后续记录始终留在本地
-      </text>
-
-      <line x1="686" y1="186" x2="686" y2="202" stroke={dsh} strokeWidth="1.5" markerEnd={`url(#${arrDSH})`} />
-
-      <rect x="482" y="206" width="408" height="96" rx="11" fill={dshSoft} stroke={dsh} strokeWidth="1.1" />
-      <text x="496" y="226" fill={dsh} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        本地主日志永不改写 · 仅清洗深拷贝外发副本
-      </text>
-      <text x="496" y="246" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 复制不含 data 的 sourceEvent 与独立 body 副本送入 sessionTelemetry/record
-      </text>
-      <text x="496" y="265" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 脱敏插件抛错或丢失 sourceEvent 立刻拦截丢弃（fail-closed），不干扰主循环
-      </text>
-      <text x="496" y="285" fill={dsh} fontSize="8.8" fontWeight="700" fontFamily={FONT}>
-        明示框架不内置默认脱敏词库，向共享采集端导出由部署方配置规则
+      <text x="42" y="348" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        • 恢复或重载不触发上传
       </text>
 
-      <line x1="686" y1="302" x2="686" y2="318" stroke={dsh} strokeWidth="1.5" markerEnd={`url(#${arrDSH})`} />
+      <line x1="194" y1="319" x2="216" y2="319" stroke={dsh} strokeWidth="1.5" markerEnd={`url(#${arrDSH})`} />
 
-      <rect x="482" y="322" width="408" height="78" rx="11" fill={okSoft} />
-      <text x="496" y="342" fill={ok} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        非阻塞内存交接 + 服务端三字段幂等去重
+      {/* Gate 1 */}
+      <rect x="220" y="268" width="204" height="102" rx="11" fill={dshSoft} />
+      <text x="232" y="290" fill={dsh} fontSize="10" fontWeight="800" fontFamily={FONT}>
+        防线 1 · 反馈后才授权
       </text>
-      <text x="496" y="362" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • WeakMap&lt;Session, seq&gt; 记已移交序号，事件主路径零网络等待
+      <text x="232" y="312" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        默认仅允许「反馈后导出」
       </text>
-      <text x="496" y="381" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 重启后再点反馈可能重发前缀，采集端按 (session.id, format_version, seq) 去重
+      <text x="232" y="330" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        配置「全量上传」直接报错拒绝
       </text>
+      <text x="232" y="348" fill={dsh} fontSize="9" fontWeight="700" fontFamily={FONT}>
+        只有当前会话新反馈才释放前缀
+      </text>
+
+      <line
+        x1="424"
+        y1="319"
+        x2="446"
+        y2="319"
+        stroke={isFault ? danger : dsh}
+        strokeWidth="1.5"
+        markerEnd={`url(#${isFault ? arrDanger : arrDSH})`}
+      />
+
+      {/* Gate 2 */}
+      <rect
+        x="450"
+        y="268"
+        width="210"
+        height="102"
+        rx="11"
+        fill={isFault ? dangerSoft : 'var(--color-bg-surface)'}
+        stroke={isFault ? danger : 'none'}
+        strokeWidth={isFault ? '1.2' : '0'}
+      />
+      <text x="462" y="290" fill={isFault ? danger : 'var(--color-text-primary)'} fontSize="10" fontWeight="800" fontFamily={FONT}>
+        防线 2 · 副本脱敏（错即拦）
+      </text>
+      {isFault ? (
+        <>
+          <text x="462" y="312" fill={danger} fontSize="9.2" fontWeight="700" fontFamily={FONT}>
+            ✕ 模拟：脱敏插件运行抛错
+          </text>
+          <text x="462" y="331" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+            宁可丢弃该条，绝不把原文放出去
+          </text>
+          <text x="462" y="349" fill={ok} fontSize="9" fontWeight="700" fontFamily={FONT}>
+            ✓ 主循环不停 · 本地日志完好无损
+          </text>
+        </>
+      ) : (
+        <>
+          <text x="462" y="312" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+            只清洗深拷贝副本，不动本地日志
+          </text>
+          <text x="462" y="330" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+            由部署方按需挂载脱敏插件规则
+          </text>
+          <text x="462" y="348" fill="var(--color-text-muted)" fontSize="8.9" fontFamily={FONT}>
+            内存记录已移交序号，热路径零等待
+          </text>
+        </>
+      )}
+
+      <line
+        x1="660"
+        y1="319"
+        x2="682"
+        y2="319"
+        stroke={isFault ? 'var(--color-text-disabled)' : dsh}
+        strokeWidth="1.5"
+        strokeDasharray={isFault ? '4 4' : undefined}
+        markerEnd={isFault ? undefined : `url(#${arrDSH})`}
+      />
+
+      {/* Gate 3 */}
+      <rect
+        x="686"
+        y="268"
+        width="204"
+        height="102"
+        rx="11"
+        fill={isFault ? 'var(--color-bg-surface)' : okSoft}
+        opacity={isFault ? 0.65 : 1}
+      />
+      <text x="698" y="290" fill={isFault ? 'var(--color-text-muted)' : ok} fontSize="10" fontWeight="800" fontFamily={FONT}>
+        {isFault ? '采集端（未收到未脱敏数据）' : '防线 3 · 接收端自动去重'}
+      </text>
+      {isFault ? (
+        <>
+          <text x="698" y="316" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+            异常记录已被拦截在本地
+          </text>
+          <text x="698" y="336" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+            确保不会因为插件故障泄露原文
+          </text>
+        </>
+      ) : (
+        <>
+          <text x="698" y="312" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+            重启后再点反馈可能重发历史前缀
+          </text>
+          <text x="698" y="331" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+            服务端按「会话 + 版本 + 序号」
+          </text>
+          <text x="698" y="349" fill={ok} fontSize="9" fontWeight="700" fontFamily={FONT}>
+            自动幂等去重，不怕重复发送
+          </text>
+        </>
+      )}
     </svg>
   );
 }
 
 /* ==========================================================================
-   12.3 Keyless Replay, Disk Verification & Online Evaluation (920 × 426)
+   12.3 Deterministic Keyless Replay & Online Verification (920 × 396)
    ========================================================================== */
 export function ReplayVerificationSvg() {
   const uid = useId().replace(/:/g, '');
@@ -365,137 +600,165 @@ export function ReplayVerificationSvg() {
   const warn = 'var(--color-warning)';
   const warnSoft = 'var(--color-warning-soft)';
 
-  const arrCC = `p07-rep-cc-${uid}`;
   const arrDSH = `p07-rep-dsh-${uid}`;
 
   return (
     <svg
-      viewBox="0 0 920 426"
+      viewBox="0 0 920 396"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="验证对照图：test:snapshot 与 workspace.expected，以及 tengu_tree_sitter_shadow、auto-mode critique、VERIFICATION_AGENT"
+      aria-label="测试与验证思路图：左侧展示只把大模型换成录制好的响应流、其余全部跑真实打包程序并直接检查硬盘文件；右侧展示线上双轨灰度、权限规则检查与独立只读验证代理"
     >
       <defs>
-        <marker id={arrCC} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
-          <path d="M 1 1 L 9 5 L 1 9 z" fill={cc} />
-        </marker>
         <marker id={arrDSH} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
           <path d="M 1 1 L 9 5 L 1 9 z" fill={dsh} />
         </marker>
       </defs>
 
       {/* Top Banner */}
-      <rect x="16" y="10" width="888" height="34" rx="11" fill="var(--color-bg-nested)" />
-      <text x="460" y="31" textAnchor="middle" fill="var(--color-text-primary)" fontSize="11" fontWeight="700" fontFamily={FONT}>
-        应对大模型非确定性：离线只替模型流、全跑真实产物并验外部世界；在线叠加双轨观察与对抗复核
+      <rect x="16" y="10" width="888" height="32" rx="10" fill="var(--color-bg-nested)" />
+      <text
+        x="460"
+        y="30"
+        textAnchor="middle"
+        fill="var(--color-text-primary)"
+        fontSize="11.2"
+        fontWeight="700"
+        fontFamily={FONT}
+      >
+        破局思路：只把最不稳定的「大模型」换成录像带，其余全跑真实代码并直接验收硬盘结果
       </text>
 
-      {/* LEFT: DeepSeek Harness Keyless Snapshot & Disk Verification */}
-      <rect x="16" y="54" width="436" height="360" rx="16" fill="var(--color-bg-nested)" />
-      <rect x="30" y="65" width="128" height="22" rx="11" fill={dshSoft} />
-      <text x="94" y="79.5" textAnchor="middle" fill={dsh} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
+      {/* ==================== LEFT: DeepSeek Harness ==================== */}
+      <rect x="16" y="52" width="452" height="332" rx="16" fill="var(--color-bg-nested)" />
+      <rect x="30" y="64" width="126" height="22" rx="11" fill={dshSoft} />
+      <text x="93" y="78.5" textAnchor="middle" fill={dsh} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
         DeepSeek Harness
       </text>
-      <text x="168" y="80" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
-        四端无密钥回放与真实磁盘验收
+      <text x="166" y="79" fill="var(--color-text-primary)" fontSize="11.2" fontWeight="800" fontFamily={FONT}>
+        离线无密钥回放 + 直接验硬盘结果
       </text>
 
-      <rect x="30" y="98" width="408" height="82" rx="11" fill={dshSoft} stroke={dsh} strokeWidth="1.1" />
-      <text x="44" y="118" fill={dsh} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        1. 仅替换模型响应流：dsh-llm-replay + override 注入
+      {/* Row 1: Real Binary + Replay Adapter */}
+      <rect x="30" y="96" width="200" height="54" rx="10" fill="var(--color-bg-surface)" />
+      <text x="42" y="116" fill="var(--color-text-primary)" fontSize="9.8" fontWeight="800" fontFamily={FONT}>
+        1. 启动正式打包程序
       </text>
-      <text x="44" y="138" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 回放选中的最高 replay 输入，写出当前 generation 的录制流
-      </text>
-      <text x="44" y="157" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • replay.override.json 补充纯抛错、挂起与取消；其余全跑真实 lib/bin.js
+      <text x="42" y="136" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        覆盖命令行 / SDK / 协议 / 网页四端
       </text>
 
-      <line x1="234" y1="180" x2="234" y2="196" stroke={dsh} strokeWidth="1.5" markerEnd={`url(#${arrDSH})`} />
-
-      <rect x="30" y="200" width="408" height="86" rx="11" fill="var(--color-bg-surface)" />
-      <text x="44" y="220" fill="var(--color-text-primary)" fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        2. 四端覆盖 + normalizeSessionSnapshot 结构归一化
+      <rect x="242" y="96" width="212" height="54" rx="10" fill={dshSoft} stroke={dsh} strokeWidth="1.1" strokeDasharray="4 3" />
+      <text x="254" y="116" fill={dsh} fontSize="9.8" fontWeight="800" fontFamily={FONT}>
+        2. 只替换大模型响应流
       </text>
-      <text x="44" y="240" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 覆盖 Headless、TS/Python SDK、ACP 与 Chromium/WebKit Web（CI 只读 replay）
-      </text>
-      <text x="44" y="259" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        {'• 动态 ID 按出现序占位、路径转 {{cwd}}，并独立比对提示词与工具 Schema'}
+      <text x="254" y="136" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        回放录制响应 + 可注入报错/卡死/取消
       </text>
 
-      <line x1="234" y1="286" x2="234" y2="302" stroke={dsh} strokeWidth="1.5" markerEnd={`url(#${arrDSH})`} />
+      <line x1="130" y1="150" x2="180" y2="168" stroke={dsh} strokeWidth="1.4" markerEnd={`url(#${arrDSH})`} />
+      <line x1="348" y1="150" x2="298" y2="168" stroke={dsh} strokeWidth="1.4" markerEnd={`url(#${arrDSH})`} />
 
-      <rect x="30" y="306" width="408" height="94" rx="11" fill={okSoft} stroke={ok} strokeWidth="1.1" />
-      <text x="44" y="326" fill={ok} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        3. 验收外部世界而非模型自述 + 双层真实冒烟
-      </text>
-      <text x="44" y="346" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 改文件场景逐字节比对 workspace.expected/，record/refresh 绝不自动改写
-      </text>
-      <text x="44" y="365" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • built-bin.e2e.ts 抓打包导出回归，避免 tsx 掩盖模块解析与结算竞态
-      </text>
-      <text x="44" y="384" fill={ok} fontSize="8.8" fontWeight="700" fontFamily={FONT}>
-        保留真实 API test:e2e 冒烟（无密钥自动跳过，有密钥端到端实测）
+      {/* Row 2: Real Runtime Execution */}
+      <rect x="30" y="170" width="424" height="44" rx="10" fill="var(--color-bg-surface)" />
+      <text x="242" y="196" textAnchor="middle" fill="var(--color-text-primary)" fontSize="9.8" fontWeight="700" fontFamily={FONT}>
+        3. 跑完真实主循环、工具执行与写盘（CI 零 API Key，每次结果完全一致）
       </text>
 
-      {/* RIGHT: Claude Code Shadow & Adversarial Verification */}
-      <rect x="468" y="54" width="436" height="360" rx="16" fill="var(--color-bg-nested)" />
-      <rect x="482" y="65" width="98" height="22" rx="11" fill={ccSoft} />
-      <text x="531" y="79.5" textAnchor="middle" fill={cc} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
+      <line x1="132" y1="214" x2="132" y2="234" stroke={dsh} strokeWidth="1.4" markerEnd={`url(#${arrDSH})`} />
+      <line x1="350" y1="214" x2="350" y2="234" stroke={dsh} strokeWidth="1.4" markerEnd={`url(#${arrDSH})`} />
+
+      {/* Row 3: Two Verification Targets */}
+      <rect x="30" y="238" width="204" height="84" rx="11" fill="var(--color-bg-surface)" />
+      <text x="42" y="259" fill="var(--color-text-primary)" fontSize="9.8" fontWeight="800" fontFamily={FONT}>
+        验收 A · 比对会话日志与契约
+      </text>
+      <text x="42" y="279" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        • 先把随机 ID 和目录换成占位符
+      </text>
+      <text x="42" y="297" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        • 核对系统提示词是否发生意外改动
+      </text>
+      <text x="42" y="313" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        • 核对工具定义 Schema 是否一致
+      </text>
+
+      <rect x="246" y="238" width="208" height="84" rx="11" fill={okSoft} stroke={ok} strokeWidth="1.1" />
+      <text x="258" y="259" fill={ok} fontSize="9.8" fontWeight="800" fontFamily={FONT}>
+        验收 B · 逐字节检查磁盘文件
+      </text>
+      <text x="258" y="279" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        • 直接比对预期工作区目录
+      </text>
+      <text x="258" y="297" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        • 验真实结果，不轻信模型说「改好了」
+      </text>
+      <text x="258" y="313" fill={ok} fontSize="8.9" fontWeight="700" fontFamily={FONT}>
+        自动刷新脚本绝不允许改写预期文件
+      </text>
+
+      {/* Bottom strip */}
+      <rect x="30" y="334" width="424" height="36" rx="9" fill="var(--color-bg-surface)" />
+      <text x="242" y="356" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        再叠加：打包产物冒烟测试（抓导出错误）+ 带密钥时的真实 API 端到端测试
+      </text>
+
+      {/* ==================== RIGHT: Claude Code ==================== */}
+      <rect x="482" y="52" width="422" height="332" rx="16" fill="var(--color-bg-nested)" />
+      <rect x="496" y="64" width="96" height="22" rx="11" fill={ccSoft} />
+      <text x="544" y="78.5" textAnchor="middle" fill={cc} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
         Claude Code
       </text>
-      <text x="590" y="80" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
-        shadow 与 VERIFICATION_AGENT
+      <text x="602" y="79" fill="var(--color-text-primary)" fontSize="11.2" fontWeight="800" fontFamily={FONT}>
+        线上灰度对照 + 规则审查 + 独立对抗验证
       </text>
 
-      <rect x="482" y="98" width="408" height="86" rx="11" fill={ccSoft} />
-      <text x="496" y="118" fill={cc} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        1. Shadow 双轨观察（tengu_tree_sitter_shadow）
+      {/* Card 1: Shadow */}
+      <rect x="496" y="96" width="394" height="86" rx="11" fill={ccSoft} />
+      <text x="510" y="117" fill={cc} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
+        1. 底层解析器双轨灰度（Shadow 模式）
       </text>
-      <text x="496" y="138" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 底层命令解析升级先并行跑新旧两套逻辑，仅把分歧上报遥测事件
+      <text x="510" y="138" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        • 升级高危命令解析器时，在线上让新旧两套逻辑一起跑
       </text>
-      <text x="496" y="157" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 最终权限决策仍走旧路径，确认真实流量收敛无异常后再切主路径
-      </text>
-
-      <line x1="686" y1="184" x2="686" y2="200" stroke={cc} strokeWidth="1.5" markerEnd={`url(#${arrCC})`} />
-
-      <rect x="482" y="204" width="408" height="86" rx="11" fill="var(--color-bg-surface)" />
-      <text x="496" y="224" fill="var(--color-text-primary)" fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        2. claude auto-mode critique（querySource: auto_mode_critique）
-      </text>
-      <text x="496" y="244" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • Auto Mode 分类器直接读用户规则，措辞含糊或互相矛盾会引发误判
-      </text>
-      <text x="496" y="263" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 用独立模型反向审查规则的清晰度、完备性与边界漏洞，提前纠偏
+      <text x="510" y="157" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        • 实际决策先按旧的走，只上报分歧，确认无误再正式切流
       </text>
 
-      <line x1="686" y1="290" x2="686" y2="306" stroke={cc} strokeWidth="1.5" markerEnd={`url(#${arrCC})`} />
+      {/* Card 2: Auto-mode critique */}
+      <rect x="496" y="194" width="394" height="82" rx="11" fill="var(--color-bg-surface)" />
+      <text x="510" y="215" fill="var(--color-text-primary)" fontSize="10.2" fontWeight="800" fontFamily={FONT}>
+        2. 给用户写的权限规则做自动体检
+      </text>
+      <text x="510" y="236" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        • 专门命令调用独立模型，检查自动审批规则是否含糊或互相打架
+      </text>
+      <text x="510" y="255" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        • 在规则生效前提前发现过于宽松或自相矛盾的漏洞
+      </text>
 
-      <rect x="482" y="310" width="408" height="90" rx="11" fill={warnSoft} />
-      <text x="496" y="330" fill={warn} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        3. 独立只读 Verification 对抗验证代理
+      {/* Card 3: Independent Verification Agent */}
+      <rect x="496" y="288" width="394" height="84" rx="11" fill={warnSoft} />
+      <text x="510" y="309" fill={warn} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
+        3. 独立只读验证代理（实验特性）
       </text>
-      <text x="496" y="350" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 原则：单测全绿只是上下文而非证据（实现者也是模型，可能偏乐观）
+      <text x="510" y="330" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        • 禁用写文件工具，不轻信「单测全绿」，主动构造边界输入验证
       </text>
-      <text x="496" y="369" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        • 必须执行至少一项对抗性边界探测（并发、幂等、异常输入）并判 PASS/FAIL
+      <text x="510" y="349" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        • 必须附真实命令输出，主代理还会抽查重跑以防报告造假
       </text>
     </svg>
   );
 }
 
 /* ==========================================================================
-   12.4 CI Quality Gates, Pure-Node Benchmarks & Schema Hash Evolution (920 × 404)
+   12.4 Release Gates, Benchmarks & Persistence Schema Evolution (920 × 388)
    ========================================================================== */
 export function ReleaseGatesSvg() {
   const uid = useId().replace(/:/g, '');
   const cc = 'var(--color-brand-claude)';
+  const ccSoft = 'var(--color-brand-claude-soft)';
   const dsh = 'var(--color-brand-deepseek)';
   const dshSoft = 'var(--color-brand-deepseek-soft)';
   const ok = 'var(--color-success)';
@@ -507,10 +770,10 @@ export function ReleaseGatesSvg() {
 
   return (
     <svg
-      viewBox="0 0 920 404"
+      viewBox="0 0 920 388"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="工程质量门禁与持久化格式演进图：展示逐文件 100% 覆盖与热卸载、纯 Node 性能基准、运行时自省纪律，以及 16 位结构哈希日志版本兼容校验流程"
+      aria-label="持续发版门禁图：上方展示防死代码与热卸载残留、纯 Node 性能预算、运行时低开销纪律；下方展示如何像管理数据库表结构一样审查历史会话日志的向后兼容性"
     >
       <defs>
         <marker id={arrDSH} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -519,138 +782,137 @@ export function ReleaseGatesSvg() {
       </defs>
 
       {/* Top Banner */}
-      <rect x="16" y="10" width="888" height="34" rx="11" fill="var(--color-bg-nested)" />
-      <text x="460" y="31" textAnchor="middle" fill="var(--color-text-primary)" fontSize="11" fontWeight="700" fontFamily={FONT}>
-        高频发版底盘：逐文件覆盖率、热卸载清理、纯 Node 性能预算，以及数据库级的日志格式兼容校验
+      <rect x="16" y="10" width="888" height="32" rx="10" fill="var(--color-bg-nested)" />
+      <text
+        x="460"
+        y="30"
+        textAnchor="middle"
+        fill="var(--color-text-primary)"
+        fontSize="11.2"
+        fontWeight="700"
+        fontFamily={FONT}
+      >
+        防三种慢性病：卸载残留状态、打开历史会话越改越卡、改字段把老会话读崩
       </text>
 
       {/* Top 3 Gate Cards */}
-      <rect x="16" y="56" width="286" height="142" rx="14" fill="var(--color-bg-nested)" />
-      <rect x="28" y="67" width="110" height="20" rx="10" fill={dshSoft} />
-      <text x="83" y="80.5" textAnchor="middle" fill={dsh} fontSize="9.4" fontWeight="800" fontFamily={FONT}>
-        门禁 1 · 覆盖与清理
+      <rect x="16" y="54" width="286" height="124" rx="14" fill="var(--color-bg-nested)" />
+      <rect x="28" y="65" width="132" height="20" rx="10" fill={dshSoft} />
+      <text x="94" y="78.5" textAnchor="middle" fill={dsh} fontSize="9.4" fontWeight="800" fontFamily={FONT}>
+        门禁 1 · 覆盖与热卸载
       </text>
-      <text x="28" y="106" fill="var(--color-text-primary)" fontSize="10" fontWeight="800" fontFamily={FONT}>
-        逐文件 100% 覆盖 + 热卸载零残留
+      <text x="28" y="106" fill="var(--color-text-primary)" fontSize="10.2" fontWeight="800" fontFamily={FONT}>
+        防死代码堆积与卸载内存泄漏
       </text>
-      <text x="28" y="126" fill="var(--color-text-secondary)" fontSize="8.8" fontFamily={FONT}>
-        • packages/*/*/src 并发分区跑 100% 覆盖
+      <text x="28" y="126" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        • 校验语句/分支/函数/行四项 100%
       </text>
-      <text x="28" y="144" fill="var(--color-text-secondary)" fontSize="8.8" fontFamily={FONT}>
-        • 未覆盖行优先删死代码，而非凑单测
+      <text x="28" y="145" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        • 未覆盖代码优先删死代码而非凑数
       </text>
-      <text x="28" y="162" fill="var(--color-text-secondary)" fontSize="8.8" fontFamily={FONT}>
-        • 每个注册表必测 HMR dispose 清理
-      </text>
-      <text x="28" y="180" fill="var(--color-text-secondary)" fontSize="8.8" fontFamily={FONT}>
-        • 异常退出打印 PID、文件与终止信号
+      <text x="28" y="164" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        • 每个注册表必测热卸载彻底清理
       </text>
 
-      <rect x="317" y="56" width="286" height="142" rx="14" fill="var(--color-bg-nested)" />
-      <rect x="329" y="67" width="110" height="20" rx="10" fill={dshSoft} />
-      <text x="384" y="80.5" textAnchor="middle" fill={dsh} fontSize="9.4" fontWeight="800" fontFamily={FONT}>
-        门禁 2 · 性能预算
+      <rect x="317" y="54" width="286" height="124" rx="14" fill="var(--color-bg-nested)" />
+      <rect x="329" y="65" width="122" height="20" rx="10" fill={dshSoft} />
+      <text x="390" y="78.5" textAnchor="middle" fill={dsh} fontSize="9.4" fontWeight="800" fontFamily={FONT}>
+        门禁 2 · 纯 Node 性能
       </text>
-      <text x="329" y="106" fill="var(--color-text-primary)" fontSize="10" fontWeight="800" fontFamily={FONT}>
-        纯 Node 性能基准（严禁 TSX 计时）
+      <text x="329" y="106" fill="var(--color-text-primary)" fontSize="10.2" fontWeight="800" fontFamily={FONT}>
+        防打开大历史会话越来越卡
       </text>
-      <text x="329" y="126" fill="var(--color-text-secondary)" fontSize="8.8" fontFamily={FONT}>
-        • test:bench 先构建 library 与 worker
+      <text x="329" y="126" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        • 先构建正式产物，不用开发转译层测
       </text>
-      <text x="329" y="144" fill="var(--color-text-secondary)" fontSize="8.8" fontFamily={FONT}>
-        • 计时代码在纯 Node 运行防 TSX 失真
+      <text x="329" y="145" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        • 在纯 Node 下跑大历史会话打开路径
       </text>
-      <text x="329" y="162" fill="var(--color-text-secondary)" fontSize="8.8" fontFamily={FONT}>
-        • 按大历史会话打开卡耗时与堆预算
-      </text>
-      <text x="329" y="180" fill="var(--color-text-secondary)" fontSize="8.8" fontFamily={FONT}>
-        • 作为 Linux PR 必过门禁防性能退化
+      <text x="329" y="164" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        • 耗时或堆内存超预算直接卡住 PR
       </text>
 
-      <rect x="618" y="56" width="286" height="142" rx="14" fill="var(--color-bg-nested)" />
-      <rect x="630" y="67" width="118" height="20" rx="10" fill="var(--color-brand-claude-soft)" />
-      <text x="689" y="80.5" textAnchor="middle" fill={cc} fontSize="9.4" fontWeight="800" fontFamily={FONT}>
-        运行时自省 · 低开销
+      <rect x="618" y="54" width="286" height="124" rx="14" fill="var(--color-bg-nested)" />
+      <rect x="630" y="65" width="132" height="20" rx="10" fill={ccSoft} />
+      <text x="696" y="78.5" textAnchor="middle" fill={cc} fontSize="9.4" fontWeight="800" fontFamily={FONT}>
+        运行时 · 低开销纪律
       </text>
-      <text x="630" y="106" fill="var(--color-text-primary)" fontSize="10" fontWeight="800" fontFamily={FONT}>
-        观测设施本身绝不成为性能负担
+      <text x="630" y="106" fill="var(--color-text-primary)" fontSize="10.2" fontWeight="800" fontFamily={FONT}>
+        防界面掉帧与观测组件拖慢启动
       </text>
-      <text x="630" y="126" fill="var(--color-text-secondary)" fontSize="8.8" fontFamily={FONT}>
-        • Claude Code 用 fpsMetrics 控终端帧率
+      <text x="630" y="126" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        • 持续统计终端平均帧率与低帧率
       </text>
-      <text x="630" y="144" fill="var(--color-text-secondary)" fontSize="8.8" fontFamily={FONT}>
-        • 1.2MB OTLP 导出器懒加载不进启动路径
+      <text x="630" y="145" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        • 1.2MB 遥测导出器按需懒加载
       </text>
-      <text x="630" y="162" fill="var(--color-text-secondary)" fontSize="8.8" fontFamily={FONT}>
-        • opt-out 两级缓存 + Span 弱引用防泄漏
-      </text>
-      <text x="630" y="180" fill="var(--color-text-secondary)" fontSize="8.8" fontFamily={FONT}>
-        • DeepSeek Harness 内存非阻塞队列零等待
+      <text x="630" y="164" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        • 两级缓存减接口请求 + Span 弱引用回收
       </text>
 
-      {/* Bottom Wide Plate: 16-Hex Persistence Schema Hash */}
-      <rect x="16" y="212" width="888" height="178" rx="16" fill="var(--color-bg-nested)" />
-      <rect x="30" y="223" width="176" height="22" rx="11" fill={dshSoft} />
-      <text x="118" y="237.5" textAnchor="middle" fill={dsh} fontSize="10" fontWeight="800" fontFamily={FONT}>
-        门禁 3 · 会话持久化格式演进
+      {/* Bottom Wide Plate: Persistence Schema Compatibility Gate */}
+      <rect x="16" y="192" width="888" height="184" rx="16" fill="var(--color-bg-nested)" />
+      <rect x="30" y="203" width="184" height="22" rx="11" fill={dshSoft} />
+      <text x="122" y="217.5" textAnchor="middle" fill={dsh} fontSize="10" fontWeight="800" fontFamily={FONT}>
+        门禁 3 · 历史会话日志兼容
       </text>
-      <text x="218" y="238" fill="var(--color-text-primary)" fontSize="10.8" fontWeight="800" fontFamily={FONT}>
-        .schema.json 用子图摘要的前 16 位十六进制做键
+      <text x="226" y="218" fill="var(--color-text-primary)" fontSize="10.8" fontWeight="800" fontFamily={FONT}>
+        像管理数据库表结构一样，在 CI 自动拦截会读坏老会话的改动
       </text>
 
       {/* Step 1 */}
-      <rect x="30" y="256" width="196" height="92" rx="11" fill="var(--color-bg-surface)" />
-      <text x="42" y="276" fill="var(--color-text-primary)" fontSize="9.8" fontWeight="800" fontFamily={FONT}>
-        1. 提取全部持久化根类型
+      <rect x="30" y="236" width="186" height="104" rx="11" fill="var(--color-bg-surface)" />
+      <text x="42" y="258" fill="var(--color-text-primary)" fontSize="9.8" fontWeight="800" fontFamily={FONT}>
+        1. 扫描持久化类型定义
       </text>
-      <text x="42" y="296" fill="var(--color-text-secondary)" fontSize="8.7" fontFamily={FONT}>
-        • 逻辑会话头与物理 JSONL 头行
+      <text x="42" y="280" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        • 覆盖会话头、文件头行
       </text>
-      <text x="42" y="314" fill="var(--color-text-secondary)" fontSize="8.7" fontFamily={FONT}>
-        • 事件封装与全部声明事件载荷
+      <text x="42" y="299" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        • 以及全部会话事件结构
       </text>
-      <text x="42" y="332" fill="var(--color-text-secondary)" fontSize="8.7" fontFamily={FONT}>
-        • 忽略注释与位置，只认结构
+      <text x="42" y="318" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        • 改注释或字段顺序不误报
       </text>
 
-      <line x1="226" y1="302" x2="250" y2="302" stroke={dsh} strokeWidth="1.5" markerEnd={`url(#${arrDSH})`} />
+      <line x1="216" y1="288" x2="236" y2="288" stroke={dsh} strokeWidth="1.5" markerEnd={`url(#${arrDSH})`} />
 
       {/* Step 2 */}
-      <rect x="254" y="256" width="206" height="92" rx="11" fill={dshSoft} stroke={dsh} strokeWidth="1.1" />
-      <text x="266" y="276" fill={dsh} fontSize="9.8" fontWeight="800" fontFamily={FONT}>
-        2. 生成 16 位子图结构摘要
+      <rect x="240" y="236" width="206" height="104" rx="11" fill={dshSoft} stroke={dsh} strokeWidth="1.1" />
+      <text x="252" y="258" fill={dsh} fontSize="9.8" fontWeight="800" fontFamily={FONT}>
+        2. 生成结构指纹对比基线
       </text>
-      <text x="266" y="296" fill="var(--color-text-secondary)" fontSize="8.7" fontFamily={FONT}>
-        • 输出 .schema.json 哈希节点表
+      <text x="252" y="280" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        • 把每个嵌套类型生成稳定摘要
       </text>
-      <text x="266" y="314" fill="var(--color-text-secondary)" fontSize="8.7" fontFamily={FONT}>
-        • 对照不可变 finalized/vN.json 基线
+      <text x="252" y="299" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        • 对照不可变的已发布历史基线
       </text>
-      <text x="266" y="332" fill="var(--color-text-secondary)" fontSize="8.7" fontFamily={FONT}>
-        • 任何引用变更自动传递到根节点
-      </text>
-
-      <line x1="460" y1="302" x2="484" y2="302" stroke={dsh} strokeWidth="1.5" markerEnd={`url(#${arrDSH})`} />
-
-      {/* Step 3: Two Decision Paths */}
-      <rect x="488" y="254" width="402" height="44" rx="10" fill={okSoft} />
-      <text x="500" y="272" fill={ok} fontSize="9.5" fontWeight="800" fontFamily={FONT}>
-        安全演进（same-version）
-      </text>
-      <text x="500" y="288" fill="var(--color-text-secondary)" fontSize="8.7" fontFamily={FONT}>
-        加可选字段、必选改可选、新增事件，或升 data.version 且保留全部旧分支
+      <text x="252" y="318" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        • 精准定位哪条事件结构变了
       </text>
 
-      <rect x="488" y="306" width="402" height="44" rx="10" fill={dangerSoft} />
-      <text x="500" y="324" fill={danger} fontSize="9.5" fontWeight="800" fontFamily={FONT}>
-        破坏变更（强制兼容性评审或 version-bump）
+      <line x1="446" y1="288" x2="466" y2="288" stroke={dsh} strokeWidth="1.5" markerEnd={`url(#${arrDSH})`} />
+
+      {/* Step 3: Decision Paths */}
+      <rect x="470" y="236" width="420" height="48" rx="10" fill={okSoft} />
+      <text x="484" y="255" fill={ok} fontSize="9.6" fontWeight="800" fontFamily={FONT}>
+        安全兼容（沿用当前格式版本）
       </text>
-      <text x="500" y="340" fill="var(--color-text-secondary)" fontSize="8.7" fontFamily={FONT}>
-        改已有类型、删重命名字段、动会话头版本，或触及 @persistenceReserved
+      <text x="484" y="273" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        新增可选字段、必填改可选、新增事件，或增加新载荷版本同时保留旧分支
       </text>
 
-      <text x="30" y="376" fill="var(--color-text-muted)" fontSize="8.8" fontFamily={FONT}>
-        CI 自动核验双语确认文档、机器声明与历史基线链，确保新版本永远兼容读取历史会话日志
+      <rect x="470" y="292" width="420" height="48" rx="10" fill={dangerSoft} />
+      <text x="484" y="311" fill={danger} fontSize="9.6" fontWeight="800" fontFamily={FONT}>
+        可能读坏老日志（CI 拦截：强制评审或升版本号）
+      </text>
+      <text x="484" y="329" fill="var(--color-text-secondary)" fontSize="9.1" fontFamily={FONT}>
+        修改已有类型、删除或重命名字段、改动会话头版本，或触碰保留禁止字段
+      </text>
+
+      <text x="30" y="362" fill="var(--color-text-muted)" fontSize="9.1" fontFamily={FONT}>
+        每次持久化改动自动校验变更说明与历史基线链，确保升级新版后老用户的历史会话永远打得开
       </text>
     </svg>
   );

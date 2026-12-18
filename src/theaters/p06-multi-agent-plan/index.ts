@@ -14,8 +14,9 @@ export const p06MultiAgentPlanModule: TheaterModule = {
       id: 'p06-unified',
       tone: 'compare',
       badge: '11 · 多 Agent 协作与长任务编排',
-      title: 'AgentTool、SendMessage、workflow 与 goal-round-driver',
-      narration: '对照 Explore / FORK_AGENT / coordinator 白名单，以及 spawn、fork、maxActiveSubagents、expectedRevision 和 schedule 的补跑规则。',
+      title: '子代理委派、团队任务板、批量流水线与长任务护栏',
+      narration:
+        '对照 Claude Code 与 DeepSeek Harness 在子代理隔离与复用、多成员并发防冲突、确定性脚本工作流，以及长任务续行与定时调度上的工程设计。',
     },
   ],
   Stage: P06Stage,
