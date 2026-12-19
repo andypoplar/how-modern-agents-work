@@ -94,7 +94,7 @@ export const LLM_PILLARS: PillarMeta[] = [
     summary: '从 RNN 的串行计算与长距离依赖瓶颈出发，逐步拆解 Decoder-only Transformer 的分词嵌入、因果自注意力、残差与归一化、FFN、输出采样（Temperature / Top-p）、KV Cache、RoPE 位置编码与三大架构分叉。',
     topics: ['RNN 瓶颈与自注意力', '前向计算与 KV Cache', 'RoPE 与 Decoder-only'],
     question: 'Transformer 为什么能取代 RNN 成为大模型底座？一次前向计算经历了哪些核心步骤，又为何最终收敛到 Decoder-only 架构？',
-    mechanismName: 'RNN vs 自注意力 + 4 阶段前向计算 + RoPE 旋转 + 架构掩码',
+    mechanismName: 'RNN vs 自注意力 + 8 步前向计算 + KV Cache + RoPE + 架构掩码',
     narrativeMode: 'walkthrough',
     supportedVariants: ['all'],
     status: 'live',

@@ -9,7 +9,6 @@ export type L01AspectId =
   | 'encoder-decoder-split';
 
 export type ArchRouteId = 'encoder' | 'enc-dec' | 'decoder';
-export type L01AttnMode = 'causal' | 'bidirectional';
 export type KvCacheStep = 0 | 1 | 2 | 3;
 
 /* ==========================================================================
@@ -38,34 +37,9 @@ interface AttentionDemoRow {
   clueTarget?: number;
 }
 
-/** Illustrative bidirectional (Encoder) attention weights; every row sums to 100. */
-const BIDIR_ATTENTION: Record<L01EndingMode, Record<number, AttentionDemoRow>> = {
-  tired: {
-    0: { weights: [36, 12, 26, 10, 2, 6, 1, 7], primaryTarget: 2 },
-    1: { weights: [20, 14, 52, 8, 2, 1, 1, 2], primaryTarget: 2 },
-    2: { weights: [34, 18, 10, 32, 2, 1, 1, 2], primaryTarget: 0 },
-    3: { weights: [12, 8, 48, 24, 2, 2, 1, 3], primaryTarget: 2 },
-    4: { weights: [14, 18, 22, 8, 10, 10, 2, 16], primaryTarget: 2 },
-    5: { weights: [52, 2, 3, 6, 3, 6, 2, 26], primaryTarget: 0, clueTarget: 7 },
-    6: { weights: [10, 2, 2, 2, 2, 12, 12, 58], primaryTarget: 7 },
-    7: { weights: [38, 4, 4, 2, 4, 34, 8, 6], primaryTarget: 0, clueTarget: 5 },
-  },
-  wide: {
-    0: { weights: [38, 12, 28, 12, 2, 4, 1, 3], primaryTarget: 2 },
-    1: { weights: [20, 14, 52, 8, 2, 1, 1, 2], primaryTarget: 2 },
-    2: { weights: [32, 18, 10, 34, 2, 1, 1, 2], primaryTarget: 3 },
-    3: { weights: [10, 6, 42, 22, 2, 6, 1, 11], primaryTarget: 2 },
-    4: { weights: [12, 18, 22, 10, 10, 10, 2, 16], primaryTarget: 2 },
-    5: { weights: [6, 2, 3, 54, 3, 6, 2, 24], primaryTarget: 3, clueTarget: 7 },
-    6: { weights: [2, 2, 2, 10, 2, 12, 12, 58], primaryTarget: 7 },
-    7: { weights: [2, 4, 4, 40, 4, 32, 8, 6], primaryTarget: 3, clueTarget: 5 },
-  },
-};
-
 /**
- * Illustrative causal (Decoder-only) attention weights; strictly zero for j > i,
- * and every row sums to 100. Note that at idx=5 ("它"), future tokens ("太", "累了"/"宽了")
- * are masked out, so coreference resolves when processing idx=7 ("累了"/"宽了").
+ * Illustrative causal attention weights; strictly zero for j > i,
+ * and every row sums to 100.
  */
 const CAUSAL_ATTENTION: Record<L01EndingMode, Record<number, AttentionDemoRow>> = {
   tired: {
@@ -100,23 +74,19 @@ export function RnnVsTransformerSvg({
   rnnStep,
   attnFocusIdx,
   endingMode,
-  attnMode,
   onSelectRnnStep,
   onSelectAttnFocus,
 }: {
   rnnStep: number;
   attnFocusIdx: number;
   endingMode: L01EndingMode;
-  attnMode: L01AttnMode;
   onSelectRnnStep: (idx: number) => void;
   onSelectAttnFocus: (idx: number) => void;
 }) {
   const words = L01_SENTENCES[endingMode];
   const currentPct = RNN_SIGNAL_PCT[rnnStep] ?? 8;
   const currentSignalColor = signalTone(currentPct);
-  const attnTable = attnMode === 'causal' ? CAUSAL_ATTENTION : BIDIR_ATTENTION;
-  const attnData = attnTable[endingMode][attnFocusIdx] ?? attnTable[endingMode][7];
-  const isCausal = attnMode === 'causal';
+  const attnData = CAUSAL_ATTENTION[endingMode][attnFocusIdx] ?? CAUSAL_ATTENTION[endingMode][7];
 
   const wordCenter = (idx: number) => 226 + idx * 90;
 
@@ -125,7 +95,7 @@ export function RnnVsTransformerSvg({
       viewBox="0 0 920 374"
       className="h-full w-full"
       role="img"
-      aria-label={`以动物没有穿过马路因为它太${endingMode === 'tired' ? '累了' : '宽了'}为例，对比 RNN 串行隐藏状态递推与 Transformer 自注意力机制`}
+      aria-label={`以动物没有穿过马路因为它太${endingMode === 'tired' ? '累了' : '宽了'}为例，对比 RNN 逐词往后传话与 Transformer 自注意力直接关联`}
     >
       <defs>
         <marker id="l01-muted-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -147,22 +117,22 @@ export function RnnVsTransformerSvg({
          ================================================================ */}
       <rect x="8" y="8" width="904" height="156" rx="16" fill="var(--color-bg-nested)" />
 
-      {/* Left Label Column */}
-      <text x="24" y="38" fill="var(--color-text-primary)" fontSize="15" fontWeight="800" fontFamily={FONT}>
-        RNN
+      {/* Left Label Column (Plain Beginner Language) */}
+      <text x="24" y="38" fill="var(--color-text-primary)" fontSize="14.5" fontWeight="800" fontFamily={FONT}>
+        RNN（旧做法）
       </text>
-      <text x="24" y="57" fill="var(--color-text-secondary)" fontSize="11.2" fontWeight="500" fontFamily={FONT}>
-        串行递推 · 固定维度状态
+      <text x="24" y="57" fill="var(--color-text-secondary)" fontSize="11" fontWeight="500" fontFamily={FONT}>
+        像传话：逐词往后递
       </text>
-      <rect x="22" y="70" width="142" height="28" rx="14" fill="var(--color-bg-surface)" />
-      <text x="93" y="88" textAnchor="middle" fill={currentSignalColor} fontSize="11" fontWeight="700" fontFamily={MONO}>
-        0.7^{rnnStep} ≈ {currentPct}%（示意）
+      <rect x="22" y="70" width="144" height="28" rx="14" fill="var(--color-bg-surface)" />
+      <text x="94" y="88" textAnchor="middle" fill={currentSignalColor} fontSize="10.8" fontWeight="700" fontFamily={FONT}>
+        {rnnStep === 0 ? '刚读到「动物」' : rnnStep <= 2 ? '「动物」记忆仍清晰' : rnnStep <= 4 ? '「动物」记忆变淡' : '「动物」几乎忘光'}
       </text>
       <text x="24" y="118" fill="var(--color-text-muted)" fontSize="10" fontWeight="500" fontFamily={FONT}>
-        首词影响按 0.7ᵏ 衰减示意
+        颜色条：首词残留示意
       </text>
       <text x="24" y="138" fill="var(--color-text-muted)" fontSize="10" fontWeight="500" fontFamily={FONT}>
-        路径长度 O(N) · 不可并行
+        必须排队等前一步算完
       </text>
 
       <line x1="178" y1="22" x2="178" y2="148" stroke="var(--color-border-subtle)" strokeWidth="1" />
@@ -261,9 +231,9 @@ export function RnnVsTransformerSvg({
                   fill={isCurrent ? barColor : 'var(--color-text-muted)'}
                   fontSize="10"
                   fontWeight={isCurrent ? '700' : '600'}
-                  fontFamily={MONO}
+                  fontFamily={FONT}
                 >
-                  {idx === 0 ? '起点' : `隔 ${idx} 步`}
+                  {idx === 0 ? '第 1 步' : `传第 ${idx + 1} 步`}
                 </text>
               </>
             ) : (
@@ -275,7 +245,7 @@ export function RnnVsTransformerSvg({
                 fontSize="10"
                 fontFamily={FONT}
               >
-                等待 h{idx}
+                等上一步
               </text>
             )}
 
@@ -297,29 +267,31 @@ export function RnnVsTransformerSvg({
       })}
 
       {/* ================================================================
-          BOTTOM HALF: TRANSFORMER — SELF-ATTENTION (CAUSAL OR BIDIRECTIONAL)
+          BOTTOM HALF: TRANSFORMER — SELF-ATTENTION DIRECT CONNECTION
          ================================================================ */}
       <rect x="8" y="176" width="904" height="190" rx="16" fill="var(--color-accent-soft)" />
 
-      {/* Left Label Column */}
-      <text x="24" y="208" fill="var(--color-accent)" fontSize="15" fontWeight="800" fontFamily={FONT}>
-        Self-Attention
+      {/* Left Label Column (Plain Beginner Language, Concrete Meaning of Arcs & Bars) */}
+      <text x="24" y="206" fill="var(--color-accent)" fontSize="14.5" fontWeight="800" fontFamily={FONT}>
+        自注意力（新做法）
       </text>
-      <text x="24" y="227" fill="var(--color-text-secondary)" fontSize="11.2" fontWeight="500" fontFamily={FONT}>
-        {isCausal ? '因果掩码 · 只看左侧' : '双向注意力 · 全句可见'}
+      <text x="24" y="225" fill="var(--color-text-secondary)" fontSize="10.8" fontWeight="500" fontFamily={FONT}>
+        直接翻前文原话，不靠转述
       </text>
-      <rect x="22" y="242" width="142" height="28" rx="14" fill="var(--color-bg-nested)" />
-      <text x="93" y="260" textAnchor="middle" fill="var(--color-accent)" fontSize="10.8" fontWeight="700" fontFamily={FONT}>
-        「{words[attnFocusIdx]}」→「{words[attnData.primaryTarget]}」{attnData.weights[attnData.primaryTarget]}%
+      <rect x="22" y="238" width="144" height="28" rx="14" fill="var(--color-bg-nested)" />
+      <text x="94" y="256" textAnchor="middle" fill="var(--color-accent)" fontSize="10.4" fontWeight="700" fontFamily={FONT}>
+        {attnFocusIdx === 5
+          ? '参考「动物」「马路」各 34%'
+          : `参考「${words[attnData.primaryTarget]}」${attnData.weights[attnData.primaryTarget]}%`}
       </text>
-      <text x="24" y="294" fill="var(--color-text-muted)" fontSize="10.2" fontWeight="500" fontFamily={FONT}>
-        点击右侧位置切换（示意）
+      <text x="24" y="289" fill="var(--color-text-secondary)" fontSize="9.8" fontWeight="600" fontFamily={FONT}>
+        弧线：重点参考谁的原话
       </text>
-      <text x="24" y="316" fill="var(--color-text-secondary)" fontSize="10.2" fontWeight="600" fontFamily={FONT}>
-        路径长度 O(1) · 计算 O(N²)
+      <text x="24" y="308" fill="var(--color-text-secondary)" fontSize="9.8" fontWeight="600" fontFamily={FONT}>
+        柱子：各词的参考比重
       </text>
-      <text x="24" y="338" fill="var(--color-text-muted)" fontSize="9.8" fontFamily={FONT}>
-        {isCausal ? '右侧未来位置置为 -∞ 遮蔽' : 'Encoder 视角可双向关联'}
+      <text x="24" y="328" fill="var(--color-text-muted)" fontSize="9.6" fontFamily={FONT}>
+        按比重混合词义 · 可点词切换
       </text>
 
       <line x1="178" y1="192" x2="178" y2="350" stroke="var(--color-border-subtle)" strokeWidth="1" />
@@ -329,12 +301,19 @@ export function RnnVsTransformerSvg({
         const fromX = wordCenter(attnFocusIdx);
         const toX = wordCenter(attnData.primaryTarget);
         const isSelfOnly = attnFocusIdx === attnData.primaryTarget;
-        const isCausalPronounAmbiguous = isCausal && attnFocusIdx === 5;
+        const isPronounBeforeEnd = attnFocusIdx === 5;
         const midX = (fromX + toX) / 2;
-        const pillW = isSelfOnly ? 148 : isCausalPronounAmbiguous ? 216 : 176;
-        const pillX = Math.max(194, Math.min(894 - pillW, midX - pillW / 2));
         const clueIdx = attnData.clueTarget;
-        const showClue = clueIdx !== undefined && (!isCausal || clueIdx <= attnFocusIdx);
+        const showClue = clueIdx !== undefined && clueIdx <= attnFocusIdx;
+        const pillText = isSelfOnly
+          ? '句首第 1 词：100% 只参考自己'
+          : isPronounBeforeEnd
+            ? '还没读到句尾：暂按各 34% 同时参考「动物」和「马路」'
+            : showClue && clueIdx !== undefined
+              ? `理解「${words[attnFocusIdx]}」：重点参考「${words[attnData.primaryTarget]}」${attnData.weights[attnData.primaryTarget]}% +「${words[clueIdx]}」${attnData.weights[clueIdx]}%`
+              : `理解「${words[attnFocusIdx]}」：主要参考「${words[attnData.primaryTarget]}」${attnData.weights[attnData.primaryTarget]}%`;
+        const pillW = isSelfOnly ? 172 : isPronounBeforeEnd ? 286 : showClue ? 268 : 210;
+        const pillX = Math.max(192, Math.min(896 - pillW, midX - pillW / 2));
 
         return (
           <g>
@@ -349,7 +328,7 @@ export function RnnVsTransformerSvg({
                 markerEnd="url(#l01-signal-arr)"
               />
             )}
-            {isCausalPronounAmbiguous && (
+            {isPronounBeforeEnd && (
               <path
                 d={`M ${fromX} 252 Q ${(fromX + wordCenter(3)) / 2} 214, ${wordCenter(3)} 252`}
                 fill="none"
@@ -369,12 +348,8 @@ export function RnnVsTransformerSvg({
               />
             )}
             <rect x={pillX} y="198" width={pillW} height="22" rx="11" fill="var(--color-bg-nested)" />
-            <text x={pillX + pillW / 2} y="213" textAnchor="middle" fill="var(--color-accent)" fontSize="10.4" fontWeight="700" fontFamily={FONT}>
-              {isSelfOnly
-                ? '仅可见自身 · 100%'
-                : isCausalPronounAmbiguous
-                  ? '尚未见句尾 · 动物/马路各 34%（示意）'
-                  : `主权重「${words[attnData.primaryTarget]}」${attnData.weights[attnData.primaryTarget]}%（示意）`}
+            <text x={pillX + pillW / 2} y="213" textAnchor="middle" fill="var(--color-accent)" fontSize="10.2" fontWeight="700" fontFamily={FONT}>
+              {pillText}
             </text>
           </g>
         );
@@ -383,12 +358,12 @@ export function RnnVsTransformerSvg({
       {/* 8 Token Columns */}
       {words.map((word, idx) => {
         const cx = wordCenter(idx);
-        const masked = isCausal && idx > attnFocusIdx;
-        const w = masked ? 0 : attnData.weights[idx];
+        const notYetRead = idx > attnFocusIdx;
+        const w = notYetRead ? 0 : attnData.weights[idx];
         const isSelected = idx === attnFocusIdx;
-        const isTopTarget = !masked && idx === attnData.primaryTarget;
-        const isClueTarget = !masked && idx === attnData.clueTarget;
-        const barH = masked ? 0 : Math.max(5, Math.round((w / 100) * 44));
+        const isTopTarget = !notYetRead && idx === attnData.primaryTarget;
+        const isClueTarget = !notYetRead && idx === attnData.clueTarget;
+        const barH = notYetRead ? 0 : Math.max(5, Math.round((w / 100) * 44));
 
         return (
           <g
@@ -396,18 +371,18 @@ export function RnnVsTransformerSvg({
             onClick={() => onSelectAttnFocus(idx)}
             style={{ cursor: 'pointer' }}
           >
-            {masked ? (
+            {notYetRead ? (
               <text
                 x={cx}
                 y="286"
                 textAnchor="middle"
                 fill="var(--color-text-muted)"
-                fontSize="10.2"
-                fontWeight="600"
-                fontFamily={MONO}
-                opacity="0.75"
+                fontSize="9.8"
+                fontWeight="500"
+                fontFamily={FONT}
+                opacity="0.7"
               >
-                -∞ 遮蔽
+                还未读到
               </text>
             ) : (
               <>
@@ -449,13 +424,13 @@ export function RnnVsTransformerSvg({
               fill={
                 isSelected
                   ? 'var(--color-accent)'
-                  : masked
+                  : notYetRead
                     ? 'var(--color-bg-surface)'
                     : isClueTarget
                       ? 'var(--color-signal-soft)'
                       : 'var(--color-bg-nested)'
               }
-              opacity={masked ? 0.55 : 1}
+              opacity={notYetRead ? 0.55 : 1}
             />
             <text
               x={cx}
@@ -464,7 +439,7 @@ export function RnnVsTransformerSvg({
               fill={
                 isSelected
                   ? '#ffffff'
-                  : masked
+                  : notYetRead
                     ? 'var(--color-text-muted)'
                     : isTopTarget
                       ? 'var(--color-accent)'
@@ -486,26 +461,65 @@ export function RnnVsTransformerSvg({
 }
 
 /* ==========================================================================
-   02. Transformer Forward Pipeline ("it was tired") — 4 Coherent Decoder-only Plates
+   02. Transformer 8-Step Forward Pipeline ("it was tired") — End-to-End Exact Math
    ========================================================================== */
+export type QkvMatrixKind = 'Q' | 'K' | 'V';
+
 const TOKENS = ['it', '␣was', '␣tired'] as const;
 
-/** Illustrative 4-dim single-head Q, K, V vectors for "it", "␣was", "␣tired" */
-const Q_VECS: number[][] = [
-  [0.8, 0.6, 0.1, -0.2],
-  [0.2, 0.3, 0.8, 0.4],
-  [0.6, 0.8, 0.0, 0.4],
+/** Step 1 Embedding vectors E (3 × 4, illustrative) */
+const EMB_VECS: number[][] = [
+  [0.2, -0.5, 0.8, 0.1],
+  [0.6, -0.1, 0.3, 0.8],
+  [-0.3, 0.7, 0.2, -0.4],
 ];
-const K_VECS: number[][] = [
-  [0.6, 0.9, 0.0, 0.5],
-  [0.2, 0.1, 0.8, 0.2],
-  [0.5, 0.6, 0.1, -0.2],
+
+/** Step 2 Vaswani sinusoidal PE(pos, d=4) */
+const PE_VECS: number[][] = [
+  [0.0, 1.0, 0.0, 1.0],
+  [0.84, 0.54, 0.01, 1.0],
+  [0.91, -0.42, 0.02, 1.0],
 ];
-const V_VECS: number[][] = [
-  [0.7, -0.3, 0.4, 0.8],
-  [-0.1, 0.5, -0.2, 0.3],
-  [0.3, 0.2, 0.1, -0.1],
-];
+
+/** Exact X = Emb + PE (3 × 4) */
+const X_VECS: number[][] = EMB_VECS.map((e, r) =>
+  e.map((v, c) => Number((v + PE_VECS[r][c]).toFixed(2))),
+);
+
+/** Step 3 Concrete 4 × 4 learned projection matrices (1 decimal for easy hand-checking) */
+const W_MATRICES: Record<QkvMatrixKind, number[][]> = {
+  Q: [
+    [0.5, -0.2, 0.4, 0.2],
+    [0.3, 0.6, -0.2, 0.5],
+    [-0.1, 0.4, 0.5, -0.2],
+    [0.4, 0.2, -0.1, 0.6],
+  ],
+  K: [
+    [-0.3, 0.2, 0.4, -0.2],
+    [0.5, 0.6, -0.1, 0.4],
+    [0.9, 0.7, 0.2, 0.8],
+    [0.2, -0.1, 0.1, 0.3],
+  ],
+  V: [
+    [-0.2, 0.4, -0.1, 0.1],
+    [0.3, -0.2, 0.5, 0.4],
+    [0.8, -0.3, 0.4, 0.7],
+    [0.1, 0.2, -0.2, 0.2],
+  ],
+};
+
+function matmul(A: number[][], B: number[][]): number[][] {
+  return A.map((row) =>
+    [0, 1, 2, 3].map((col) =>
+      row.reduce((sum, val, k) => sum + val * B[k][col], 0),
+    ),
+  );
+}
+
+/** Exact Q, K, V computed directly from X × W_Q / W_K / W_V */
+const Q_VECS: number[][] = matmul(X_VECS, W_MATRICES.Q);
+const K_VECS: number[][] = matmul(X_VECS, W_MATRICES.K);
+const V_VECS: number[][] = matmul(X_VECS, W_MATRICES.V);
 
 function dotVec(a: number[], b: number[]): number {
   return a.reduce((sum, v, i) => sum + v * b[i], 0);
@@ -530,8 +544,35 @@ const CAUSAL_OUT_VECS: number[][] = CAUSAL_ATTN_WEIGHTS.map((weights) =>
   ),
 );
 
-function fmtSigned(n: number): string {
-  return n < 0 ? `(${n.toFixed(1)})` : n.toFixed(1);
+/** Step 6 Exact Residual Addition (X + AttnOut) & RMSNorm (with gamma = 1) */
+const RESIDUAL_VECS: number[][] = X_VECS.map((x, r) =>
+  x.map((v, d) => v + CAUSAL_OUT_VECS[r][d]),
+);
+const RMS_VALS: number[] = RESIDUAL_VECS.map((row) =>
+  Math.sqrt(row.reduce((sum, v) => sum + v * v, 0) / row.length),
+);
+const RMSNORM_VECS: number[][] = RESIDUAL_VECS.map((row, r) =>
+  row.map((v) => v / RMS_VALS[r]),
+);
+
+/** Single source of truth for all intermediate vectors across Steps 1–6 */
+export const L01_FORWARD_TRACE = {
+  tokens: TOKENS,
+  emb: EMB_VECS,
+  pe: PE_VECS,
+  x: X_VECS,
+  q: Q_VECS,
+  k: K_VECS,
+  v: V_VECS,
+  attnWeights: CAUSAL_ATTN_WEIGHTS,
+  attnOut: CAUSAL_OUT_VECS,
+  residual: RESIDUAL_VECS,
+  rms: RMS_VALS,
+  rmsNorm: RMSNORM_VECS,
+} as const;
+
+function fmtSigned(n: number, digits = 2): string {
+  return n < 0 ? `(${n.toFixed(digits)})` : n.toFixed(digits);
 }
 
 const STAGE4_CANDIDATES = [
@@ -686,162 +727,329 @@ export function TransformerInputPipelineSvg() {
   );
 }
 
-/** Plate 2.2: Position Encoding + Q / K / V Linear Projections (920 × 282) */
-export function TransformerPosQkvSvg() {
-  const posRows = [
-    { pos: 0, tok: 'it', emb: '[0.2, -0.5, 0.8, 0.1]', pe: '[0.00, 1.00, 0.00, 1.00]', sum: '[0.20, 0.50, 0.80, 1.10]', y: 56, hi: true },
-    { pos: 1, tok: '␣was', emb: '[0.6, -0.1, 0.3, 0.8]', pe: '[0.84, 0.54, 0.01, 1.00]', sum: '[1.44, 0.44, 0.31, 1.80]', y: 118, hi: false },
-    { pos: 2, tok: '␣tired', emb: '[-0.3, 0.7, 0.2, -0.4]', pe: '[0.91, -0.42, 0.02, 1.00]', sum: '[0.61, 0.28, 0.22, 0.60]', y: 180, hi: false },
-  ];
-
-  const qkvBranches = [
-    {
-      y: 52,
-      mat: '× Wq',
-      role: 'Q · Query（查询）',
-      desc: '当前 Token 用于匹配历史的向量',
-      val: '[0.8, 0.6, 0.1, -0.2]',
-      color: 'var(--color-accent)',
-      soft: 'var(--color-accent-soft)',
-      marker: 'url(#l01-qkv-acc)',
-    },
-    {
-      y: 120,
-      mat: '× Wk',
-      role: 'K · Key（键）',
-      desc: '供其他 Token 计算相关度的向量',
-      val: '[0.6, 0.9, 0.0, 0.5]',
-      color: 'var(--color-signal)',
-      soft: 'var(--color-signal-soft)',
-      marker: 'url(#l01-qkv-sig)',
-    },
-    {
-      y: 188,
-      mat: '× Wv',
-      role: 'V · Value（值）',
-      desc: '被按权重加权聚合的特征向量',
-      val: '[0.7, -0.3, 0.4, 0.8]',
-      color: 'var(--color-success)',
-      soft: 'var(--color-success-soft)',
-      marker: 'url(#l01-qkv-suc)',
-    },
-  ];
+/** Step 2/8: Position Encoding Addition E + PE = X (920 × 270) */
+export function Step2PositionAddSvg() {
+  const rows = TOKENS.map((tok, i) => ({
+    pos: i,
+    tok,
+    emb: `[${EMB_VECS[i].map((v) => v.toFixed(1)).join(', ')}]`,
+    pe: `[${PE_VECS[i].map((v) => v.toFixed(2)).join(', ')}]`,
+    sum: `[${X_VECS[i].map((v) => v.toFixed(2)).join(', ')}]`,
+    y: 66 + i * 58,
+  }));
 
   return (
     <svg
-      viewBox="0 0 920 282"
+      viewBox="0 0 920 270"
       className="h-full w-full"
       role="img"
-      aria-label="词嵌入加上位置编码后，分别乘以三组独立权重矩阵 Wq、Wk、Wv 线性投影得到 Query、Key 和 Value"
+      aria-label="步骤 2：词向量 Emb 逐维加上位置编码 PE，得到带顺序信息的输入矩阵 X"
     >
-      <defs>
-        <marker id="l01-qkv-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
-          <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--color-accent)" />
-        </marker>
-        <marker id="l01-qkv-sig" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
-          <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--color-signal)" />
-        </marker>
-        <marker id="l01-qkv-suc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
-          <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--color-success)" />
-        </marker>
-      </defs>
+      <rect x="8" y="8" width="904" height="254" rx="16" fill="var(--color-bg-nested)" />
 
-      <rect x="8" y="8" width="904" height="266" rx="16" fill="var(--color-bg-nested)" />
-
-      {/* Left Zone: Classical Absolute Position Encoding */}
-      <text x="26" y="36" fill="var(--color-text-primary)" fontSize="11.8" fontWeight="700" fontFamily={FONT}>
-        ① 经典位置编码：Emb + 正弦/余弦 PE（d = 4）
-      </text>
-      <text x="26" y="258" fill="var(--color-text-muted)" fontSize="10.2" fontFamily={FONT}>
-        现代大模型不在输入端相加，而是在投影 Q/K 后施加 RoPE（见 1.4 节）
+      {/* Left Zone: Exact 3-Row Elementwise Addition */}
+      <text x="26" y="34" fill="var(--color-text-primary)" fontSize="11.8" fontWeight="700" fontFamily={FONT}>
+        按位置给 3 个词逐维加上位置编码：Emb + PE(pos) = 带顺序输入 X
       </text>
 
-      {posRows.map((r) => (
-        <g key={r.pos}>
-          <rect
-            x="24"
-            y={r.y}
-            width="408"
-            height="50"
-            rx="11"
-            fill={r.hi ? 'var(--color-accent-soft)' : 'var(--color-bg-surface)'}
-          />
-          <text
-            x="38"
-            y={r.y + 21}
-            fill={r.hi ? 'var(--color-accent)' : 'var(--color-text-muted)'}
-            fontSize="10"
-            fontWeight="700"
-            fontFamily={MONO}
-          >
-            pos {r.pos} · "{r.tok}"
+      <text x="150" y="55" textAnchor="middle" fill="var(--color-text-muted)" fontSize="9.8" fontWeight="700" fontFamily={FONT}>
+        第 1 步得到的词向量 Emb
+      </text>
+      <text x="330" y="55" textAnchor="middle" fill="var(--color-signal)" fontSize="9.8" fontWeight="700" fontFamily={FONT}>
+        位置编码 PE (sin/cos)
+      </text>
+      <text x="502" y="55" textAnchor="middle" fill="var(--color-accent)" fontSize="9.8" fontWeight="700" fontFamily={FONT}>
+        相加后的输入 X
+      </text>
+
+      {rows.map((r) => (
+        <g key={r.tok}>
+          <rect x="24" y={r.y} width="554" height="48" rx="11" fill="var(--color-bg-surface)" />
+          <rect x="32" y={r.y + 9} width="64" height="30" rx="8" fill="var(--color-accent-soft)" />
+          <text x="64" y={r.y + 22} textAnchor="middle" fill="var(--color-accent)" fontSize="8.8" fontWeight="700" fontFamily={MONO}>
+            pos {r.pos}
           </text>
-          <text
-            x="38"
-            y={r.y + 39}
-            fill="var(--color-text-secondary)"
-            fontSize="10"
-            fontFamily={MONO}
-          >
-            {r.emb} + {r.pe}
+          <text x="64" y={r.y + 34} textAnchor="middle" fill="var(--color-accent)" fontSize="10" fontWeight="700" fontFamily={MONO}>
+            "{r.tok}"
           </text>
-          <text
-            x="420"
-            y={r.y + 30}
-            textAnchor="end"
-            fill={r.hi ? 'var(--color-accent)' : 'var(--color-text-primary)'}
-            fontSize="10.6"
-            fontWeight="700"
-            fontFamily={MONO}
-          >
-            = {r.sum}
+
+          <text x="176" y={r.y + 28} textAnchor="middle" fill="var(--color-text-primary)" fontSize="10.2" fontWeight="600" fontFamily={MONO}>
+            {r.emb}
+          </text>
+          <text x="256" y={r.y + 28} textAnchor="middle" fill="var(--color-text-muted)" fontSize="12" fontWeight="700" fontFamily={MONO}>
+            +
+          </text>
+          <text x="334" y={r.y + 28} textAnchor="middle" fill="var(--color-signal)" fontSize="10.2" fontWeight="600" fontFamily={MONO}>
+            {r.pe}
+          </text>
+          <text x="416" y={r.y + 28} textAnchor="middle" fill="var(--color-text-muted)" fontSize="12" fontWeight="700" fontFamily={MONO}>
+            =
+          </text>
+          <rect x="428" y={r.y + 9} width="142" height="30" rx="8" fill="var(--color-accent-soft)" />
+          <text x="499" y={r.y + 28} textAnchor="middle" fill="var(--color-accent)" fontSize="10.2" fontWeight="700" fontFamily={MONO}>
+            {r.sum}
           </text>
         </g>
       ))}
 
-      <line x1="452" y1="24" x2="452" y2="256" stroke="var(--color-border-subtle)" strokeWidth="1" />
-
-      {/* Right Zone: Three Independent Linear Projections */}
-      <text x="472" y="36" fill="var(--color-text-primary)" fontSize="11.8" fontWeight="700" fontFamily={FONT}>
-        ② 线性投影：以 "it" 为例，生成 Q / K / V（示意向量）
-      </text>
-      <text x="472" y="258" fill="var(--color-warning)" fontSize="10.2" fontWeight="600" fontFamily={FONT}>
-        Wq ≠ Wk：语言依赖天然非对称；若共用矩阵，得分矩阵 Q·Qᵀ 被迫对称
+      <text x="26" y="250" fill="var(--color-text-muted)" fontSize="9.8" fontFamily={FONT}>
+        说明：这里先用 2017 原版加法方便看清位置标记；现代主流模型改在算出 Q/K 后用 RoPE 旋转（见 1.4 节）
       </text>
 
-      {qkvBranches.map((b) => (
-        <g key={b.role}>
-          <path
-            d={`M 436 81 C 460 81, 464 ${b.y + 28}, 490 ${b.y + 28}`}
-            fill="none"
-            stroke={b.color}
-            strokeWidth="1.8"
-            markerEnd={b.marker}
-          />
-          <rect x="498" y={b.y + 14} width="54" height="28" rx="8" fill="var(--color-bg-surface)" />
-          <text x="525" y={b.y + 32} textAnchor="middle" fill={b.color} fontSize="11" fontWeight="700" fontFamily={MONO}>
-            {b.mat}
-          </text>
-          <line x1="556" y1={b.y + 28} x2="578" y2={b.y + 28} stroke={b.color} strokeWidth="1.6" markerEnd={b.marker} />
-          <rect x="586" y={b.y} width="310" height="56" rx="12" fill={b.soft} />
-          <text x="600" y={b.y + 23} fill={b.color} fontSize="12.2" fontWeight="700" fontFamily={FONT}>
-            {b.role}
-          </text>
-          <text x="600" y={b.y + 43} fill="var(--color-text-secondary)" fontSize="10.2" fontWeight="500" fontFamily={FONT}>
-            {b.desc}
-          </text>
-          <rect x="752" y={b.y + 13} width="134" height="30" rx="8" fill="var(--color-bg-nested)" />
-          <text x="819" y={b.y + 32} textAnchor="middle" fill={b.color} fontSize="10.2" fontWeight="700" fontFamily={MONO}>
-            {b.val}
-          </text>
-        </g>
-      ))}
+      {/* Right Zone: Why Order Matters */}
+      <line x1="596" y1="24" x2="596" y2="246" stroke="var(--color-border-subtle)" strokeWidth="1" />
+      <text x="614" y="34" fill="var(--color-text-primary)" fontSize="11.6" fontWeight="700" fontFamily={FONT}>
+        如果不加位置信息会怎样？
+      </text>
+
+      <rect x="614" y="50" width="282" height="84" rx="12" fill="var(--color-warning-soft)" />
+      <text x="628" y="72" fill="var(--color-warning)" fontSize="10.4" fontWeight="700" fontFamily={FONT}>
+        ✗ 没加位置：两句话在模型眼里一模一样
+      </text>
+      <text x="628" y="95" fill="var(--color-text-primary)" fontSize="11.2" fontWeight="700" fontFamily={FONT}>
+        「猫 追 狗」  ≡  「狗 追 猫」
+      </text>
+      <text x="628" y="117" fill="var(--color-text-secondary)" fontSize="9.6" fontFamily={FONT}>
+        自注意力把所有词同时放桌面，本身不自带先后顺序
+      </text>
+
+      <rect x="614" y="146" width="282" height="94" rx="12" fill="var(--color-success-soft)" />
+      <text x="628" y="168" fill="var(--color-success)" fontSize="10.4" fontWeight="700" fontFamily={FONT}>
+        ✓ 加上位置编码：每个词带上了坐标印记
+      </text>
+      <text x="628" y="191" fill="var(--color-text-primary)" fontSize="10.4" fontWeight="600" fontFamily={FONT}>
+        「猫(pos 0)」与「猫(pos 2)」数字不同
+      </text>
+      <text x="628" y="211" fill="var(--color-text-secondary)" fontSize="9.5" fontFamily={FONT}>
+        不用整数 0,1,2 直接加，是怕大数字淹没 [-1,1]
+      </text>
+      <text x="628" y="227" fill="var(--color-text-secondary)" fontSize="9.5" fontFamily={FONT}>
+        量级的词义向量；sin/cos 把数值稳在 [-1, 1] 内
+      </text>
     </svg>
   );
 }
 
-/** Plate 2.3: Causal-Masked 3×3 Attention + Live Math + Full Pre-LN Transformer Block (920 × 364) */
-export function TransformerAttnAndStackSvg({
+/** Step 3/8: Interactive Real 4×4 Matrix Multiplication X × Wq / Wk / Wv (920 × 322) */
+export function Step3QkvMatmulSvg({
+  tokenIdx,
+  matrixKind,
+  colIdx,
+  onSelectCol,
+}: {
+  tokenIdx: 0 | 1 | 2;
+  matrixKind: QkvMatrixKind;
+  colIdx: 0 | 1 | 2 | 3;
+  onSelectCol: (col: 0 | 1 | 2 | 3) => void;
+}) {
+  const xVec = X_VECS[tokenIdx];
+  const W = W_MATRICES[matrixKind];
+  const outMatrix = matrixKind === 'Q' ? Q_VECS : matrixKind === 'K' ? K_VECS : V_VECS;
+  const outVec = outMatrix[tokenIdx];
+
+  const tone =
+    matrixKind === 'Q'
+      ? 'var(--color-accent)'
+      : matrixKind === 'K'
+        ? 'var(--color-signal)'
+        : 'var(--color-success)';
+  const soft =
+    matrixKind === 'Q'
+      ? 'var(--color-accent-soft)'
+      : matrixKind === 'K'
+        ? 'var(--color-signal-soft)'
+        : 'var(--color-success-soft)';
+  const roleLabel =
+    matrixKind === 'Q'
+      ? 'Query（查询：我要找什么）'
+      : matrixKind === 'K'
+        ? 'Key（索引：能被什么匹配）'
+        : 'Value（内容：提供什么信息）';
+
+  const products = [0, 1, 2, 3].map((k) => ({
+    k,
+    x: xVec[k],
+    w: W[k][colIdx],
+    prod: xVec[k] * W[k][colIdx],
+  }));
+
+  return (
+    <svg
+      viewBox="0 0 920 322"
+      className="h-full w-full"
+      role="img"
+      aria-label={`步骤 3：输入向量 X(${TOKENS[tokenIdx]}) 乘以 4×4 权重矩阵 W_${matrixKind.toLowerCase()} 生成 ${matrixKind} 向量的逐列计算过程`}
+    >
+      <rect x="8" y="8" width="904" height="306" rx="16" fill="var(--color-bg-nested)" />
+
+      {/* Header */}
+      <text x="24" y="34" fill="var(--color-text-primary)" fontSize="11.6" fontWeight="700" fontFamily={FONT}>
+        矩阵乘法展开：X("{TOKENS[tokenIdx]}") × W_{matrixKind.toLowerCase()} (4×4) → {roleLabel}
+      </text>
+
+      {/* Left: Input Vector X (4 stacked rows aligned with W rows) */}
+      <text x="86" y="58" textAnchor="middle" fill="var(--color-text-muted)" fontSize="9.8" fontWeight="700" fontFamily={FONT}>
+        输入 X("{TOKENS[tokenIdx]}")
+      </text>
+      {xVec.map((v, k) => (
+        <g key={`x-${k}`}>
+          <rect x="24" y={68 + k * 46} width="124" height="38" rx="9" fill={soft} />
+          <text x="36" y={91 + k * 46} fill="var(--color-text-muted)" fontSize="9.6" fontWeight="700" fontFamily={MONO}>
+            x{k}
+          </text>
+          <text x="136" y={91 + k * 46} textAnchor="end" fill={tone} fontSize="11.5" fontWeight="700" fontFamily={MONO}>
+            {v.toFixed(2)}
+          </text>
+        </g>
+      ))}
+      <text x="86" y="274" textAnchor="middle" fill="var(--color-text-muted)" fontSize="9.2" fontFamily={FONT}>
+        来自第 2 步 (1×4)
+      </text>
+
+      {/* Multiply Symbol */}
+      <text x="168" y="164" textAnchor="middle" fill="var(--color-text-muted)" fontSize="18" fontWeight="700" fontFamily={MONO}>
+        ×
+      </text>
+
+      {/* Center: Clickable 4×4 Weight Matrix W */}
+      <text x="330" y="58" textAnchor="middle" fill="var(--color-text-primary)" fontSize="9.8" fontWeight="700" fontFamily={FONT}>
+        权重矩阵 W_{matrixKind.toLowerCase()}（点击任意列查看乘法）
+      </text>
+      {[0, 1, 2, 3].map((c) => {
+        const isColSel = c === colIdx;
+        const colX = 192 + c * 70;
+        return (
+          <g
+            key={`col-${c}`}
+            onClick={() => onSelectCol(c as 0 | 1 | 2 | 3)}
+            style={{ cursor: 'pointer' }}
+          >
+            {/* Column Highlight Frame */}
+            <rect
+              x={colX - 3}
+              y="64"
+              width="66"
+              height="186"
+              rx="11"
+              fill={isColSel ? soft : 'transparent'}
+              stroke={isColSel ? tone : 'none'}
+              strokeWidth={isColSel ? '1.6' : '0'}
+            />
+            {[0, 1, 2, 3].map((r) => (
+              <g key={`cell-${r}-${c}`}>
+                <rect
+                  x={colX}
+                  y={68 + r * 46}
+                  width="60"
+                  height="38"
+                  rx="8"
+                  fill={isColSel ? tone : 'var(--color-bg-surface)'}
+                />
+                <text
+                  x={colX + 30}
+                  y={91 + r * 46}
+                  textAnchor="middle"
+                  fill={isColSel ? '#ffffff' : 'var(--color-text-primary)'}
+                  fontSize="10.8"
+                  fontWeight={isColSel ? '700' : '600'}
+                  fontFamily={MONO}
+                >
+                  {W[r][c] >= 0 ? `+${W[r][c].toFixed(1)}` : W[r][c].toFixed(1)}
+                </text>
+              </g>
+            ))}
+            <text
+              x={colX + 30}
+              y="268"
+              textAnchor="middle"
+              fill={isColSel ? tone : 'var(--color-text-muted)'}
+              fontSize="9.6"
+              fontWeight={isColSel ? '700' : '600'}
+              fontFamily={FONT}
+            >
+              第 {c} 列
+            </text>
+          </g>
+        );
+      })}
+      <text x="330" y="294" textAnchor="middle" fill="var(--color-text-muted)" fontSize="9.2" fontFamily={FONT}>
+        这 16 个权重数字由预训练学出（第 02 章详解）
+      </text>
+
+      {/* Equals Symbol */}
+      <text x="488" y="164" textAnchor="middle" fill="var(--color-text-muted)" fontSize="18" fontWeight="700" fontFamily={MONO}>
+        =
+      </text>
+
+      {/* Right Top: Exact 4-Term Multiplication Breakdown for Selected Column */}
+      <rect x="506" y="48" width="390" height="148" rx="12" fill="var(--color-bg-surface)" />
+      <text x="520" y="70" fill={tone} fontSize="10.6" fontWeight="700" fontFamily={FONT}>
+        计算输出第 {colIdx} 维：{matrixKind}("{TOKENS[tokenIdx]}")[{colIdx}] = 输入 X · 第 {colIdx} 列
+      </text>
+
+      {products.map((p, idx) => (
+        <g key={`p-${p.k}`}>
+          <text x="520" y={93 + idx * 20} fill="var(--color-text-secondary)" fontSize="10" fontFamily={MONO}>
+            x{p.k} × w[{p.k},{colIdx}]  =  {p.x.toFixed(2)} × {fmtSigned(p.w, 1)}
+          </text>
+          <text x="880" y={93 + idx * 20} textAnchor="end" fill="var(--color-text-primary)" fontSize="10.2" fontWeight="700" fontFamily={MONO}>
+            = {p.prod >= 0 ? `+${p.prod.toFixed(3)}` : p.prod.toFixed(3)}
+          </text>
+        </g>
+      ))}
+
+      <line x1="520" y1="165" x2="880" y2="165" stroke="var(--color-border-strong)" strokeWidth="1" />
+      <text x="520" y="185" fill="var(--color-text-primary)" fontSize="10.4" fontWeight="700" fontFamily={FONT}>
+        4 项全部相加 → 输出第 {colIdx} 维
+      </text>
+      <text x="880" y="185" textAnchor="end" fill={tone} fontSize="12" fontWeight="700" fontFamily={MONO}>
+        = {outVec[colIdx].toFixed(2)}
+      </text>
+
+      {/* Right Bottom: Full 4-Dim Output Vector */}
+      <rect x="506" y="206" width="390" height="92" rx="12" fill={soft} />
+      <text x="520" y="227" fill={tone} fontSize="10.4" fontWeight="700" fontFamily={FONT}>
+        4 列都算完，得到完整 {matrixKind}("{TOKENS[tokenIdx]}")（点击格子切换列）：
+      </text>
+      {outVec.map((val, c) => {
+        const isSel = c === colIdx;
+        return (
+          <g
+            key={`out-${c}`}
+            onClick={() => onSelectCol(c as 0 | 1 | 2 | 3)}
+            style={{ cursor: 'pointer' }}
+          >
+            <rect
+              x={520 + c * 92}
+              y="238"
+              width="82"
+              height="32"
+              rx="8"
+              fill={isSel ? tone : 'var(--color-bg-nested)'}
+            />
+            <text
+              x={561 + c * 92}
+              y="258"
+              textAnchor="middle"
+              fill={isSel ? '#ffffff' : tone}
+              fontSize="11"
+              fontWeight="700"
+              fontFamily={MONO}
+            >
+              {val.toFixed(2)}
+            </text>
+          </g>
+        );
+      })}
+      <text x="520" y="288" fill="var(--color-text-secondary)" fontSize="9.4" fontFamily={FONT}>
+        3 个词分别乘以 Wq / Wk / Wv，就得到第 4、5 步用的完整 Q、K、V 矩阵
+      </text>
+    </svg>
+  );
+}
+
+/** Step 4/8: Spacious Causal 3×3 Attention Matrix + 3-Step Math Breakdown with Explicit Q/K Source Vectors (920 × 320) */
+export function Step4CausalAttentionSvg({
   selectedToken,
   selectedCol,
   onSelectCell,
@@ -858,41 +1066,29 @@ export function TransformerAttnAndStackSvg({
   const expVal = CAUSAL_EXP_SCORES[selectedToken][selectedCol];
   const expSum = CAUSAL_EXP_SUMS[selectedToken];
   const weight = CAUSAL_ATTN_WEIGHTS[selectedToken][selectedCol];
-  const rowWeights = CAUSAL_ATTN_WEIGHTS[selectedToken];
-  const outVec = CAUSAL_OUT_VECS[selectedToken];
-  const terms = qv.map((q, i) => `${fmtSigned(q)}×${fmtSigned(kv[i])}`).join('+');
+  const terms = qv.map((q, i) => `${fmtSigned(q, 2)}×${fmtSigned(kv[i], 2)}`).join(' + ');
 
   return (
     <svg
-      viewBox="0 0 920 378"
+      viewBox="0 0 920 320"
       className="h-full w-full"
       role="img"
-      aria-label="交互式 3×3 因果掩码自注意力矩阵、缩放点积与 Softmax 拆解、加权求和 V，以及单层 Pre-LN Transformer Block 完整结构"
+      aria-label="步骤 4：3×3 因果掩码自注意力权重矩阵与点积、缩放、Softmax 实时拆解"
     >
-      <defs>
-        <marker id="l01-blk-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-          <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--color-accent)" />
-        </marker>
-        <marker id="l01-res-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-          <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--color-signal)" />
-        </marker>
-      </defs>
+      <rect x="8" y="8" width="904" height="304" rx="16" fill="var(--color-bg-nested)" />
 
-      {/* Upper Card: Causal 3×3 Matrix | Live Math | Weighted V */}
-      <rect x="8" y="8" width="904" height="248" rx="16" fill="var(--color-bg-nested)" />
-
-      {/* Panel 1: 3×3 Causal Attention Matrix */}
-      <text x="24" y="34" fill="var(--color-text-primary)" fontSize="11.5" fontWeight="700" fontFamily={FONT}>
-        ① 因果注意力矩阵（点击格子）
+      {/* Left Panel: Spacious 3×3 Causal Matrix */}
+      <text x="26" y="36" fill="var(--color-text-primary)" fontSize="11.8" fontWeight="700" fontFamily={FONT}>
+        ① 3×3 因果注意力权重矩阵（点击任意格子）
       </text>
       {TOKENS.map((colTok, cIdx) => (
         <text
           key={colTok}
-          x={108 + cIdx * 68}
-          y="58"
+          x={136 + cIdx * 82}
+          y="64"
           textAnchor="middle"
           fill={cIdx === selectedCol ? 'var(--color-accent)' : 'var(--color-text-muted)'}
-          fontSize="10.5"
+          fontSize="10.8"
           fontWeight="700"
           fontFamily={MONO}
         >
@@ -905,11 +1101,11 @@ export function TransformerAttnAndStackSvg({
         return (
           <g key={rowTok}>
             <text
-              x="68"
-              y={96 + rIdx * 58}
+              x="88"
+              y={104 + rIdx * 58}
               textAnchor="end"
               fill={isRowSel ? 'var(--color-accent)' : 'var(--color-text-secondary)'}
-              fontSize="10.5"
+              fontSize="10.8"
               fontWeight={isRowSel ? '700' : '600'}
               fontFamily={MONO}
             >
@@ -925,9 +1121,9 @@ export function TransformerAttnAndStackSvg({
                   style={{ cursor: 'pointer' }}
                 >
                   <rect
-                    x={76 + cIdx * 68}
-                    y={68 + rIdx * 58}
-                    width="62"
+                    x={98 + cIdx * 82}
+                    y={76 + rIdx * 58}
+                    width="74"
                     height="48"
                     rx="10"
                     fill={
@@ -945,8 +1141,8 @@ export function TransformerAttnAndStackSvg({
                     strokeDasharray={cellMasked && !isCellSel ? '3 2.5' : undefined}
                   />
                   <text
-                    x={107 + cIdx * 68}
-                    y={89 + rIdx * 58}
+                    x={135 + cIdx * 82}
+                    y={97 + rIdx * 58}
                     textAnchor="middle"
                     fill={
                       isCellSel
@@ -957,21 +1153,21 @@ export function TransformerAttnAndStackSvg({
                             ? 'var(--color-accent)'
                             : 'var(--color-text-primary)'
                     }
-                    fontSize={cellMasked ? '11.5' : '11.8'}
+                    fontSize="12"
                     fontWeight="700"
                     fontFamily={MONO}
                   >
                     {cellMasked ? '-∞' : `${(w * 100).toFixed(1)}%`}
                   </text>
                   <text
-                    x={107 + cIdx * 68}
-                    y={106 + rIdx * 58}
+                    x={135 + cIdx * 82}
+                    y={114 + rIdx * 58}
                     textAnchor="middle"
                     fill={isCellSel ? 'rgba(255,255,255,0.84)' : 'var(--color-text-muted)'}
                     fontSize="8.8"
                     fontFamily={MONO}
                   >
-                    {cellMasked ? '遮蔽 0%' : RAW_SCORES[rIdx][cIdx].toFixed(2)}
+                    {cellMasked ? '看不到 (0%)' : `点积 ${RAW_SCORES[rIdx][cIdx].toFixed(2)}`}
                   </text>
                 </g>
               );
@@ -980,196 +1176,532 @@ export function TransformerAttnAndStackSvg({
         );
       })}
 
-      <line x1="292" y1="24" x2="292" y2="240" stroke="var(--color-border-subtle)" strokeWidth="1" />
+      <rect x="26" y="258" width="314" height="38" rx="9" fill="var(--color-bg-surface)" />
+      <text x="183" y="274" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.4" fontWeight="600" fontFamily={FONT}>
+        每行所有可见格的百分比相加恒为 100%
+      </text>
+      <text x="183" y="289" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8.8" fontFamily={FONT}>
+        结果直接作为第 5 步混合 V 的比重
+      </text>
 
-      {/* Panel 2: Exact 3-Step Math or Causal Mask Explanation */}
-      <text x="310" y="34" fill="var(--color-accent)" fontSize="11.5" fontWeight="700" fontFamily={FONT}>
-        ② 拆解 (Q:{TOKENS[selectedToken]}, K:{TOKENS[selectedCol]}) → {isMasked ? '0.0%（因果遮蔽）' : `${(weight * 100).toFixed(1)}%`}
+      <line x1="364" y1="24" x2="364" y2="296" stroke="var(--color-border-subtle)" strokeWidth="1" />
+
+      {/* Right Panel: Spacious 3-Step Live Arithmetic with Explicit Q & K Provenance */}
+      <text x="384" y="36" fill="var(--color-accent)" fontSize="11.8" fontWeight="700" fontFamily={FONT}>
+        ② 拆解 (Q:{TOKENS[selectedToken]}, K:{TOKENS[selectedCol]}) → {isMasked ? '0.0%（因果屏蔽）' : `${(weight * 100).toFixed(1)}%`}
       </text>
 
       {isMasked ? (
         <>
-          <rect x="310" y="48" width="294" height="62" rx="10" fill="var(--color-bg-surface)" />
-          <text x="322" y="68" fill="var(--color-text-primary)" fontSize="10.5" fontWeight="700" fontFamily={FONT}>
-            因果掩码（Causal Mask）屏蔽未来 Token
+          <rect x="384" y="52" width="510" height="74" rx="11" fill="var(--color-bg-surface)" />
+          <text x="400" y="76" fill="var(--color-text-primary)" fontSize="11" fontWeight="700" fontFamily={FONT}>
+            因果掩码（Causal Mask）：右边还没写出来的词不能提前偷看
           </text>
-          <text x="322" y="88" fill="var(--color-text-secondary)" fontSize="10" fontFamily={FONT}>
-            位置 pos {selectedToken} ("{TOKENS[selectedToken]}") 不能访问右侧 pos {selectedCol} ("{TOKENS[selectedCol]}")
-          </text>
-          <text x="322" y="103" fill="var(--color-text-muted)" fontSize="9.5" fontFamily={MONO}>
-            原始点积 {raw.toFixed(2)} 在 Softmax 前强制替换为 -∞
+          <text x="400" y="100" fill="var(--color-text-secondary)" fontSize="10.2" fontFamily={FONT}>
+            当前处理 pos {selectedToken} ("{TOKENS[selectedToken]}")，右侧 pos {selectedCol} ("{TOKENS[selectedCol]}") 的得分强制改为 −∞
           </text>
 
-          <rect x="310" y="118" width="294" height="54" rx="10" fill="var(--color-bg-surface)" />
-          <text x="322" y="137" fill="var(--color-text-primary)" fontSize="10.5" fontWeight="700" fontFamily={FONT}>
-            取指数后概率归零
+          <rect x="384" y="138" width="510" height="72" rx="11" fill="var(--color-bg-surface)" />
+          <text x="400" y="164" fill="var(--color-text-primary)" fontSize="11" fontWeight="700" fontFamily={FONT}>
+            经 Softmax 取指数后权重严格归零
           </text>
-          <text x="322" y="158" fill="var(--color-signal)" fontSize="11" fontWeight="700" fontFamily={MONO}>
-            e^(-∞) = 0  →  权重 = 0.0%
+          <text x="400" y="190" fill="var(--color-signal)" fontSize="11.6" fontWeight="700" fontFamily={MONO}>
+            e^(-∞) = 0   →   占比 = 0.0%（完全不参与第 5 步 V 的混合）
           </text>
 
-          <rect x="310" y="180" width="294" height="62" rx="10" fill="var(--color-signal-soft)" />
-          <text x="322" y="200" fill="var(--color-signal)" fontSize="10.5" fontWeight="700" fontFamily={FONT}>
-            保证自回归因果性与训练/推理一致
+          <rect x="384" y="222" width="510" height="74" rx="11" fill="var(--color-signal-soft)" />
+          <text x="400" y="248" fill="var(--color-signal)" fontSize="10.8" fontWeight="700" fontFamily={FONT}>
+            为什么第 8 步只取最后一行预测下一个词？
           </text>
-          <text x="322" y="220" fill="var(--color-text-secondary)" fontSize="10" fontFamily={FONT}>
-            第 0 行只看 "it"，第 1 行只看 "it was"，
-          </text>
-          <text x="322" y="235" fill="var(--color-text-secondary)" fontSize="10" fontFamily={FONT}>
-            只有末行 "␣tired" 汇集了全部前文上下文
+          <text x="400" y="274" fill="var(--color-text-secondary)" fontSize="10.2" fontFamily={FONT}>
+            因为第 0 行只看过 "it"，第 1 行只看过 "it was"，只有第 2 行 "␣tired" 看过了完整前文！
           </text>
         </>
       ) : (
         <>
-          <rect x="310" y="48" width="294" height="62" rx="10" fill="var(--color-bg-surface)" />
-          <text x="322" y="66" fill="var(--color-text-primary)" fontSize="10.5" fontWeight="700" fontFamily={FONT}>
-            点积 Q·K（对应维度相乘后求和）
+          <rect x="384" y="50" width="510" height="108" rx="11" fill="var(--color-bg-surface)" />
+          <text x="400" y="70" fill="var(--color-text-primary)" fontSize="10.6" fontWeight="700" fontFamily={FONT}>
+            步骤 A · 取第 3 步算出的 Q 与 K，按对应位相乘再相加（点积）
           </text>
-          <text x="322" y="84" fill="var(--color-text-muted)" fontSize="9.2" fontFamily={MONO}>
+
+          {/* Explicit Q and K Source Pills */}
+          <rect x="400" y="80" width="238" height="24" rx="6" fill="var(--color-accent-soft)" />
+          <text x="408" y="96" fill="var(--color-accent)" fontSize="9.2" fontWeight="700" fontFamily={MONO}>
+            Q("{TOKENS[selectedToken]}")=[{qv.map((v) => v.toFixed(2)).join(', ')}]
+          </text>
+          <rect x="646" y="80" width="234" height="24" rx="6" fill="var(--color-signal-soft)" />
+          <text x="654" y="96" fill="var(--color-signal)" fontSize="9.2" fontWeight="700" fontFamily={MONO}>
+            K("{TOKENS[selectedCol]}")=[{kv.map((v) => v.toFixed(2)).join(', ')}]
+          </text>
+
+          <text x="400" y="124" fill="var(--color-text-muted)" fontSize="9.6" fontFamily={MONO}>
             {terms}
           </text>
-          <text x="322" y="101" fill="var(--color-accent)" fontSize="11" fontWeight="700" fontFamily={MONO}>
-            = {raw.toFixed(2)}
+          <text x="400" y="145" fill="var(--color-accent)" fontSize="11.2" fontWeight="700" fontFamily={MONO}>
+            = {raw.toFixed(2)}（两向量方向越一致，点积越高）
           </text>
 
-          <rect x="310" y="118" width="294" height="54" rx="10" fill="var(--color-bg-surface)" />
-          <text x="322" y="136" fill="var(--color-text-primary)" fontSize="10.5" fontWeight="700" fontFamily={FONT}>
-            除以 √d_k 稳定方差（本例 d_k = 4，√4 = 2）
+          <rect x="384" y="168" width="510" height="54" rx="11" fill="var(--color-bg-surface)" />
+          <text x="400" y="189" fill="var(--color-text-primary)" fontSize="10.6" fontWeight="700" fontFamily={FONT}>
+            步骤 B · 除以 √d_k 稳住数值尺度（本例单头维度 d_k = 4，√4 = 2）
           </text>
-          <text x="322" y="158" fill="var(--color-signal)" fontSize="11" fontWeight="700" fontFamily={MONO}>
+          <text x="400" y="210" fill="var(--color-signal)" fontSize="11.2" fontWeight="700" fontFamily={MONO}>
             {raw.toFixed(2)} ÷ 2 = {scaled.toFixed(3)}
           </text>
+          <text x="878" y="210" textAnchor="end" fill="var(--color-text-muted)" fontSize="9.2" fontFamily={FONT}>
+            防高维点积过大把 Softmax 推成 99.8%/0%
+          </text>
 
-          <rect x="310" y="180" width="294" height="62" rx="10" fill="var(--color-accent-soft)" />
-          <text x="322" y="198" fill="var(--color-accent)" fontSize="10.5" fontWeight="700" fontFamily={FONT}>
-            对可见列做 Softmax（遮蔽列 e^-∞ = 0）
+          <rect x="384" y="232" width="510" height="64" rx="11" fill="var(--color-accent-soft)" />
+          <text x="400" y="253" fill="var(--color-accent)" fontSize="10.4" fontWeight="700" fontFamily={FONT}>
+            步骤 C · 行内 Softmax（e^x 把正负分全变正、−∞ 变 0，再 ÷ Σe^x 凑满 100%）
           </text>
-          <text x="322" y="216" fill="var(--color-text-secondary)" fontSize="10" fontFamily={MONO}>
-            e^{scaled.toFixed(3)} = {expVal.toFixed(3)} · 可见项 Σe^x = {expSum.toFixed(3)}
+          <text x="400" y="276" fill="var(--color-text-secondary)" fontSize="10.2" fontFamily={MONO}>
+            e^{scaled.toFixed(3)} = {expVal.toFixed(3)}，本行可见总和 Σe^x = {expSum.toFixed(3)}
           </text>
-          <text x="322" y="234" fill="var(--color-accent)" fontSize="11.5" fontWeight="700" fontFamily={MONO}>
-            {expVal.toFixed(3)} ÷ {expSum.toFixed(3)} = {(weight * 100).toFixed(1)}%
+          <text x="878" y="276" textAnchor="end" fill="var(--color-accent)" fontSize="12.5" fontWeight="700" fontFamily={MONO}>
+            → {(weight * 100).toFixed(1)}%
           </text>
         </>
       )}
+    </svg>
+  );
+}
 
-      <line x1="620" y1="24" x2="620" y2="240" stroke="var(--color-border-subtle)" strokeWidth="1" />
+/** Step 5/8: Dedicated Wide Weighted Blending of V (Attn × V) (920 × 296) */
+export function Step5BlendVSvg({ selectedToken }: { selectedToken: 0 | 1 | 2 }) {
+  const rowWeights = CAUSAL_ATTN_WEIGHTS[selectedToken];
+  const origV = V_VECS[selectedToken];
+  const outVec = CAUSAL_OUT_VECS[selectedToken];
 
-      {/* Panel 3: Weighted Sum of V (Causal Row) */}
-      <text x="638" y="34" fill="var(--color-text-primary)" fontSize="11.5" fontWeight="700" fontFamily={FONT}>
-        ③ 用该行权重对 V 加权求和
-      </text>
+  return (
+    <svg
+      viewBox="0 0 920 296"
+      className="h-full w-full"
+      role="img"
+      aria-label={`步骤 5：按第 4 步的注意力百分比逐维加权混合 V 向量，得到融合前文的新向量 attn(${TOKENS[selectedToken]})`}
+    >
+      <rect x="8" y="8" width="904" height="280" rx="16" fill="var(--color-bg-nested)" />
 
-      <rect x="638" y="48" width="258" height="124" rx="10" fill="var(--color-bg-surface)" />
-      <text x="650" y="67" fill="var(--color-text-muted)" fontSize="10" fontWeight="600" fontFamily={FONT}>
-        行权重 × 对应 Token 的 V 向量：
+      {/* Panel 1: Selected Row Weights × V Vectors */}
+      <text x="24" y="34" fill="var(--color-text-primary)" fontSize="11.4" fontWeight="700" fontFamily={FONT}>
+        ① 第 4 步权重 × 第 3 步 V 向量
       </text>
       {TOKENS.map((t, ti) => {
         const w = rowWeights[ti];
-        const colMasked = ti > selectedToken;
-        const isColHi = ti === selectedCol;
-        const vecStr = V_VECS[ti].map((v) => (v >= 0 ? ` ${v.toFixed(1)}` : v.toFixed(1))).join(',');
+        const masked = ti > selectedToken;
+        const y = 50 + ti * 74;
         return (
-          <text
-            key={t}
-            x="650"
-            y={94 + ti * 26}
-            fill={
-              colMasked
-                ? 'var(--color-text-muted)'
-                : isColHi
-                  ? 'var(--color-accent)'
-                  : 'var(--color-text-secondary)'
-            }
-            fontSize="10"
-            fontWeight={isColHi && !colMasked ? '700' : '600'}
-            fontFamily={MONO}
-            opacity={colMasked ? 0.55 : 1}
-          >
-            {colMasked ? `0.000 × [${vecStr}] (遮蔽)` : `${w.toFixed(3)} × [${vecStr}]`}
-          </text>
+          <g key={`vrow-${t}`}>
+            <rect
+              x="24"
+              y={y}
+              width="252"
+              height="62"
+              rx="11"
+              fill={masked ? 'var(--color-bg-canvas)' : ti === 0 ? 'var(--color-accent-soft)' : 'var(--color-bg-surface)'}
+              stroke={masked ? 'var(--color-border-strong)' : 'none'}
+              strokeDasharray={masked ? '3 2.5' : undefined}
+              opacity={masked ? 0.6 : 1}
+            />
+            <text
+              x="36"
+              y={y + 23}
+              fill={masked ? 'var(--color-text-muted)' : ti === 0 ? 'var(--color-accent)' : 'var(--color-text-primary)'}
+              fontSize="10.6"
+              fontWeight="700"
+              fontFamily={MONO}
+            >
+              {masked ? '0.0%（屏蔽）' : `${(w * 100).toFixed(1)}%`} × V("{t}")
+            </text>
+            <text
+              x="36"
+              y={y + 46}
+              fill="var(--color-text-secondary)"
+              fontSize="10.2"
+              fontFamily={MONO}
+            >
+              [{V_VECS[ti].map((v) => v.toFixed(2)).join(', ')}]
+            </text>
+          </g>
         );
       })}
 
-      <rect x="638" y="180" width="258" height="62" rx="10" fill="var(--color-accent-soft)" />
-      <text x="650" y="199" fill="var(--color-accent)" fontSize="10.4" fontWeight="700" fontFamily={FONT}>
-        单头注意力输出 attn({TOKENS[selectedToken]})
+      <line x1="292" y1="24" x2="292" y2="274" stroke="var(--color-border-subtle)" strokeWidth="1" />
+
+      {/* Panel 2: Full Spacious 4-Dimension Arithmetic Breakdown */}
+      <text x="308" y="34" fill="var(--color-accent)" fontSize="11.4" fontWeight="700" fontFamily={FONT}>
+        ② 4 个维度各自按列相乘再相加（就像按比例调颜料）
       </text>
-      <text x="650" y="220" fill="var(--color-accent)" fontSize="11.2" fontWeight="700" fontFamily={MONO}>
-        [{outVec.map((v) => v.toFixed(3)).join(', ')}]
+      {[0, 1, 2, 3].map((d) => {
+        const y = 50 + d * 56;
+        const visibleParts = TOKENS.slice(0, selectedToken + 1).map((_, ti) => {
+          const w = rowWeights[ti];
+          const v = V_VECS[ti][d];
+          return `${w.toFixed(3)}×${fmtSigned(v, 2)}`;
+        });
+        const isBigShift = Math.abs(outVec[d] - origV[d]) >= 0.25;
+        return (
+          <g key={`dim-${d}`}>
+            <rect
+              x="308"
+              y={y}
+              width="370"
+              height="46"
+              rx="10"
+              fill={isBigShift ? 'var(--color-accent-soft)' : 'var(--color-bg-surface)'}
+            />
+            <text
+              x="320"
+              y={y + 18}
+              fill={isBigShift ? 'var(--color-accent)' : 'var(--color-text-primary)'}
+              fontSize="9.8"
+              fontWeight="700"
+              fontFamily={MONO}
+            >
+              第 {d} 维 (d{d})：
+            </text>
+            <text
+              x="320"
+              y={y + 36}
+              fill="var(--color-text-secondary)"
+              fontSize="9.6"
+              fontFamily={MONO}
+            >
+              {visibleParts.join(' + ')}
+            </text>
+            <text
+              x="666"
+              y={y + 28}
+              textAnchor="end"
+              fill={isBigShift ? 'var(--color-accent)' : 'var(--color-text-primary)'}
+              fontSize="11.5"
+              fontWeight="700"
+              fontFamily={MONO}
+            >
+              = {outVec[d].toFixed(2)}
+            </text>
+          </g>
+        );
+      })}
+
+      <line x1="694" y1="24" x2="694" y2="274" stroke="var(--color-border-subtle)" strokeWidth="1" />
+
+      {/* Panel 3: Before vs After Semantic Comparison */}
+      <text x="710" y="34" fill="var(--color-text-primary)" fontSize="11.4" fontWeight="700" fontFamily={FONT}>
+        ③ 混合前后对比
       </text>
-      <text x="650" y="235" fill="var(--color-text-muted)" fontSize="9.4" fontFamily={FONT}>
-        还需经多头拼接 W_O、残差连接与 FFN（见下方）
+      <rect x="710" y="50" width="186" height="162" rx="12" fill="var(--color-bg-surface)" />
+      <text x="722" y="72" fill="var(--color-text-muted)" fontSize="9.6" fontWeight="700" fontFamily={FONT}>
+        原孤立 V("{TOKENS[selectedToken]}") → 融合后
+      </text>
+      {[0, 1, 2, 3].map((d) => {
+        const diff = outVec[d] - origV[d];
+        const shifted = Math.abs(diff) >= 0.25;
+        return (
+          <g key={`cmp-${d}`}>
+            <text x="722" y={98 + d * 28} fill="var(--color-text-muted)" fontSize="10" fontWeight="700" fontFamily={MONO}>
+              d{d}
+            </text>
+            <text x="752" y={98 + d * 28} fill="var(--color-text-secondary)" fontSize="10.2" fontFamily={MONO}>
+              {origV[d].toFixed(2)}
+            </text>
+            <text x="798" y={98 + d * 28} fill="var(--color-text-muted)" fontSize="10" fontFamily={MONO}>
+              →
+            </text>
+            <text
+              x="884"
+              y={98 + d * 28}
+              textAnchor="end"
+              fill={shifted ? 'var(--color-accent)' : 'var(--color-text-primary)'}
+              fontSize="10.8"
+              fontWeight="700"
+              fontFamily={MONO}
+            >
+              {outVec[d].toFixed(2)}
+            </text>
+          </g>
+        );
+      })}
+
+      <rect x="710" y="222" width="186" height="52" rx="11" fill="var(--color-accent-soft)" />
+      <text x="722" y="242" fill="var(--color-accent)" fontSize="9.8" fontWeight="700" fontFamily={FONT}>
+        {selectedToken === 2
+          ? 'd0 (0.20→0.51)、d3 (0.45→0.83)'
+          : selectedToken === 1
+            ? 'd0 (0.27→0.68) 明显吸收 "it"'
+            : '句首词只能看自己'}
+      </text>
+      <text x="722" y="261" fill="var(--color-text-secondary)" fontSize="9.4" fontFamily={FONT}>
+        {selectedToken === 0
+          ? '输出等于原本的 V("it")'
+          : '前文特征已写进当前词坐标！'}
+      </text>
+    </svg>
+  );
+}
+
+/** Step 6/8: Multi-Head Concat + W_O, Real-Number Residual Add & RMSNorm (920 × 324) */
+export function Step6MultiHeadResidualSvg({ selectedToken }: { selectedToken: 0 | 1 | 2 }) {
+  const xVec = X_VECS[selectedToken];
+  const attnVec = CAUSAL_OUT_VECS[selectedToken];
+  const resVec = RESIDUAL_VECS[selectedToken];
+  const rms = RMS_VALS[selectedToken];
+  const normVec = RMSNORM_VECS[selectedToken];
+
+  return (
+    <svg
+      viewBox="0 0 920 324"
+      className="h-full w-full"
+      role="img"
+      aria-label="步骤 6：多头注意力拼接与 W_O 融合，以及真实数字演示残差相加和 RMSNorm 刻度校准"
+    >
+      <defs>
+        <marker id="l01-s6-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+          <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--color-accent)" />
+        </marker>
+      </defs>
+
+      {/* Top Half: Multi-Head Attention + W_O */}
+      <rect x="8" y="8" width="904" height="128" rx="16" fill="var(--color-bg-nested)" />
+      <text x="24" y="32" fill="var(--color-text-primary)" fontSize="11.6" fontWeight="700" fontFamily={FONT}>
+        ① 多头并行（Multi-Head）：同时跑多组注意力抓不同线索，拼接后乘 W_O 合并回原维度
       </text>
 
-      {/* ================================================================
-          LOWER STRIP: COMPLETE SINGLE PRE-LN TRANSFORMER BLOCK
-         ================================================================ */}
-      <rect x="8" y="266" width="904" height="104" rx="14" fill="var(--color-bg-nested)" />
-      <text x="24" y="286" fill="var(--color-text-primary)" fontSize="10.8" fontWeight="700" fontFamily={FONT}>
-        ④ 完整单层 Transformer Block（现代 Pre-LN 结构，堆叠 N 层，张量形状始终保持 T × d）
+      {[
+        { title: '注意力头 1', desc: '擅长抓主谓指代', y: 46, tone: 'var(--color-accent)', soft: 'var(--color-accent-soft)' },
+        { title: '注意力头 2', desc: '擅长抓动作时态', y: 74, tone: 'var(--color-signal)', soft: 'var(--color-signal-soft)' },
+        { title: '注意力头 3…H', desc: '擅长抓短语搭配', y: 102, tone: 'var(--color-success)', soft: 'var(--color-success-soft)' },
+      ].map((h) => (
+        <g key={h.title}>
+          <rect x="24" y={h.y} width="232" height="24" rx="7" fill={h.soft} />
+          <text x="36" y={h.y + 16} fill={h.tone} fontSize="10" fontWeight="700" fontFamily={FONT}>
+            {h.title}
+          </text>
+          <text x="244" y={h.y + 16} textAnchor="end" fill="var(--color-text-secondary)" fontSize="9.4" fontFamily={FONT}>
+            {h.desc}
+          </text>
+          <line x1="258" y1={h.y + 12} x2="296" y2="86" stroke={h.tone} strokeWidth="1.5" markerEnd="url(#l01-s6-arr)" />
+        </g>
+      ))}
+
+      <rect x="304" y="54" width="160" height="64" rx="11" fill="var(--color-bg-surface)" />
+      <text x="384" y="80" textAnchor="middle" fill="var(--color-text-primary)" fontSize="10.8" fontWeight="700" fontFamily={FONT}>
+        横向拼接（Concat）
+      </text>
+      <text x="384" y="100" textAnchor="middle" fill="var(--color-text-muted)" fontSize="9.4" fontFamily={FONT}>
+        把多组头的结果拼回总维度
       </text>
 
-      {/* Residual Skip Arc 1: Input x -> First Add */}
-      <path
-        d="M 79 322 L 79 306 L 376 306 L 376 322"
-        fill="none"
-        stroke="var(--color-signal)"
-        strokeWidth="1.4"
-        strokeDasharray="3.5 2.5"
-        markerEnd="url(#l01-res-arr)"
-      />
-      <rect x="180" y="297" width="96" height="17" rx="6" fill="var(--color-bg-nested)" />
-      <text x="228" y="309" textAnchor="middle" fill="var(--color-signal)" fontSize="9.4" fontWeight="600" fontFamily={FONT}>
-        残差连接 (+ x)
+      <line x1="466" y1="86" x2="496" y2="86" stroke="var(--color-accent)" strokeWidth="1.8" markerEnd="url(#l01-s6-arr)" />
+
+      <rect x="504" y="54" width="154" height="64" rx="11" fill="var(--color-accent-soft)" />
+      <text x="581" y="80" textAnchor="middle" fill="var(--color-accent)" fontSize="11" fontWeight="700" fontFamily={MONO}>
+        × W_O 融合矩阵
+      </text>
+      <text x="581" y="100" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.4" fontFamily={FONT}>
+        跨头综合各组线索
       </text>
 
-      {/* Residual Skip Arc 2: First Add -> Second Add */}
-      <path
-        d="M 412 322 L 412 306 L 732 306 L 732 322"
-        fill="none"
-        stroke="var(--color-signal)"
-        strokeWidth="1.4"
-        strokeDasharray="3.5 2.5"
-        markerEnd="url(#l01-res-arr)"
-      />
-      <rect x="522" y="297" width="100" height="17" rx="6" fill="var(--color-bg-nested)" />
-      <text x="572" y="309" textAnchor="middle" fill="var(--color-signal)" fontSize="9.4" fontWeight="600" fontFamily={FONT}>
-        残差连接 (+ h′)
+      <line x1="660" y1="86" x2="690" y2="86" stroke="var(--color-accent)" strokeWidth="1.8" markerEnd="url(#l01-s6-arr)" />
+
+      <rect x="698" y="54" width="198" height="64" rx="11" fill="var(--color-success-soft)" />
+      <text x="797" y="79" textAnchor="middle" fill="var(--color-success)" fontSize="10.8" fontWeight="700" fontFamily={FONT}>
+        注意力模块总输出
+      </text>
+      <text x="797" y="100" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.6" fontFamily={MONO}>
+        形状仍为 3 Token × 4 维
       </text>
 
-      {/* Block 1: Input x */}
-      <rect x="24" y="324" width="110" height="34" rx="9" fill="var(--color-bg-surface)" />
-      <text x="79" y="345" textAnchor="middle" fill="var(--color-text-primary)" fontSize="10.5" fontWeight="700" fontFamily={MONO}>
-        输入 x (T×d)
+      {/* Bottom Half: Concrete Real-Number Residual Add & RMSNorm */}
+      <rect x="8" y="148" width="904" height="168" rx="16" fill="var(--color-bg-nested)" />
+      <text x="24" y="172" fill="var(--color-text-primary)" fontSize="11.6" fontWeight="700" fontFamily={FONT}>
+        ② 用 "{TOKENS[selectedToken]}" 的真实数字看两项防崩保护：残差相加（保留原稿）+ RMSNorm（校准刻度）
       </text>
-      <line x1="136" y1="341" x2="152" y2="341" stroke="var(--color-accent)" strokeWidth="1.5" markerEnd="url(#l01-blk-arr)" />
 
-      {/* Block 2: RMSNorm + Multi-Head Causal Attention + Wo */}
-      <rect x="156" y="324" width="174" height="34" rx="9" fill="var(--color-accent-soft)" />
-      <text x="243" y="345" textAnchor="middle" fill="var(--color-accent)" fontSize="10.2" fontWeight="700" fontFamily={FONT}>
-        RMSNorm → 多头注意力 + W_O
+      {/* Bottom Left: Residual Add */}
+      <rect x="24" y="186" width="424" height="116" rx="12" fill="var(--color-bg-surface)" />
+      <text x="38" y="207" fill="var(--color-signal)" fontSize="10.4" fontWeight="700" fontFamily={FONT}>
+        残差连接：原稿 X + 注意力输出 = h′（逐维直接相加）
       </text>
-      <line x1="332" y1="341" x2="348" y2="341" stroke="var(--color-accent)" strokeWidth="1.5" markerEnd="url(#l01-blk-arr)" />
-
-      {/* Block 3: Residual Add 1 */}
-      <rect x="352" y="324" width="84" height="34" rx="9" fill="var(--color-signal-soft)" />
-      <text x="394" y="345" textAnchor="middle" fill="var(--color-signal)" fontSize="10.5" fontWeight="700" fontFamily={MONO}>
-        + 残差 h′
+      <text x="38" y="230" fill="var(--color-text-secondary)" fontSize="10.2" fontFamily={MONO}>
+        原稿 X（第 2 步）： [{xVec.map((v) => v.toFixed(2)).join(', ')}]
       </text>
-      <line x1="438" y1="341" x2="454" y2="341" stroke="var(--color-accent)" strokeWidth="1.5" markerEnd="url(#l01-blk-arr)" />
-
-      {/* Block 4: RMSNorm + FFN (SwiGLU) */}
-      <rect x="458" y="324" width="224" height="34" rx="9" fill="var(--color-accent-soft)" />
-      <text x="570" y="345" textAnchor="middle" fill="var(--color-accent)" fontSize="10.2" fontWeight="700" fontFamily={FONT}>
-        RMSNorm → 前馈网络 FFN (如 SwiGLU)
+      <text x="38" y="250" fill="var(--color-accent)" fontSize="10.2" fontFamily={MONO}>
+        + 注意力（第 5 步）：[{attnVec.map((v) => v.toFixed(2)).join(', ')}]
       </text>
-      <line x1="684" y1="341" x2="700" y2="341" stroke="var(--color-accent)" strokeWidth="1.5" markerEnd="url(#l01-blk-arr)" />
+      <line x1="38" y1="260" x2="432" y2="260" stroke="var(--color-border-strong)" strokeWidth="1" />
+      <text x="38" y="281" fill="var(--color-text-primary)" fontSize="10.8" fontWeight="700" fontFamily={MONO}>
+        = 残差结果 h′：     [{resVec.map((v) => v.toFixed(2)).join(', ')}]
+      </text>
+      <text x="38" y="297" fill="var(--color-text-muted)" fontSize="9" fontFamily={FONT}>
+        既保住了词原本的意思，又叠加了刚借来的上下文特征
+      </text>
 
-      {/* Block 5: Residual Add 2 -> Next Layer */}
-      <rect x="704" y="324" width="192" height="34" rx="9" fill="var(--color-success-soft)" />
-      <text x="800" y="345" textAnchor="middle" fill="var(--color-success)" fontSize="10.4" fontWeight="700" fontFamily={FONT}>
-        + 残差 → 输出 (T×d) 进下层
+      <line x1="452" y1="244" x2="474" y2="244" stroke="var(--color-accent)" strokeWidth="1.8" markerEnd="url(#l01-s6-arr)" />
+
+      {/* Bottom Right: RMSNorm */}
+      <rect x="480" y="186" width="416" height="116" rx="12" fill="var(--color-accent-soft)" />
+      <text x="494" y="207" fill="var(--color-accent)" fontSize="10.4" fontWeight="700" fontFamily={FONT}>
+        RMSNorm 校准刻度（防止叠几十层后数字越加越大）
+      </text>
+      <text x="494" y="230" fill="var(--color-text-secondary)" fontSize="9.8" fontFamily={MONO}>
+        先算均方根 RMS = √(4 项平方均值) = {rms.toFixed(2)}
+      </text>
+      <text x="494" y="251" fill="var(--color-text-secondary)" fontSize="9.8" fontFamily={MONO}>
+        每个数都 ÷ {rms.toFixed(2)}（再乘可学习缩放系数 γ）
+      </text>
+      <line x1="494" y1="261" x2="880" y2="261" stroke="var(--color-border-strong)" strokeWidth="1" />
+      <text x="494" y="281" fill="var(--color-accent)" fontSize="10.8" fontWeight="700" fontFamily={MONO}>
+        校准后向量： [{normVec.map((v) => v.toFixed(2)).join(', ')}]
+      </text>
+      <text x="494" y="297" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
+        {selectedToken === 1
+          ? '留意 "␣was" 原本加到了 2.77，经 ÷1.79 后立刻稳回 1.55！'
+          : '现代 Pre-LN 结构在进注意力和进 FFN 之前都会做一次校准'}
+      </text>
+    </svg>
+  );
+}
+
+/** Step 7/8: FFN (4 -> 16 -> 4) & N-Layer Stack (920 × 288) */
+export function Step7FfnAndStackSvg() {
+  return (
+    <svg
+      viewBox="0 0 920 288"
+      className="h-full w-full"
+      role="img"
+      aria-label="步骤 7：前馈神经网络 FFN 逐词升维过滤降维，以及 N 层 Transformer Block 像积木一样堆叠"
+    >
+      <defs>
+        <marker id="l01-s7-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+          <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--color-accent)" />
+        </marker>
+      </defs>
+
+      {/* Left Half: Inside FFN for 1 Token */}
+      <rect x="8" y="8" width="540" height="272" rx="16" fill="var(--color-bg-nested)" />
+      <text x="24" y="34" fill="var(--color-text-primary)" fontSize="11.6" fontWeight="700" fontFamily={FONT}>
+        ① 每个 Token 独立进 FFN 深加工（互不串门）
+      </text>
+
+      {/* 4 vertical-feeling horizontal pipeline boxes */}
+      <rect x="24" y="64" width="84" height="120" rx="11" fill="var(--color-bg-surface)" />
+      <text x="66" y="106" textAnchor="middle" fill="var(--color-text-primary)" fontSize="10.4" fontWeight="700" fontFamily={FONT}>
+        单 Token
+      </text>
+      <text x="66" y="126" textAnchor="middle" fill="var(--color-accent)" fontSize="11.2" fontWeight="700" fontFamily={MONO}>
+        4 维
+      </text>
+      <text x="66" y="148" textAnchor="middle" fill="var(--color-text-muted)" fontSize="9.2" fontFamily={FONT}>
+        已校准输入
+      </text>
+
+      <line x1="110" y1="124" x2="128" y2="124" stroke="var(--color-accent)" strokeWidth="1.6" markerEnd="url(#l01-s7-arr)" />
+
+      {/* Expand 4 -> 16 */}
+      <rect x="134" y="48" width="128" height="152" rx="12" fill="var(--color-accent-soft)" />
+      <text x="198" y="76" textAnchor="middle" fill="var(--color-accent)" fontSize="10.4" fontWeight="700" fontFamily={FONT}>
+        × W_up 升维
+      </text>
+      <text x="198" y="98" textAnchor="middle" fill="var(--color-accent)" fontSize="12.5" fontWeight="700" fontFamily={MONO}>
+        4 → 16 维
+      </text>
+      <text x="198" y="124" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.4" fontFamily={FONT}>
+        展开成更宽的特征空间
+      </text>
+      <text x="198" y="142" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.4" fontFamily={FONT}>
+        并行匹配记忆里的
+      </text>
+      <text x="198" y="158" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.4" fontFamily={FONT}>
+        语言规律与知识特征
+      </text>
+      <text x="198" y="182" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8.8" fontFamily={MONO}>
+        (宽矩阵占主体参数量)
+      </text>
+
+      <line x1="264" y1="124" x2="282" y2="124" stroke="var(--color-accent)" strokeWidth="1.6" markerEnd="url(#l01-s7-arr)" />
+
+      {/* Nonlinear Activation */}
+      <rect x="288" y="64" width="112" height="120" rx="11" fill="var(--color-signal-soft)" />
+      <text x="344" y="96" textAnchor="middle" fill="var(--color-signal)" fontSize="10.4" fontWeight="700" fontFamily={FONT}>
+        非线性激活
+      </text>
+      <text x="344" y="116" textAnchor="middle" fill="var(--color-signal)" fontSize="10" fontWeight="700" fontFamily={MONO}>
+        GELU / SwiGLU
+      </text>
+      <text x="344" y="142" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        保留命中的强特征
+      </text>
+      <text x="344" y="160" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        压低无关的弱信号
+      </text>
+
+      <line x1="402" y1="124" x2="420" y2="124" stroke="var(--color-accent)" strokeWidth="1.6" markerEnd="url(#l01-s7-arr)" />
+
+      {/* Compress 16 -> 4 + Residual */}
+      <rect x="426" y="64" width="106" height="120" rx="11" fill="var(--color-success-soft)" />
+      <text x="479" y="96" textAnchor="middle" fill="var(--color-success)" fontSize="10.4" fontWeight="700" fontFamily={FONT}>
+        × W_down 压回
+      </text>
+      <text x="479" y="118" textAnchor="middle" fill="var(--color-success)" fontSize="11.5" fontWeight="700" fontFamily={MONO}>
+        16 → 4 维
+      </text>
+      <text x="479" y="144" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        再 ⊕ 加上原稿
+      </text>
+      <text x="479" y="162" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        （第 2 次残差）
+      </text>
+
+      <rect x="24" y="216" width="508" height="46" rx="10" fill="var(--color-bg-surface)" />
+      <text x="36" y="236" fill="var(--color-text-primary)" fontSize="9.8" fontWeight="700" fontFamily={FONT}>
+        注：现代大模型（LLaMA / DeepSeek / Qwen）常用 SwiGLU 门控三矩阵
+      </text>
+      <text x="36" y="253" fill="var(--color-text-secondary)" fontSize="9.3" fontFamily={FONT}>
+        包含 Gate、Up、Down 三组矩阵，中间层宽度约 8/3 倍隐藏维度，与传统 4 倍两矩阵参数量相当
+      </text>
+
+      {/* Right Half: Stacking N Layers like Lego */}
+      <rect x="564" y="8" width="348" height="272" rx="16" fill="var(--color-bg-nested)" />
+      <text x="580" y="34" fill="var(--color-text-primary)" fontSize="11.6" fontWeight="700" fontFamily={FONT}>
+        ② 形状不变，像积木一样叠 N 层
+      </text>
+
+      {[
+        { y: 48, label: '第 1 层 Block（注意力 + FFN）', note: '提取词法与基础语法', fill: 'var(--color-bg-surface)', tone: 'var(--color-text-primary)' },
+        { y: 100, label: '第 2 层 Block（注意力 + FFN）', note: '建立短语与主谓关系', fill: 'var(--color-bg-surface)', tone: 'var(--color-text-primary)' },
+        { y: 162, label: '第 N 层 Block（共 32～96 层）', note: '汇总长距离语义与推理线索', fill: 'var(--color-accent-soft)', tone: 'var(--color-accent)' },
+      ].map((layer, idx) => (
+        <g key={layer.label}>
+          <rect x="580" y={layer.y} width="316" height="42" rx="10" fill={layer.fill} />
+          <text x="594" y={layer.y + 18} fill={layer.tone} fontSize="10.2" fontWeight="700" fontFamily={FONT}>
+            {layer.label}
+          </text>
+          <text x="594" y={layer.y + 34} fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+            {layer.note}
+          </text>
+          <text x="884" y={layer.y + 25} textAnchor="end" fill="var(--color-text-muted)" fontSize="9.4" fontFamily={MONO}>
+            3×4
+          </text>
+          {idx === 0 && (
+            <line x1="738" y1="90" x2="738" y2="99" stroke="var(--color-accent)" strokeWidth="1.5" markerEnd="url(#l01-s7-arr)" />
+          )}
+        </g>
+      ))}
+
+      <text x="738" y="155" textAnchor="middle" fill="var(--color-text-muted)" fontSize="12" fontWeight="700" fontFamily={MONO}>
+        ⋮   （每层进出都是 3 Token × 4 维）
+      </text>
+
+      <line x1="738" y1="204" x2="738" y2="218" stroke="var(--color-accent)" strokeWidth="1.6" markerEnd="url(#l01-s7-arr)" />
+
+      <rect x="580" y="222" width="316" height="42" rx="10" fill="var(--color-success-soft)" />
+      <text x="738" y="241" textAnchor="middle" fill="var(--color-success)" fontSize="10.4" fontWeight="700" fontFamily={FONT}>
+        末层归一化（Final RMSNorm）→ 送入第 8 步
+      </text>
+      <text x="738" y="256" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+        走出最后一层，准备把向量映射回全词表概率
       </text>
     </svg>
   );
@@ -1245,10 +1777,10 @@ export function TransformerOutputSamplingSvg({
       <line x1="264" y1="185" x2="286" y2="185" stroke="var(--color-accent)" strokeWidth="1.8" markerEnd="url(#l01-out-arr)" />
 
       {/* Right Area: Full-Vocab Temperature & Softmax Table */}
-      <text x="296" y="34" fill="var(--color-text-primary)" fontSize="11.5" fontWeight="700" fontFamily={FONT}>
+      <text x="296" y="34" fill="var(--color-text-primary)" fontSize="11.3" fontWeight="700" fontFamily={FONT}>
         {isGreedy
           ? '② 温度 T = 0.0（贪心解码 argmax）：直接选择 Logit 最高的 Token'
-          : `② Logits ÷ 温度 T (${temperature.toFixed(1)}) → ③ 全词表 Softmax（含 49,996 项长尾）`}
+          : `② Logits ÷ T (${temperature.toFixed(1)}) → ③ 全词表 Softmax（正负分转总和 100% 概率）`}
       </text>
 
       <rect x="296" y="48" width="600" height="224" rx="12" fill="var(--color-bg-surface)" />
@@ -1946,25 +2478,25 @@ export function PositionRopeSvg({ offset }: { offset: 0 | 100 | 3500 }) {
       </text>
       <circle cx={cx} cy={cy} r="3.4" fill="var(--color-text-primary)" />
 
-      {/* Right Readout 1: Semantic Angle + Position Rotation */}
+      {/* Right Readout 1: Plain Clock-Hand Rotation */}
       <rect x="642" y="72" width="258" height="104" rx="12" fill="var(--color-bg-nested)" />
       <text x="656" y="93" fill="var(--color-text-muted)" fontSize="10" fontWeight="700" fontFamily={FONT}>
-        旋转后角度 = 原语义角 + pos × 30°
+        每往后移 1 位，两根指针同步多转 30°
       </text>
       <circle cx="658" cy="116" r="3.8" fill="var(--color-signal)" />
-      <text x="668" y="120" fill="var(--color-text-primary)" fontSize="9.6" fontWeight="600" fontFamily={MONO}>
-        K(猫) @{offset}
+      <text x="668" y="120" fill="var(--color-text-primary)" fontSize="9.8" fontWeight="600" fontFamily={FONT}>
+        K(猫) 第 {offset} 位
       </text>
       <text x="890" y="120" textAnchor="end" fill="var(--color-signal)" fontSize="9.6" fontWeight="700" fontFamily={MONO}>
-        20°+{rotK}°={totalDegK}°
+        原 20° + 转 {rotK}°
       </text>
 
       <circle cx="658" cy="146" r="3.8" fill="var(--color-accent)" />
-      <text x="668" y="150" fill="var(--color-text-primary)" fontSize="9.6" fontWeight="600" fontFamily={MONO}>
-        Q(追) @{offset + 1}
+      <text x="668" y="150" fill="var(--color-text-primary)" fontSize="9.8" fontWeight="600" fontFamily={FONT}>
+        Q(追) 第 {offset + 1} 位
       </text>
       <text x="890" y="150" textAnchor="end" fill="var(--color-accent)" fontSize="9.6" fontWeight="700" fontFamily={MONO}>
-        55°+{rotQ}°={totalDegQ}°
+        原 55° + 转 {rotQ}°
       </text>
 
       {/* Right Readout 2: Total Angle Invariance + Honest Extrapolation Note */}
@@ -2145,13 +2677,13 @@ export function ArchitectureSplitSvg({ arch }: { arch: ArchRouteId }) {
             以 "cat" 一行为例
           </text>
           <text x="294" y="198" fill="var(--color-text-primary)" fontSize="10" fontWeight="600" fontFamily={FONT}>
-            {arch === 'encoder' ? '4 个位置全部可见' : '仅可见 The 与 cat'}
+            {arch === 'encoder' ? '左右 4 个词全部可见' : '只能看 The 与 cat'}
           </text>
           <text x="294" y="218" fill="var(--color-text-secondary)" fontSize="9.6" fontFamily={FONT}>
-            {arch === 'encoder' ? '左右上下文同时编码' : '右侧未来位置置为 -∞'}
+            {arch === 'encoder' ? '左看 The，右看 is/tired' : '右侧未来词置为 -∞'}
           </text>
-          <text x="294" y="238" fill="var(--color-text-secondary)" fontSize="9.6" fontFamily={MONO}>
-            {arch === 'encoder' ? '适合表示与分类任务' : 'Softmax(-∞) = 0'}
+          <text x="294" y="238" fill="var(--color-text-secondary)" fontSize="9.6" fontFamily={FONT}>
+            {arch === 'encoder' ? '像做完形填空（双向）' : '像从左到右写作文（单向）'}
           </text>
 
           {/* Right Panel: Information Flow + Module Stack */}
@@ -2184,7 +2716,7 @@ export function ArchitectureSplitSvg({ arch }: { arch: ArchRouteId }) {
                 </g>
               ))}
               <text x="679" y="155" textAnchor="middle" fill="var(--color-signal)" fontSize="10" fontWeight="700" fontFamily={FONT}>
-                双向注意力（↔）：每个 Token 同时结合左右上下文
+                双向（↔ 像完形填空）：每个词同时看左边和右边
               </text>
             </g>
           ) : (
@@ -2224,7 +2756,7 @@ export function ArchitectureSplitSvg({ arch }: { arch: ArchRouteId }) {
                 </g>
               ))}
               <text x="679" y="155" textAnchor="middle" fill="var(--color-accent)" fontSize="10" fontWeight="700" fontFamily={FONT}>
-                因果注意力（→）：仅依赖左侧历史，逐 Token 自回归生成
+                单向（→ 像写作文续写）：只能看左边已写出的词
               </text>
             </g>
           )}

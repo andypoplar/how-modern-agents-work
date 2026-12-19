@@ -1104,7 +1104,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     oneLiner: 'BPE 全称 Byte Pair Encoding（字节对编码），按语料统计频率反复合并高频相邻字节对，生成介于字符与整词之间的子词词表。',
     mechanism:
       '最初是一种数据压缩算法：扫描语料不断将最常相邻出现的字节对合并为新符号。相比按字符切分（序列过长）与按整词切分（词表过大且无法处理新词），Byte-level BPE 将高频词保留为单个 Token、低频词按常见子词切分（如 tokenization → token + ization），空格随子词保留保证可逆解码；底层预置全部 256 个基础字节，极生僻字符（如「龘」→ [0xE9, 0xBE, 0x98]）自动回退为 UTF-8 字节序列而不会出现未知词错误。',
-    inProject: '详见第 01 章 1.2 节阶段 1 分词与词嵌入流程。',
+    inProject: '详见第 01 章 1.2 节步骤 1 分词与词嵌入流程。',
     related: ['embedding', 'self-attention'],
   },
   {
@@ -1115,7 +1115,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     oneLiner: '一张通过预训练学出的参数矩阵，按 Token ID 行号将离散整数映射为高维连续向量，使语义相近的 Token 在向量空间中彼此靠近。',
     mechanism:
       '词表 ID 只是不包含大小关系的索引编号。Embedding 矩阵形状为「词表大小 × 隐藏维度」（如 128K × 4096），每个 Token ID 对应其中固定一行。刚查出的 Embedding 仍是静态向量，需经过后续自注意力与 FFN 层才会融入具体上下文语境。',
-    inProject: '详见第 01 章 1.2 节阶段 1；在 RAG 检索场景中，也会用专门训练的句向量 Embedding 模型将文本编码为向量存入向量库。',
+    inProject: '详见第 01 章 1.2 节步骤 1；在 RAG 检索场景中，也会用专门训练的句向量 Embedding 模型将文本编码为向量存入向量库。',
     related: ['bpe-tokenization', 'self-attention'],
   },
   {
@@ -1126,7 +1126,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     oneLiner: '将一组任意实数得分经指数映射 e^x 并除以总和 Σe^x，平滑转换为总和为 100% 的概率或权重分布。',
     mechanism:
       '公式为 P(i) = e^(x_i) / Σ e^(x_j)。由于原始得分（注意力点积或输出 Logits）可能包含负数，先取 e^x 可保证各项为正、平滑放大分差且处处可导。在 Transformer 中它出现两次：一次在注意力层将缩放点积转为注意力权重，另一次在输出层将全词表 Logits 转为下一个 Token 的概率分布。',
-    inProject: '详见第 01 章 1.2 节阶段 3（因果自注意力）与阶段 4（全词表采样）。',
+    inProject: '详见第 01 章 1.2 节步骤 4（因果自注意力）与步骤 8（全词表采样）。',
     related: ['temperature', 'self-attention'],
   },
   {
@@ -1137,7 +1137,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     oneLiner: '紧跟在多头自注意力之后的逐 Token 非线性变换模块，通常占据 Transformer 层的主体参数量。',
     mechanism:
       '自注意力负责在 Token 之间交换上下文信息，FFN（Feed-Forward Network）则对每个 Token 的隐藏状态独立做非线性加工。经典 Transformer 先升维约 4 倍再经激活函数降回原维度；现代大模型普遍采用 SwiGLU（门控、升维、降维三组矩阵）。',
-    inProject: '详见第 01 章 1.2 节阶段 3；第 04 章的 Sparse MoE 正是将单个稠密 FFN 拆分为多个专家子网络按需激活，以降低单步推理计算量。',
+    inProject: '详见第 01 章 1.2 节步骤 7；第 04 章的 Sparse MoE 正是将单个稠密 FFN 拆分为多个专家子网络按需激活，以降低单步推理计算量。',
     related: ['self-attention'],
   },
   {
@@ -1148,7 +1148,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     oneLiner: '在全词表 Softmax 前缩放 Logits（Logit ÷ T）的超参数，用于调节输出分布的确定性与多样性。',
     mechanism:
       'T < 1 时分差被拉大，概率更集中在高分 Token；T > 1 时分差被压平，长尾候选概率迅速上升（通常需配合 Top-p 核采样或 Top-k 截断长尾以防输出乱码）；T = 0 时退化为贪心解码（argmax），输出确定可复现，但并不会消除模型本身的事实性错误（幻觉）。',
-    inProject: '详见第 01 章 1.2 节阶段 4 采样实验与章末问答。',
+    inProject: '详见第 01 章 1.2 节步骤 8 采样实验与章末问答。',
     related: ['softmax'],
   },
   {
