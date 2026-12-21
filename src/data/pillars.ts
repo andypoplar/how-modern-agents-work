@@ -192,7 +192,7 @@ export const LLM_PILLARS: PillarMeta[] = [
     highlights: [
       '架构提效：Sparse MoE（DeepSeek-V3 总参 671B、每 Token 激活 37B）+ 注意力 KV 压缩（MHA → GQA → MLA，含解耦 RoPE 与矩阵吸收）',
       '测试时扩展：以 OpenAI o1 与 DeepSeek-R1（GRPO + 可验证规则奖励及四阶段训练）为代表，结合 AIME 2024 公开数据解析长思维链演进',
-      '从对话到行动：工具调用、约束解码（Logits Masking）与四层执行架构，自然衔接第二卷（第 05–12 章）现代 Agent 工程体系',
+      '从对话到行动：工具调用、约束解码（Logits Masking）与四层执行架构，自然衔接第二卷（第 05–13 章）现代 Agent 工程体系',
     ],
   },
 ];
@@ -378,9 +378,31 @@ export const AGENT_PILLARS: PillarMeta[] = [
       '测试与门禁：四端无密钥录制回放与工作区逐字节比对、线上双轨灰度与独立只读验证，配合覆盖率、纯 Node 基准与日志格式兼容校验',
     ],
   },
+  {
+    id: 'p08',
+    code: '13',
+    chapterNumber: 13,
+    part: 2,
+    readingMinutes: 12,
+    slug: 'task-lifecycle',
+    title: '端到端全流程实战',
+    subtitle: 'End-to-End Task Execution: Claude Code × DeepSeek Harness',
+    summary: '以“排查 auth.ts 与 session.ts 登录过期并运行测试验证”为例，逐帧回放 Claude Code 与 DeepSeek Harness 的真实执行现场。',
+    topics: ['双引擎单步回放台', '真实上下文与磁盘日志', '异常重试与崩溃恢复'],
+    question: '学完全部子系统后，一次真实的编码排障任务在 Claude Code 与 DeepSeek Harness 里到底是怎么从第 0 秒一路跑到结束的？',
+    mechanismName: '6 帧双引擎任务单步回放台',
+    narrativeMode: 'walkthrough',
+    supportedVariants: ['all'],
+    status: 'live',
+    highlights: [
+      '第 01–02 帧：从 QueryEngine / 持久化 Inbox 接收预处理与前缀锁定，到并发读取两文件——对比 CC 流式提前并行执行 vs DSH 先 live.settle() 落盘拿 seq 再入并发池',
+      '第 03–04 帧：Edit 写操作串行互斥与校验流程（PreToolUse 允许改参 vs 入参深层冻结 + guard() 单向否决）、沙箱测试与 429/413 异常原地恢复',
+      '第 05–06 帧：无工具结束前校验与持久化保存、钩子拦截续跑，以及进程崩溃后的安全重启恢复',
+    ],
+  },
 ];
 
-/** Single Source of Truth combining Part I (Ch.01–04) and Part II (Ch.05–12) */
+/** Single Source of Truth combining Part I (Ch.01–04) and Part II (Ch.05–13) */
 export const PILLARS: PillarMeta[] = [...LLM_PILLARS, ...AGENT_PILLARS];
 
 export interface BookPartMeta {
@@ -409,9 +431,9 @@ export const BOOK_PARTS: BookPartMeta[] = [
     code: 'PART II',
     title: '现代 Agent 核心架构',
     shortTitle: '现代 Agent 架构',
-    rangeLabel: '第 05–12 章',
+    rangeLabel: '第 05–13 章',
     description:
-      '基于 Claude Code 与 DeepSeek Harness 真实源码，逐章拆解 8 大核心子系统的运行机制与工程权衡。',
+      '基于 Claude Code 与 DeepSeek Harness 真实源码，逐章拆解 8 大核心架构子系统，并在第 13 章用一次真实任务端到端串联全链路。',
     pillars: AGENT_PILLARS,
   },
 ];

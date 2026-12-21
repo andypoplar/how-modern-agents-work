@@ -2,7 +2,7 @@ import { useEffect, useState, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, X } from 'lucide-react';
-import { BOOK_PARTS } from '@/data/pillars';
+import { BOOK_PARTS, PILLARS } from '@/data/pillars';
 import { prefetchTheaterBySlug } from '@/theaters/registry';
 import type { BookSectionAnchor } from '@/types/theater';
 
@@ -155,7 +155,7 @@ function SidebarContent({
 
       {/* Quiet Footer */}
       <div className="shrink-0 px-6 py-4 text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-        交互式技术图册 · 共 12 章
+        交互式技术图册 · 共 {PILLARS.length} 章
       </div>
     </div>
   );

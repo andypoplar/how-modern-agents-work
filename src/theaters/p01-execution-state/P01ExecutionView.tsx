@@ -54,8 +54,8 @@ const CLAUDE_CODE_INSIGHTS: VolumeTwoInsight[] = [
         text: '等待尾部工具跑完并按原调用顺序汇总结果，注入预取记忆、技能或文件变更附件，确认未超 maxTurns 后跳回下一轮。',
       },
       {
-        label: '7 个继续点',
-        text: 'query() 共 7 个 Continue Site，用 state.transition.reason 标记。有工具调用时为 next_turn。无工具分支里，prompt_too_long 先走 collapse_drain_retry，再走 reactive_compact_retry。max_output_tokens 只在特性 tengu_otk_slot_v1 打开、且没有 CLAUDE_CODE_MAX_OUTPUT_TOKENS 时，用 max_output_tokens_escalate 从 8,000 升到 64,000 重试一次；否则走 max_output_tokens_recovery，最多 3 次。Stop Hook 阻断走 stop_hook_blocking。TOKEN_BUDGET 打开时还可以走 token_budget_continuation。',
+        label: '7 个继续点与结束边界',
+        text: '模型本轮不再发出 tool_use，只是请求结束本轮，并不代表任务已经完成。query() 共设 7 个 Continue Site，用 state.transition.reason 标记：有工具调用时走 next_turn；无工具分支里仍需依次核验——prompt_too_long 先走 collapse_drain_retry，再走 reactive_compact_retry；max_output_tokens 在特性 tengu_otk_slot_v1 打开且未设 CLAUDE_CODE_MAX_OUTPUT_TOKENS 时走 max_output_tokens_escalate（8,000 升至 64,000 重试一次），否则走 max_output_tokens_recovery（最多 3 次）；Stop Hook 验收不通过走 stop_hook_blocking；TOKEN_BUDGET 打开时可走 token_budget_continuation。只有全部检查放行，或外层触达 maxTurns / maxBudgetUsd / abortController 上限，循环才真正退出。',
       },
     ],
   },
@@ -120,12 +120,31 @@ const DEEPSEEK_INSIGHTS: VolumeTwoInsight[] = [
     heading: '策略全部外挂到生命周期事件，退出必写 turn/end',
     points: [
       {
-        label: '插件挂载点',
-        text: '步前触发 agent/pre-step（压缩、提醒或拦截），报错派发 agent/request-error，准备结束触发 agent/turn-stopping（插件可调 agent.steer() 拉回循环）。',
+        label: '插件挂载点与分工边界',
+        text: 'ReactLoopAgent 主循环本体只负责状态流转与发令，不内嵌压缩、重试或工具具体逻辑，而是把工作通过三域事件交出去：步前触发 agent/pre-step（压缩、提醒或拦截），报错派发 agent/request-error（退避重试或压缩后重试），模型不再调工具准备结束时触发 agent/turn-stopping（验收或目标插件可调 agent.steer() 把循环拉回下一步）。',
       },
       {
         label: '明确终态收尾',
         text: '循环里写出的 turn/end.reason.kind 是 completed、max-tokens、blocked、aborted、error 之一。崩溃恢复另补 interrupted，fork 种子另写 forked。写完后若 Inbox 还有 followup 就开下一轮，否则回到 idle。',
+      },
+    ],
+  },
+  {
+    tag: '主循环职责边界',
+    tone: 'accent',
+    heading: '两条主循环都不亲自思考或碰磁盘，它们只负责调度并把活交给 5 类角色',
+    points: [
+      {
+        label: '1 次任务（Turn）≠ 1 次模型回答（Step）',
+        text: '每次调模型都是无状态的文本生成，只要模型输出 tool_use，主循环就必须停下来执行工具、回填 tool_result 再发起下一轮模型推理（例如读 2 个文件，同轮并发发出也要答 2 次，串行依赖则答 3 次；详见第 08 章）。',
+      },
+      {
+        label: '主循环按顺序委托的 5 类模块',
+        text: '① 上下文与压缩模块（保持前缀缓存、按长度裁剪与摘要，第 07 章）；② LLM 推理服务（无状态生成文本与 tool_use，第 01–04 章）；③ 工具与权限沙箱（校验、审批、并发/独占执行与截断存盘，第 08–09 章）；④ 会话存储与投影（写入 JSONL / .jsonl.zstd 并区分视图）；⑤ 钩子与监控护栏（报错重试、结束验收、上限终止与 Trace 上报，第 11–12 章）。',
+      },
+      {
+        label: 'Agent 如何判断任务已完成（三层终止判定）',
+        text: '并没有单一的“完成度指标”，而是由三层条件共同决定：① 模型本轮不再发出 tool_use，仅表示请求结束本轮；② 运行时检查是否属于 max_tokens 截断、413 超限、外部验收未通过（Claude Code 的 Stop Hook 阻断 / DSH 的 agent/turn-stopping 调 agent.steer()）或中途收到新纠偏消息，命中任一项都会继续下一轮；③ 若模型反复调用工具无法收敛，则由 maxTurns、maxBudgetUsd、用户取消或不可恢复错误强制终止并补齐缺失的工具结果。',
       },
     ],
   },
@@ -159,6 +178,21 @@ const STATE_INSIGHTS: VolumeTwoInsight[] = [
       {
         label: '双视图无损读取',
         text: '压缩不改旧行，只追加 surfaceOp: { op: "replace", startSeq, endSeq }。deriveMessages() 按 surface 读给模型，并 deepFreeze。界面用 append 事件保留原文。关掉再打开后仍从完整日志重算，界面翻得到原文，模型继续套用替换。',
+      },
+    ],
+  },
+  {
+    tag: '常见误区',
+    tone: 'accent',
+    heading: '日志里的内容模型都能看到吗？磁盘全量账本 ≠ 模型可见上下文',
+    points: [
+      {
+        label: 'DeepSeek Harness 显式类型隔离',
+        text: '在编译期就把日志事件严格分成两类：只有 5 种模型可见消息事件（surface：system/message、developer/message、user/message、assistant/message、tool/result）允许进入 surface.nodes 并由 deriveMessages() 组装发给模型，且被 surfaceOp: replace 替换掉的旧消息模型不可见；其余控制与审计事件（turn/start、turn/end、step/start、request/header、assistant/attempt、tool/call、agent/inbox/spliced、compaction/start 等）只留在日志与投影里，模型一律看不到。',
+      },
+      {
+        label: 'Claude Code 过滤投影 + 双向盲区',
+        text: '本地 JSONL 同样保留全量黑匣子（包括 compact_boundary 之前的原文、progress、api_error、tombstone 与完整工具记录），但发给 API 前必须经 getMessagesAfterCompactBoundary() 与多级压缩筛选。反过来，也有模型每轮必读、但聊天界面默认不摊开的内容：系统提示词、工具 JSON Schema、压缩替换摘要、后台预取记忆附件，以及 DSH 在工具列表变更时插入的 developer/message。',
       },
     ],
   },

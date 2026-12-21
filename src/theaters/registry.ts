@@ -133,6 +133,8 @@ const CUSTOM_THEATER_LOADERS: Partial<Record<string, TheaterLoader>> = {
     import('@/theaters/p06-multi-agent-plan').then((m) => m.p06MultiAgentPlanModule),
   'observability-eval': () =>
     import('@/theaters/p07-observability-eval').then((m) => m.p07ObservabilityEvalModule),
+  'task-lifecycle': () =>
+    import('@/theaters/p08-task-lifecycle').then((m) => m.p08TaskLifecycleModule),
 };
 
 const loadedTheaters = new Map<string, TheaterModule>();

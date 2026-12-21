@@ -183,7 +183,7 @@ export function HomePage() {
               className="font-mono-num text-xs font-medium tracking-wide"
               style={{ color: 'var(--color-accent)' }}
             >
-              交互式技术图册 · 共 12 章
+              交互式技术图册 · 共 {PILLARS.length} 章
             </div>
 
             <h1 className="text-3xl font-bold tracking-tight md:text-[48px] md:leading-[1.16]">
@@ -200,10 +200,10 @@ export function HomePage() {
               <strong style={{ color: 'var(--color-text-primary)' }}>
                 2017–2026 大模型底层演进
               </strong>
-              （Transformer、规模法则、对齐与推理模型）；后 8 章对照{' '}
+              （Transformer、规模法则、对齐与推理模型）；后 9 章对照{' '}
               <strong style={{ color: 'var(--color-text-primary)' }}>Claude Code</strong> 与{' '}
               <strong style={{ color: 'var(--color-text-primary)' }}>DeepSeek Harness</strong>{' '}
-              真实源码，逐章拆解现代 Agent 的核心架构子系统。
+              真实源码，逐章拆解现代 Agent 的核心架构子系统，并用一次真实任务端到端串联后台全链路。
             </p>
 
             {/* Primary Reading Action + Quiet Progress */}

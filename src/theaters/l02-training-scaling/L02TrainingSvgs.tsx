@@ -659,7 +659,7 @@ export function Gpt3WallsSvg() {
       ask: '输入："检查当前项目最新报错并跑测试"',
       fail: '无法执行：参数知识停在训练截止日，既无权限读取本地文件，也无法调用终端命令',
       solve: '工具调用（Tool Calling）+ Agent 运行时',
-      chapter: '→ 第 04 章 & 第 05–12 章：现代 Agent 系统',
+      chapter: '→ 第 04 章 & 第 05–13 章：现代 Agent 系统',
     },
   ];
 

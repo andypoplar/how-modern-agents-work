@@ -19,7 +19,7 @@
 - 看不见传统串行 Tool Calling 与 DeepSeek Harness 的 **PTC（编程式工具调用）** 在延迟与 Token 上的数量级差距；
 - 看不见高危终端命令如何穿过权限规则链、OS 沙箱与人工审批防线。
 
-**How Modern Agents Work** 以**共 12 章的竖向交互图解书形式**组织全站：
+**How Modern Agents Work** 以**共 13 章的竖向交互图解书形式**组织全站：
 1. **常驻章节与小节目录 + 悬浮圆角书页**：自动追踪当前章节小节与上次阅读位置，平滑手风琴展开；
 2. **微暖黑白灰 + 暖陶土 × 雾靛蓝克制视觉**：全站 0 边框圆角极简风，全宽交互图解配无卡片纯文字解读；
 3. **源码级双方案对照**：同屏拆解单体一体化（Claude Code）与插件微内核（DeepSeek Harness）的真实取舍；
@@ -27,7 +27,7 @@
 
 ---
 
-## 📖 全书目录：共 12 章 {#architecture-pillars}
+## 📖 全书目录：共 13 章 {#architecture-pillars}
 
 ### 大模型底层运行原理（第 01–04 章）
 
@@ -38,7 +38,7 @@
 | **03** | **对齐革命、开源崛起与长上下文** | RLHF 三步流 + PPO/DPO/GRPO 显存消融 + SRAM 分块图 | InstructGPT / ChatGPT · DPO · FlashAttention · LLaMA / 原生多模态 | ✅ 已完成 |
 | **04** | **稀疏提效、推理时代与通往 Agent** | MoE 路由 + MLA 压缩 + 思考预算拨盘 + 十年全景时间轴 | Sparse MoE · GQA/MLA · o1 / DeepSeek-R1 (GRPO/RLVR) · MCP 衔接 | ✅ 已完成 |
 
-### 现代 Agent 核心架构（第 05–12 章）
+### 现代 Agent 核心架构（第 05–13 章）
 
 | 章节 | 标题 | 图解对照焦点 | 双方案源码对照焦点 | 状态 |
 | :---: | :--- | :--- | :--- | :---: |
@@ -50,6 +50,7 @@
 | **10** | **记忆、知识检索与技能** | 长期记忆边界 + 历史检索/RAG + 技能按需披露 | Claude Code `MEMORY.md` 封闭四类记忆 · DeepSeek Harness 内核外置与 FTS5 历史检索 | ✅ 已完成 |
 | **11** | **多 Agent 协作与长任务编排** | 子代理委派 + 团队防冲突 + 脚本流水线与长任务护栏 | Claude Code 角色子代理、Worktree 隔离与防拥堵 Cron · DeepSeek Harness 6 后端、CAS 任务板、workflow-ptc 与目标续行护栏 | ✅ 已完成 |
 | **12** | **可观测性、测试与评测** | 四层追踪 + 出口脱敏 + 无密钥回放与发版门禁 | Claude Code 耗时拆分与编译期防泄密 · DeepSeek Harness 双通道 OTel、四端回放与 16 位结构哈希 | ✅ 已完成 |
+| **13** | **端到端全流程实战** | 6 帧双引擎任务单步回放台 | 沿一次查、改、测完整任务，同屏单步检视对话/工具现场、API 请求上下文与磁盘日志真实行，一键切换对比 Claude Code 与 DeepSeek Harness | ✅ 已完成 |
 
 ---
 
