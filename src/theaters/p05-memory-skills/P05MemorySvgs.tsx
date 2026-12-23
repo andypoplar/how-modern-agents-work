@@ -4,7 +4,7 @@ const FONT = 'var(--font-sans)';
 const MONO = 'var(--font-mono)';
 
 /* ==========================================================================
-   10.1 Long-Term Memory: Boundary First, Then Built-in vs External MCP (920 × 396)
+   10.1 Long-Term Memory: Built-in Typed Markdown vs External MCP (920 × 370)
    ========================================================================== */
 export function LongTermMemorySvg() {
   const uid = useId().replace(/:/g, '');
@@ -24,10 +24,10 @@ export function LongTermMemorySvg() {
 
   return (
     <svg
-      viewBox="0 0 920 396"
+      viewBox="0 0 920 370"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="长期记忆收纳边界与架构对照图：先区分什么不该记、什么值得记，再对比 Claude Code 内置四类 Markdown 档案与 DeepSeek Harness 按需挂载 MCP 服务"
+      aria-label="长期记忆两条架构路线对照图：左侧为 Claude Code 内置四类轻量 Markdown 笔记与排除边界，右侧为 DeepSeek Harness 内核留白、按需外挂 MCP 服务"
     >
       <defs>
         <marker id={arrCC} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -38,96 +38,88 @@ export function LongTermMemorySvg() {
         </marker>
       </defs>
 
-      {/* Top Boundary Banner: Don't Save vs Worth Saving */}
-      <rect x="16" y="10" width="436" height="54" rx="12" fill={dangerSoft} />
-      <text x="30" y="30" fill={danger} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        × 别写进长期记忆（一改代码就过期、误导模型）
-      </text>
-      <text x="30" y="49" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
-        代码结构、文件路径、Git 历史、临时排障过程、CLAUDE.md 已有内容
-      </text>
-
-      <rect x="468" y="10" width="436" height="54" rx="12" fill={okSoft} />
-      <text x="482" y="30" fill={ok} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        ✓ 值得写进长期记忆（代码里查不到的跨会话事实）
-      </text>
-      <text x="482" y="49" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
-        用户偏好、工作方式纠正与原因、非代码可推的项目决策、外部系统入口
-      </text>
-
       {/* LEFT: Claude Code Built-in Lightweight Markdown */}
-      <rect x="16" y="76" width="436" height="308" rx="16" fill="var(--color-bg-nested)" />
-      <rect x="30" y="88" width="98" height="22" rx="11" fill={ccSoft} />
-      <text x="79" y="102.5" textAnchor="middle" fill={cc} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
+      <rect x="16" y="12" width="436" height="346" rx="16" fill="var(--color-bg-nested)" />
+      <rect x="30" y="24" width="98" height="22" rx="11" fill={ccSoft} />
+      <text x="79" y="38.5" textAnchor="middle" fill={cc} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
         Claude Code
       </text>
-      <text x="138" y="103" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
+      <text x="138" y="39" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
         路线 A：内置四类轻量 Markdown 笔记
       </text>
 
       {/* MEMORY.md Index */}
-      <rect x="30" y="122" width="408" height="56" rx="11" fill={ccSoft} stroke={cc} strokeWidth="1.2" />
-      <text x="44" y="143" fill={cc} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
+      <rect x="30" y="58" width="408" height="54" rx="11" fill={ccSoft} stroke={cc} strokeWidth="1.2" />
+      <text x="44" y="79" fill={cc} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
         入口目录 MEMORY.md（一行一条，指向具体主题笔记）
       </text>
-      <text x="44" y="163" fill="var(--color-text-secondary)" fontSize="9.4" fontFamily={FONT}>
+      <text x="44" y="98" fill="var(--color-text-secondary)" fontSize="9.4" fontFamily={FONT}>
         载入按 200 行与 25 KB 双重截断，防超长单行撑爆上下文
       </text>
 
-      <line x1="234" y1="178" x2="234" y2="200" stroke={cc} strokeWidth="1.5" markerEnd={`url(#${arrCC})`} />
+      <line x1="234" y1="112" x2="234" y2="128" stroke={cc} strokeWidth="1.5" markerEnd={`url(#${arrCC})`} />
 
       {/* 4 Closed Memory Types */}
       {[
-        { x: 30, w: 96, name: 'user', desc: '角色与偏好' },
-        { x: 134, w: 96, name: 'feedback', desc: '纠正与原因' },
-        { x: 238, w: 96, name: 'project', desc: '绝对日期决策' },
-        { x: 342, w: 96, name: 'reference', desc: '外部系统入口' },
+        { x: 30, w: 96, name: 'user', desc: '用户画像与偏好' },
+        { x: 134, w: 96, name: 'feedback', desc: '协作规范与反馈' },
+        { x: 238, w: 96, name: 'project', desc: '项目背景与进展' },
+        { x: 342, w: 96, name: 'reference', desc: '外部资料索引' },
       ].map((t) => (
         <g key={t.name}>
-          <rect x={t.x} y="204" width={t.w} height="58" rx="10" fill="var(--color-bg-surface)" />
-          <text x={t.x + t.w / 2} y="228" textAnchor="middle" fill={cc} fontSize="10.2" fontWeight="800" fontFamily={MONO}>
+          <rect x={t.x} y="132" width={t.w} height="58" rx="10" fill="var(--color-bg-surface)" />
+          <text x={t.x + t.w / 2} y="156" textAnchor="middle" fill={cc} fontSize="10.2" fontWeight="800" fontFamily={MONO}>
             {t.name}
           </text>
-          <text x={t.x + t.w / 2} y="248" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
+          <text x={t.x + t.w / 2} y="176" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
             {t.desc}
           </text>
         </g>
       ))}
 
-      <line x1="234" y1="262" x2="234" y2="284" stroke={cc} strokeWidth="1.5" markerEnd={`url(#${arrCC})`} />
+      {/* Claude Code Explicit Exclusion Boundary */}
+      <rect x="30" y="198" width="408" height="44" rx="10" fill={dangerSoft} />
+      <text x="44" y="216" fill={danger} fontSize="9.6" fontWeight="800" fontFamily={FONT}>
+        × 明确排除：代码结构、路径、Git 历史与 CLAUDE.md 已有内容
+      </text>
+      <text x="44" y="233" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
+        凡能现场读代码或查 Git 确认的事实一律不记，防代码改动后旧记录误导模型
+      </text>
+
+      <line x1="234" y1="242" x2="234" y2="260" stroke={cc} strokeWidth="1.5" markerEnd={`url(#${arrCC})`} />
 
       {/* Storage & Security */}
-      <rect x="30" y="288" width="408" height="80" rx="11" fill={warnSoft} />
-      <text x="44" y="310" fill={warn} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
+      <rect x="30" y="264" width="408" height="80" rx="11" fill={warnSoft} />
+      <text x="44" y="286" fill={warn} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
         为什么这样存：既方便共享，也防恶意仓库投毒
       </text>
-      <text x="44" y="331" fill="var(--color-text-primary)" fontSize="9.4" fontFamily={FONT}>
+      <text x="44" y="307" fill="var(--color-text-primary)" fontSize="9.4" fontFamily={FONT}>
         • 同一仓库多个 Git Worktree 共用同一份自动记忆目录
       </text>
-      <text x="44" y="351" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+      <text x="44" y="327" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
         • 自定义目录忽略仓库级配置，防被诱导写入系统敏感路径
       </text>
 
       {/* RIGHT: DeepSeek Harness External MCP Boundary */}
-      <rect x="468" y="76" width="436" height="308" rx="16" fill="var(--color-bg-nested)" />
-      <rect x="482" y="88" width="128" height="22" rx="11" fill={dshSoft} />
-      <text x="546" y="102.5" textAnchor="middle" fill={dsh} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
+      <rect x="468" y="12" width="436" height="346" rx="16" fill="var(--color-bg-nested)" />
+      <rect x="482" y="24" width="128" height="22" rx="11" fill={dshSoft} />
+      <text x="546" y="38.5" textAnchor="middle" fill={dsh} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
         DeepSeek Harness
       </text>
-      <text x="620" y="103" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
+      <text x="620" y="39" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
         路线 B：内核留白，按需外挂 MCP
       </text>
 
       {/* Kernel Boundary */}
-      <rect x="482" y="122" width="408" height="56" rx="11" fill={dshSoft} stroke={dsh} strokeWidth="1.2" />
-      <text x="496" y="143" fill={dsh} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
+      <rect x="482" y="58" width="408" height="54" rx="11" fill={dshSoft} stroke={dsh} strokeWidth="1.2" />
+      <text x="496" y="79" fill={dsh} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
         默认发行版不内置记忆库，避免把通用底座锁死在单一业务
       </text>
-      <text x="496" y="163" fill="var(--color-text-secondary)" fontSize="9.4" fontFamily={FONT}>
+      <text x="496" y="98" fill="var(--color-text-secondary)" fontSize="9.4" fontFamily={FONT}>
         内核专注原始会话日志与全文搜索，长期记忆交由外部插件
       </text>
 
-      <line x1="686" y1="178" x2="686" y2="200" stroke={dsh} strokeWidth="1.5" markerEnd={`url(#${arrDSH})`} />
+      <line x1="686" y1="112" x2="686" y2="128" stroke={dsh} strokeWidth="1.5" markerEnd={`url(#${arrDSH})`} />
 
       {/* 3 External Reference Options */}
       {[
@@ -136,27 +128,36 @@ export function LongTermMemorySvg() {
         { x: 762, w: 128, name: 'Engram', desc: '按项目隔离存储' },
       ].map((t) => (
         <g key={t.name}>
-          <rect x={t.x} y="204" width={t.w} height="58" rx="10" fill="var(--color-bg-surface)" />
-          <text x={t.x + t.w / 2} y="228" textAnchor="middle" fill={dsh} fontSize="10" fontWeight="800" fontFamily={MONO}>
+          <rect x={t.x} y="132" width={t.w} height="58" rx="10" fill="var(--color-bg-surface)" />
+          <text x={t.x + t.w / 2} y="156" textAnchor="middle" fill={dsh} fontSize="10" fontWeight="800" fontFamily={MONO}>
             {t.name}
           </text>
-          <text x={t.x + t.w / 2} y="248" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
+          <text x={t.x + t.w / 2} y="176" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
             {t.desc}
           </text>
         </g>
       ))}
 
-      <line x1="686" y1="262" x2="686" y2="284" stroke={dsh} strokeWidth="1.5" markerEnd={`url(#${arrDSH})`} />
+      {/* DeepSeek Harness Schema & Policy Delegation */}
+      <rect x="482" y="198" width="408" height="44" rx="10" fill="var(--color-bg-surface)" />
+      <text x="496" y="216" fill={dsh} fontSize="9.6" fontWeight="800" fontFamily={FONT}>
+        收纳边界与数据结构交由外部 MCP 按业务自定
+      </text>
+      <text x="496" y="233" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
+        编程偏好、客服工单与知识图谱各有遗忘规则，底座不做单一假设
+      </text>
+
+      <line x1="686" y1="242" x2="686" y2="260" stroke={dsh} strokeWidth="1.5" markerEnd={`url(#${arrDSH})`} />
 
       {/* MCP Integration Notes */}
-      <rect x="482" y="288" width="408" height="80" rx="11" fill={okSoft} />
-      <text x="496" y="310" fill={ok} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
+      <rect x="482" y="264" width="408" height="80" rx="11" fill={okSoft} />
+      <text x="496" y="286" fill={ok} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
         三份参考配置默认关闭，传 --patch 按需挂载为普通工具
       </text>
-      <text x="496" y="331" fill="var(--color-text-primary)" fontSize="9.4" fontFamily={FONT}>
+      <text x="496" y="307" fill="var(--color-text-primary)" fontSize="9.4" fontFamily={FONT}>
         • 接入后统一命名 mcp__服务名__工具名，无需改内核代码
       </text>
-      <text x="496" y="351" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
+      <text x="496" y="327" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
         • 启动子进程前自动剥离环境凭证，断连支持指数退避重连
       </text>
     </svg>

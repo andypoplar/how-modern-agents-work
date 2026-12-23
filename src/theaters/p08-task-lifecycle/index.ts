@@ -13,10 +13,10 @@ export const p08TaskLifecycleModule: TheaterModule = {
     {
       id: 'p08-unified',
       tone: 'flow',
-      badge: '13 · 端到端全流程实战',
-      title: '一次真实任务在 Claude Code 与 DeepSeek Harness 里的完整执行链路',
+      badge: '13 · 源码级执行流程图',
+      title: 'Claude Code 与 DeepSeek Harness 完整执行流程与步骤下钻',
       narration:
-        '通过 6 帧交互式双引擎单步回放台，同屏检视执行过程、API 请求上下文和磁盘持久化日志，从接收输入、读取文件、修改代码、运行测试到结束保存与中断恢复，完整对照 Claude Code 与 DeepSeek Harness 的真实实现。',
+        '支持在 Claude Code 与 DeepSeek Harness 之间切换：第一层展示模块边界、核心节点、判断分支与退出路径；点击任意节点即可进入查看内部详细步骤、读写数据与对应源码。',
     },
   ],
   Stage: P08Stage,

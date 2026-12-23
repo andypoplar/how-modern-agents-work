@@ -1,13 +1,13 @@
-import { TaskReplayDebugger } from './TaskReplayDebugger';
+import { SourceArchitectureTheater } from './SourceArchitectureTheater';
 
 export function P08TaskLifecycleView() {
   return (
     <section
-      id="sec-live-trace-debugger"
-      data-book-section="交互式单步回放台"
+      id="sec-source-arch"
+      data-book-section="源码执行流程图"
       className="w-full scroll-mt-24"
     >
-      <TaskReplayDebugger />
+      <SourceArchitectureTheater />
     </section>
   );
 }
