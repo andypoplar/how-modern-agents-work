@@ -1328,6 +1328,42 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     related: ['rlvr', 'scaling-laws'],
   },
   {
+    id: 'normalize-messages-for-api',
+    term: 'normalizeMessagesForAPI（请求前消息规范化）',
+    aliases: ['normalizeMessagesForAPI'],
+    category: 'claude-code',
+    oneLiner: 'Claude Code 在每次调用模型 API 前执行的防御层函数，将内部会话记录校验、合并并修复为合法的 API 消息序列。',
+    mechanism:
+      '依次过滤纯界面虚拟消息（isVirtual）与内部 tool_reference 标记，重排附件并归并相邻 <system-reminder>，合并同一次流式并行工具响应拆出的同 message.id 分裂消息，按目标模型剥离不兼容的 thinking 块与曾触发超限错误的媒体块，并为中断遗留的孤立 tool_use 自动补上合成错误 tool_result。',
+    inProject: '详见第 07 章 7.4 节消息规范化与格式校验，用于彻底避免中断、恢复与跨模型切换触发 HTTP 400 错误。',
+    sourceRef: 'src/utils/messages.ts',
+    related: ['autocompact', 'deep-freeze'],
+  },
+  {
+    id: 'token-count-with-estimation',
+    term: 'tokenCountWithEstimation（基于服务端锚点的增量 Token 估算）',
+    aliases: ['tokenCountWithEstimation'],
+    category: 'claude-code',
+    oneLiner: '不发起额外网络请求，以上一次服务端返回的精确 usage 为基准锚点、仅对后续新增消息按字符折算的上下文用量估算函数。',
+    mechanism:
+      '从消息末尾向前找到最近一条带服务端 usage 的回复（自动向前跳过同一次响应拆出的同 message.id 分裂项），以其精确 Token 数为锚点，仅对锚点之后新增的少量工具结果按自然语言约 4 字符/Token、密集 JSON 与代码约 2 字符/Token 做保守折算。',
+    inProject: '详见第 07 章 7.3 节 Token 估算与上下文预算，零网络延迟下可将估算误差控制在 5% 以内。',
+    sourceRef: 'src/utils/tokens.ts',
+    related: ['autocompact', 'task-budget'],
+  },
+  {
+    id: 'prompt-cache-break-detection',
+    term: 'promptCacheBreakDetection（前缀缓存失效诊断）',
+    aliases: ['promptCacheBreakDetection'],
+    category: 'claude-code',
+    oneLiner: '通过请求前后两阶段哈希快照对比，在线监测并自动归因前缀缓存命中率骤降原因的诊断机制。',
+    mechanism:
+      '请求前记录系统提示词哈希、逐个工具 Schema 哈希、请求头列表与 TTL 配置；响应返回后若 cache_read_input_tokens 较上轮下降超过 5% 且减少至少 2,000 Token，自动对比快照归因为缓存 TTL 过期、客户端字段/工具变更或服务端主动驱逐。',
+    inProject: '详见第 07 章 7.2 节前缀缓存与命中率优化。',
+    sourceRef: 'src/services/api/promptCacheBreakDetection.ts',
+    related: ['kv-cache', 'dynamic-boundary'],
+  },
+  {
     id: 'constrained-decoding',
     term: '约束解码（Constrained Decoding）',
     aliases: ['约束解码', 'Constrained Decoding', 'Structured Outputs'],

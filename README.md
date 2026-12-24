@@ -44,7 +44,7 @@
 | :---: | :--- | :--- | :--- | :---: |
 | **05** | **架构哲学** | 四大编排架构 + Model+Harness 分层 | Claude Code 垂直一体化 · DeepSeek Harness 平台化插件内核 | ✅ 已完成 |
 | **06** | **执行循环与会话持久化** | 双主循环架构 + 会话存储 + 异常恢复 | Claude Code 双层生成器与流式并发 · DeepSeek Harness 三层解耦与只追加日志 | ✅ 已完成 |
-| **07** | **上下文工程与成本控制** | 前缀缓存排布 + 5 级压缩流水线 + 成本守卫 | Claude Code L1–L5 压缩与静态前缀锁 · DeepSeek Harness 4 级插件与工具结果溢写 | ✅ 已完成 |
+| **07** | **上下文工程与成本控制** | 三层请求构建 + 前缀缓存与诊断 + 用量估算与消息规范化 + 分级压缩与熔断 | Claude Code 双断点缓存、消息规范化、5 级压缩与连败熔断 · DeepSeek Harness 首条锁定、增量更新、4 级插件与复用热缓存写摘要 | ✅ 已完成 |
 | **08** | **工具系统与扩展编排** | 按需加载 + 原生 vs PTC + 跨环境与 MCP | Claude Code 流式并发管道 · DeepSeek Harness PTC 沙箱编排与跨环境抽象 | ✅ 已完成 |
 | **09** | **权限控制与安全审批** | 权限分级 + OS 沙箱 + AI 自动审核与纵深防御 | Claude Code 权限决策链与 Auto Mode · DeepSeek Harness OS 沙箱与本地凭据隔离 | ✅ 已完成 |
 | **10** | **记忆、知识检索与技能** | 长期记忆边界 + 历史检索/RAG + 技能按需披露 | Claude Code `MEMORY.md` 封闭四类记忆 · DeepSeek Harness 内核外置与 FTS5 历史检索 | ✅ 已完成 |

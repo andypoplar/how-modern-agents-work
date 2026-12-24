@@ -2038,7 +2038,7 @@ export function ToolResultStorageSvg() {
 
       {/* Subtle Bottom Cross-Chapter Divider Note */}
       <text x="460" y="551" textAnchor="middle" fill={warn} fontSize="8.6" fontWeight="600" fontFamily={FONT}>
-        分工说明：本节讲工具刚执行完时的结果处理与存文件；多轮之后历史旧结果的压缩与清理见第 07 章 7.2 节
+        分工说明：本节讲工具刚执行完时的结果处理与存文件；多轮之后历史旧结果的压缩与清理见第 07 章 7.5 节
       </text>
     </svg>
   );
