@@ -7,6 +7,8 @@ export interface VolumeTwoPoint {
   label: string;
   text: string;
   tone?: VolumeTwoTone;
+  /** Optional inline exhibit (e.g. concise MarkdownCodeBlock) rendered directly beneath this point */
+  example?: ReactNode;
 }
 
 export interface VolumeTwoInsight {
@@ -160,13 +162,13 @@ export function VolumeTwoSection({
         <div className="book-figure-canvas w-full">{figure}</div>
       </div>
 
-      {/* Scannable Editorial Breakdown: Bold Lead-in Bullet Points */}
+      {/* Scannable Editorial Breakdown: Bold Lead-in Bullet Points (+ Optional Inline Examples) */}
       {insights.length > 0 && (
-        <div className="w-full space-y-7 pt-1">
+        <div className="w-full space-y-8 pt-1">
           {insights.map((item) => {
             const tone = item.tone ?? 'neutral';
             return (
-              <div key={`${item.tag}-${item.heading}`} className="space-y-2.5">
+              <div key={`${item.tag}-${item.heading}`} className="space-y-3">
                 <h3
                   className="flex flex-wrap items-center gap-2.5 text-base font-bold leading-snug md:text-[17px]"
                   style={{ color: 'var(--color-text-primary)' }}
@@ -193,7 +195,7 @@ export function VolumeTwoSection({
                 )}
 
                 {item.points && item.points.length > 0 && (
-                  <ul className="space-y-2.5 pt-0.5">
+                  <ul className="space-y-3.5 pt-0.5">
                     {item.points.map((pt) => {
                       const brandTone = resolvePointBrandTone(pt);
                       const dotTone = brandTone ?? pt.tone ?? tone;
@@ -208,27 +210,30 @@ export function VolumeTwoSection({
                             className="mt-[0.68em] h-1.5 w-1.5 shrink-0 rounded-full"
                             style={{ backgroundColor: DOT_COLOR[dotTone] }}
                           />
-                          <span>
-                            {brandTone ? (
-                              <strong
-                                className="mr-2 inline-flex items-center rounded-md px-2 py-0.5 text-[12.5px] font-bold leading-snug align-baseline"
-                                style={{
-                                  color: TAG_STYLE[brandTone].color,
-                                  backgroundColor: TAG_STYLE[brandTone].bg,
-                                }}
-                              >
-                                {pt.label}
-                              </strong>
-                            ) : (
-                              <strong
-                                className="font-semibold"
-                                style={{ color: 'var(--color-text-primary)' }}
-                              >
-                                {pt.label}：
-                              </strong>
-                            )}
-                            <GlossaryText text={pt.text} />
-                          </span>
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div>
+                              {brandTone ? (
+                                <strong
+                                  className="mr-2 inline-flex items-center rounded-md px-2 py-0.5 text-[12.5px] font-bold leading-snug align-baseline"
+                                  style={{
+                                    color: TAG_STYLE[brandTone].color,
+                                    backgroundColor: TAG_STYLE[brandTone].bg,
+                                  }}
+                                >
+                                  {pt.label}
+                                </strong>
+                              ) : (
+                                <strong
+                                  className="font-semibold"
+                                  style={{ color: 'var(--color-text-primary)' }}
+                                >
+                                  {pt.label}：
+                                </strong>
+                              )}
+                              <GlossaryText text={pt.text} />
+                            </div>
+                            {pt.example && <div className="min-w-0 pt-0.5">{pt.example}</div>}
+                          </div>
                         </li>
                       );
                     })}

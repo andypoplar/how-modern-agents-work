@@ -328,7 +328,7 @@ export const DEEPSEEK_HARNESS_ARCH: SourceArchitectureSpec = {
             id: 'dp-1-in',
             direction: 'in',
             label: '外部发消息入口',
-            sublabel: 'Web / CLI / SDK / 子代理',
+            sublabel: 'Web / CLI / SDK / 子 Agent',
             tone: 'brand',
             x: 16,
             y: 38,
@@ -405,7 +405,7 @@ if (wakeup) this.wakeDriver(wakingAfterAbort)`,
             w: 184,
             h: 66,
             why:
-              '多端（Web、CLI、子代理）场景下，用户可能一口气连发三条任务，或者后台定时任务往队列里塞了待办。如果待办队列只放在进程内存里，服务一重启或崩溃，还没来得及处理的排队消息就会全部蒸发。',
+              '多端（Web、CLI、子 Agent）场景下，用户可能一口气连发三条任务，或者后台定时任务往队列里塞了待办。如果待办队列只放在进程内存里，服务一重启或崩溃，还没来得及处理的排队消息就会全部蒸发。',
             detail:
               '不把队列当成临时内存数组，而是把每次入队和出队都写成只追加日志里的 agent/inbox/spliced 事件；服务重启时按顺序重放这些事件，就能原样还原崩溃前的所有排队任务。',
             reads: ['resolvedTarget', 'message'],
@@ -425,7 +425,7 @@ this.inbox.splice(resolvedTarget, Infinity, 0, [message])`,
             w: 184,
             h: 66,
             why:
-              'Web 页面、SDK 和子代理可能同时往同一个会话发消息。如果不做串行状态控制，同一毫秒发来两条消息就会同时启动两个主循环，把同一个会话的日志和上下文写乱。',
+              'Web 页面、SDK 和子 Agent 可能同时往同一个会话发消息。如果不做串行状态控制，同一毫秒发来两条消息就会同时启动两个主循环，把同一个会话的日志和上下文写乱。',
             detail:
               '消息入队后直接调用 wakeDriver()：如果当前不是空闲态（正在运行或维护中），就不重复启动，只顺手记下 wakeRequested = true；只有处于空闲态（idle）时，才切换到运行态（running）并启动唯一的 kick() 主循环。',
             reads: ['this.phase.kind', 'this.lifetimeSignal.aborted'],

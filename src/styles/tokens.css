@@ -52,6 +52,23 @@
   --color-danger: #b83b32;
   --color-danger-soft: rgba(184, 59, 50, 0.1);
 
+  /* Editorial Marker Highlight (==highlight== in prose) */
+  --color-mark-bg: rgba(217, 155, 48, 0.22);
+  --color-mark-text: #171614;
+
+  /* Syntax Highlighting (Warm Editorial Light Code Block) */
+  --color-code-bg: #f6f5f1;
+  --color-code-header: #eceae4;
+  --color-code-gutter: #a09a90;
+  --color-code-text: #1f1e1b;
+  --color-code-comment: #857e74;
+  --color-code-keyword: #b04a26;
+  --color-code-string: #2f6b43;
+  --color-code-type: #2c5585;
+  --color-code-fn: #8f5814;
+  --color-code-number: #7c4680;
+  --color-code-punct: #6e6961;
+
   /* Strict 4-Tier Radius Hierarchy */
   --radius-card-outer: 28px;
   --radius-card-inner: 16px;
@@ -115,4 +132,21 @@
   --color-warning-soft: rgba(201, 138, 50, 0.15);
   --color-danger: #c9544b;
   --color-danger-soft: rgba(201, 84, 75, 0.16);
+
+  /* Editorial Marker Highlight (==highlight== in prose) */
+  --color-mark-bg: rgba(217, 155, 48, 0.24);
+  --color-mark-text: #f5f3ee;
+
+  /* Syntax Highlighting (Warm Charcoal Dark Code Block) */
+  --color-code-bg: #1c1b19;
+  --color-code-header: #262522;
+  --color-code-gutter: #69645d;
+  --color-code-text: #ebe8e1;
+  --color-code-comment: #837d74;
+  --color-code-keyword: #e0825a;
+  --color-code-string: #88bd8c;
+  --color-code-type: #78a5db;
+  --color-code-fn: #ddb168;
+  --color-code-number: #c696d1;
+  --color-code-punct: #9b958b;
 }

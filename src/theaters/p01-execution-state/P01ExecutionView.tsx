@@ -11,60 +11,64 @@ import {
 
 const CLAUDE_CODE_INSIGHTS: VolumeTwoInsight[] = [
   {
-    tag: '外层入口',
+    tag: '双层生成器',
     tone: 'claude',
-    heading: 'QueryEngine 管历史、本地命令短路与 maxBudgetUsd',
+    heading: '内层 query() 是全场景唯一主循环，外层按场景决定是否加会话管理',
     points: [
       {
-        label: '输入预处理与短路',
-        text: '维护跨轮 mutableMessages。submitMessage() 第一次调用时重放 orphanedPermission，与 processUserInput() 分开。processUserInput() 解析斜杠命令和附件；shouldQuery = false 的本地命令（如 /clear）直接返回，不调模型。',
+        label: '为什么拆两层，谁直接调用内层',
+        text: '源码里真正运行 while (true) 循环的是内层 query()（query.ts），命令行交互界面与子 Agent 都直接读取它传出的事件；外层 QueryEngine（QueryEngine.ts）主要面向 SDK 与批处理脚本模式（如 claude -p），负责跨轮保存会话历史（mutableMessages）、解析斜杠命令与附件（像 /clear 这类本地命令设 shouldQuery = false，直接返回结果、不调用模型），并在调模型前先把用户输入写入本地 JSONL，避免发出后立刻中止导致无法恢复会话。',
       },
       {
-        label: '消费流与预算中断',
-        text: '通过 for await 消费内层 query() 的流式事件，并用 getTotalCost() 累计费用。达到 maxBudgetUsd，或 abortController 被触发时，外层 return，生成器沿调用链中止。REPL 也可以直接消费 query()。',
+        label: '为什么两层都用 async function*',
+        text: '异步生成器（async function*）配合 for await 有两个直接好处：一是模型吐字分片、工具执行进度和系统消息产生一条就通过 yield 传出一条，外层按自己的处理速度逐步读取，不会在内存里积压；二是外层在逐条接收事件时同步累计费用，一旦达到 maxBudgetUsd、格式校验（jsonSchema）重试超限或用户取消，外层只需 return，JS 生成器机制就会自动结束内层循环并触发内层 finally，统一关闭监控追踪并释放未完成的后台资源。',
       },
     ],
   },
   {
-    tag: '流式并发',
+    tag: '流式并发与后台查找',
     tone: 'claude',
-    heading: '内层 query.ts 在模型吐字期间并行预取记忆，并提前执行并发安全的工具',
+    heading: '让模型吐字、只读工具与后台查找同时推进，同时避免乱序与半截残留',
     points: [
       {
-        label: '后台记忆预取',
-        text: '请求前按需压缩上下文，流式生成期间后台经 startRelevantMemoryPrefetch() 并行检索相关记忆。',
+        label: 'StreamingToolExecutor 边吐字边跑安全工具',
+        text: '传统循环必须等整条回复吐完才开始执行工具；Claude Code 在流式阶段每解析完一个 tool_use 块就立刻交由 StreamingToolExecutor 调度。并发安全（isConcurrencySafe）的只读工具立即与模型吐字并行执行；遇到写操作则必须单独执行——等当前运行中的工具全部结束再启动，后面的工具也必须等它写完才能运行；最终结果仍按原调用顺序回填。并发失败时，只有 Bash 出错会经 siblingAbortController 一并中止同批正在执行的工具，读文件或网络读取失败不牵连其他工具。',
       },
       {
-        label: '流式提前执行工具',
-        text: 'StreamingToolExecutor 解析完一个 tool_use 块后，isConcurrencySafe(input) === true 就立即执行，否则独占排队。只有 Bash 出错时，siblingAbortController 才中止其他正在并行的工具；读文件和 WebFetch 失败不级联。',
+        label: '两类后台提前查找的时机区别',
+        text: '查找相关记忆（startRelevantMemoryPrefetch）只在进入 while (true) 循环前启动一次（因为单次提问在整轮内不变），每轮工具收尾时检查结果是否已返回，没回来就直接跳过留给下轮，绝不卡住主流程；查找相关技能与扩展工具则在每轮循环开头发起，把查询耗时藏在模型吐字与工具执行期间。',
       },
       {
-        label: '循环内自愈',
-        text: 'prompt_too_long（代码里记为 413）或 max_output_tokens 先扣留在 assistantMessages 里，不立刻 yield 给调用方。',
+        label: '高负载切换备用模型的干净撤回',
+        text: '单次模型流式请求内置备用模型切换：遇到高负载触发 FallbackTriggeredError 时，主循环立刻发出撤回标记（tombstone）清理此前已吐出的半截内容（避免残缺的思考内容因签名不完整导致下次请求报错），并调用 streamingToolExecutor.discard() 中止已起跑的工具、丢弃结果，再切换备用模型重发。',
       },
     ],
   },
   {
-    tag: '双分支流转',
+    tag: '状态机与退出检查',
     tone: 'claude',
-    heading: '有工具走 next_turn；无工具分支再查其余 6 个继续点',
+    heading: '用统一 State 与 7 种继续条件管理整个循环，区分工具推进、错误恢复与结束验收',
     points: [
       {
-        label: '工具分支',
-        text: '等待尾部工具跑完并按原调用顺序汇总结果，注入预取记忆、技能或文件变更附件，确认未超 maxTurns 后跳回下一轮。',
+        label: '工具分支的消息注入时机约束',
+        text: '主循环不轻信可能失准的 stop_reason === "tool_use"，而是以流式阶段实际收到 tool_use 块（needsFollowUp）作为唯一分叉依据。进入工具分支后，先等剩余未跑完的工具全部结束并拼齐全部 tool_result，再统一从全局队列取出运行中途排队的通知或插话、文件变更与后台查好的记忆和技能——必须卡在这一步，是因为模型 API 禁止在 tool_use 与 tool_result 之间穿插普通消息；最后刷新工具清单并校验 maxTurns，通过后将 State 推进到下一轮（next_turn）。',
       },
       {
-        label: '7 个继续点与结束边界',
-        text: '模型本轮不再发出 tool_use，只是请求结束本轮，并不代表任务已经完成。query() 共设 7 个 Continue Site，用 state.transition.reason 标记：有工具调用时走 next_turn；无工具分支里仍需依次核验——prompt_too_long 先走 collapse_drain_retry，再走 reactive_compact_retry；max_output_tokens 在特性 tengu_otk_slot_v1 打开且未设 CLAUDE_CODE_MAX_OUTPUT_TOKENS 时走 max_output_tokens_escalate（8,000 升至 64,000 重试一次），否则走 max_output_tokens_recovery（最多 3 次）；Stop Hook 验收不通过走 stop_hook_blocking；TOKEN_BUDGET 打开时可走 token_budget_continuation。只有全部检查放行，或外层触达 maxTurns / maxBudgetUsd / abortController 上限，循环才真正退出。',
+        label: '为什么可恢复错误必须先留住不发给外层',
+        text: '流式收到上下文超长（HTTP 413 / prompt_too_long）或输出截断（max_output_tokens）时，主循环会先把该错误消息留在 assistantMessages 里，不立刻通过 yield 传给外层。原因很直接：桌面端或 SDK 客户端一旦在流里看到带 error 字段的消息，就会立即判定失败并关闭会话，导致内层紧接着要做的自动恢复无人接收；只有恢复耗尽仍失败时，才把错误放出去。',
+      },
+      {
+        label: '无工具分支的 6 种继续条件与防死循环保护',
+        text: '模型本轮不再调用工具，只代表它请求结束，主循环仍按固定顺序做两道检查：① 自动恢复（4 种条件）：上下文超长时先应用已准备好的历史折叠，不行再立刻触发压缩重试；输出截断时先尝试调高输出上限重试一次，仍超限则注入续写提示最多 3 次。② 结束验收与预算继续（2 种条件）：运行结束前检查钩子（Stop Hook，未通过则携带错误发回给模型继续），以及在 Token 预算未用完时自动继续。若末尾本身已是未恢复的 API 错误，则直接跳过 Stop Hook 退出，避免“报错 → 钩子要求继续 → 再报错”的死循环。全部通过后，返回 10 类明确的退出原因（如 completed、max_turns 等）之一。',
       },
     ],
   },
   {
-    tag: '收尾与特点',
+    tag: '架构取舍',
     tone: 'neutral',
-    heading: '退出前保存 JSONL，单线紧凑换取极低延迟',
+    heading: '把所有流程合在一条主循环里换取极低响应延迟，也决定了扩展与多端协作的边界',
     summary:
-      '全部检查放行后汇总耗时、轮次、费用与权限拒绝记录并保存本地 JSONL。单线结构直观、体感延迟低，但重试、钩子与预算续跑耦合在一条大循环里，多端并发接入需在外部协调。',
+      '把上下文整理、流式并发、切换备用模型、错误自动恢复与结束验收合在同一条状态机循环里，使单会话端到端延迟极低、边界条件集中可控；代价是所有策略耦合在主循环内部，新增通用能力（如自定义重试或验收插件）需改动核心流程，多端并发接入同一会话也必须在外部协调——这正是 6.2 节 DeepSeek Harness 选择三层解耦与事件插件的出发点。',
   },
 ];
 
@@ -72,79 +76,75 @@ const DEEPSEEK_INSIGHTS: VolumeTwoInsight[] = [
   {
     tag: '三层解耦',
     tone: 'deepseek',
-    heading: 'AgentRegistry → AgentLoop → ReactLoopAgent 拆开入口、生命周期与执行体',
+    heading: 'AgentRegistry → AgentLoop → ReactLoopAgent 拆开入口、会话管理与实际循环',
     points: [
       {
-        label: '统一入口隔离权限',
-        text: 'AgentRegistry 面向 Web、CLI、SDK 与子代理提供 create() / resume()，返回 { agent, dispose } 隔开调用权与销毁权，并用 AsyncLocalStorage 追踪发起方。',
+        label: '隔开调用与关闭权限，自动记录调用发起方',
+        text: 'AgentRegistry 面向 Web、CLI、SDK 与子 Agent 提供统一的 create() / resume() 入口，返回 { agent, dispose } 把日常调用与关闭会话的权限分开（只有创建者能销毁）；同时通过 AsyncLocalStorage 在进程内自动传递发起方，深层工具执行与权限审批无需层层传参即可确认当前由哪个 Agent 发起。',
       },
       {
-        label: '可替换内核',
-        text: 'AgentLoop 负责初始化存储、崩溃恢复与有序清理，内部默认由 ReactLoopAgent 跑循环；替换 AgentLoop 插件即可切换自定义状态机，外部零改动。',
+        label: '会话管理与循环实现独立可换',
+        text: 'AgentLoop 作为可替换插件负责初始化会话存储、崩溃恢复与有序清理，内部默认创建并管理 ReactLoopAgent 运行主循环；如需切换自定义状态机，只需替换循环插件，外部调用方零改动。',
       },
     ],
   },
   {
     tag: '双队列与三状态',
     tone: 'deepseek',
-    heading: '持久化 Inbox 分流正常追问与中途插队，三状态防并发踩踏',
+    heading: '持久化收件箱分流三类输入，隐藏维护态既防并发冲突又防插件误判',
     points: [
       {
-        label: '双队列收件箱',
-        text: 'followup() 进入 next-turn，等当前 Turn 结束。steer() 进入 next-step，在步边界生效，空闲时也会唤醒。inject() 同样进入 next-step，但空闲时不唤醒。',
+        label: '三类输入全部先写入日志再读取',
+        text: '外部消息统一先写入持久化日志再入队：正常追问（followup）排入 next-turn，等当前轮次结束再开启新轮；中途插话（steer）进入 next-step，在下一步边界生效，空闲时也会立即唤醒循环；补充信息（inject）同样进入 next-step，但空闲时不主动唤醒，只留给后续步骤读取。',
       },
       {
-        label: '三态串行把关',
-        text: '内部维护 idle / maintenance / running 三态（对外仅暴露空闲与运行中）；压缩或取消收尾时到达的新消息记下唤醒标记，待维护结束自动衔接，既不冲突也不丢失。',
+        label: '为什么维护态对外仍显示空闲',
+        text: '循环内部维护空闲（idle）、维护中（maintenance）与运行中（running）三态，避免同一会话同时跑起两个主循环；但执行手动压缩或修复的维护态对外仍报告空闲，既能锁住会话防止与新对话冲突，又能避免监听 running → idle 的外部插件（如长任务自动继续、汇总子 Agent 结果）误判为一轮对话结束。维护期间新到的消息会记下“待唤醒”标记，等维护一结束就自动接着跑。',
       },
     ],
   },
   {
-    tag: '单步提交边界',
+    tag: '先写日志再调模型',
     tone: 'deepseek',
-    heading: '步前固定工具快照，回复先写日志拿序号再批量执行工具',
+    heading: '每步开始前固定清单、先写日志再生成只读请求，失败记审计日志并本步直接重试',
     points: [
       {
-        label: '固定步内快照',
-        text: '每步先经 ToolStep.capture() 固定工具清单，热更新留到下一步。重试时 firstAttempt 已为 false，本步用户提问不再写第二次；只有压缩改过的系统段才补写 system/message。',
+        label: '固定本步清单并设为只读防篡改',
+        text: '每步开始前先同时固定本步工具清单（ToolStep.capture）与模型选择（提供方、模型与推理强度），运行期热更新统一留到下一步生效。随后先把系统提示词的更新部分与本步输入写入只追加不改旧行的日志，再经 deriveMessages() 从日志重新生成发给模型的消息并设为只读（deepFreeze），防止外部插件私下改写历史导致“日志记录与真实发给模型的内容不一致”。',
       },
       {
-        label: '清晰持久化边界',
-        text: '流式阶段只推文本到界面、绝不提前跑工具；整条回复先经 live.settle() 写入不可改日志拿递增序号（seq），再统一过权限并批量执行工具。',
+        label: '流式不提前跑工具，失败不污染上下文',
+        text: '与 Claude Code 边吐字边并发跑工具不同，这里流式阶段只把文本推送给前端，绝不提前执行工具：完整回复必须先经 live.settle() 写入日志为 assistant/message 拿到递增编号（seq），再按本步固定的工具清单过权限并批量执行工具（工具执行完也可附带补充信息留给下一步，或直接标记本轮已完成）。若模型请求失败，这次失败记录会写入模型不可见的审计日志（assistant/attempt），再交给 agent/request-error 决定是否在本步内直接重试——重试不重跑每步前检查，也不重复写入用户提问。',
       },
     ],
   },
   {
-    tag: '事件插件与收尾',
-    tone: 'neutral',
-    heading: '策略全部外挂到生命周期事件，退出必写 turn/end',
+    tag: '事件插件与统一收尾',
+    tone: 'deepseek',
+    heading: '策略全部通过三类事件交给插件，只用「队列空不空」统一控制停机',
     points: [
       {
-        label: '插件挂载点与分工边界',
-        text: 'ReactLoopAgent 主循环本体只负责状态流转与发令，不内嵌压缩、重试或工具具体逻辑，而是把工作通过三域事件交出去：步前触发 agent/pre-step（压缩、提醒或拦截），报错派发 agent/request-error（退避重试或压缩后重试），模型不再调工具准备结束时触发 agent/turn-stopping（验收或目标插件可调 agent.steer() 把循环拉回下一步）。',
+        label: '三个事件扩展点保持循环本体极简',
+        text: 'ReactLoopAgent 本体不内嵌压缩、重试或验收规则，而是把这些策略交给三个生命周期事件：每步开始前触发 agent/pre-step（压缩历史、注入提醒或拒绝进入），报错派发 agent/request-error（等待后重试或压缩后重试），模型不再调工具准备结束时触发 agent/turn-stopping（验收或长任务插件如需继续，只需调用 steer() 写入 next-step，队列非空即自动继续下一步，队列空才真正结束）。',
       },
       {
-        label: '明确终态收尾',
-        text: '循环里写出的 turn/end.reason.kind 是 completed、max-tokens、blocked、aborted、error 之一。崩溃恢复另补 interrupted，fork 种子另写 forked。写完后若 Inbox 还有 followup 就开下一轮，否则回到 idle。',
+        label: '未开始即失败时自动退回队列，退出必写 turn/end',
+        text: '若在 step/start 写入日志前就因报错或取消中断，收件箱会把已取出但尚未开始的消息自动退回 next-turn 队头防丢失；每轮退出无论成败都必写 turn/end（记录 completed、max-tokens、blocked、aborted、error 五类原因），随后自动检查收件箱，有待办立刻开下一轮，清空才切回空闲。',
       },
     ],
   },
   {
-    tag: '主循环职责边界',
+    tag: '双路线对照小结',
     tone: 'accent',
-    heading: '两条主循环都不亲自思考或碰磁盘，它们只负责调度并把活交给 5 类角色',
+    heading: '两条主循环职责相同，核心分叉在于「极低延迟一体循环」vs「先写日志再调模型的插件架构」',
     points: [
       {
-        label: '1 次任务（Turn）≠ 1 次模型回答（Step）',
-        text: '每次调模型都是无状态的文本生成，只要模型输出 tool_use，主循环就必须停下来执行工具、回填 tool_result 再发起下一轮模型推理（例如读 2 个文件，同轮并发发出也要答 2 次，串行依赖则答 3 次；详见第 08 章）。',
+        label: '共同边界',
+        text: '1 次用户任务（Turn）往往包含多次模型问答（Step）；两条主循环都不亲自思考或碰磁盘，只负责按顺序调度上下文压缩、模型生成、工具权限执行、会话存储以及监控与超限停止，并由「模型不再调工具 → 运行时自动恢复与外部验收 → 达到上限或用户取消时强制停止」三层条件共同决定何时结束。',
       },
       {
-        label: '主循环按顺序委托的 5 类模块',
-        text: '① 上下文与压缩模块（保持前缀缓存、按长度裁剪与摘要，第 07 章）；② LLM 推理服务（无状态生成文本与 tool_use，第 01–04 章）；③ 工具与权限沙箱（校验、审批、并发/独占执行与截断存盘，第 08–09 章）；④ 会话存储与投影（写入 JSONL / .jsonl.zstd 并区分视图）；⑤ 钩子与监控护栏（报错重试、结束验收、上限终止与 Trace 上报，第 11–12 章）。',
-      },
-      {
-        label: 'Agent 如何判断任务已完成（三层终止判定）',
-        text: '并没有单一的“完成度指标”，而是由三层条件共同决定：① 模型本轮不再发出 tool_use，仅表示请求结束本轮；② 运行时检查是否属于 max_tokens 截断、413 超限、外部验收未通过（Claude Code 的 Stop Hook 阻断 / DSH 的 agent/turn-stopping 调 agent.steer()）或中途收到新纠偏消息，命中任一项都会继续下一轮；③ 若模型反复调用工具无法收敛，则由 maxTurns、maxBudgetUsd、用户取消或不可恢复错误强制终止并补齐缺失的工具结果。',
+        label: '工程取舍',
+        text: 'Claude Code 把流式并发、错误留住重试与 7 种继续条件合在一条紧凑循环里，换取极低响应延迟与紧密的模型控制；DeepSeek Harness 用“先写日志生成只读请求 + 完整回复写入日志后再执行工具”的轻微延迟，换取多端并发安全、完整历史回放，以及不用改主循环就能挂载各类插件的扩展能力。',
       },
     ],
   },
@@ -176,8 +176,8 @@ const STATE_INSIGHTS: VolumeTwoInsight[] = [
         text: '消息、队列变更与工具结果均只追加写入 .jsonl.zstd（可选 SQLite），严守「凡模型可见，必先写入日志」。',
       },
       {
-        label: '双视图无损读取',
-        text: '压缩不改旧行，只追加 surfaceOp: { op: "replace", startSeq, endSeq }。deriveMessages() 按 surface 读给模型，并 deepFreeze。界面用 append 事件保留原文。关掉再打开后仍从完整日志重算，界面翻得到原文，模型继续套用替换。',
+        label: '一份日志，两种读法',
+        text: '压缩不改旧行，只在末尾追加一条区间替换记录（surfaceOp: replace，标明用摘要替换掉哪几条旧消息）。发给模型时由 deriveMessages() 套用替换并设为只读（deepFreeze）；界面则直接读取所有新增原文（append 事件）。关掉再打开后仍从完整日志重算，界面翻得到原文，模型继续套用替换。',
       },
     ],
   },
@@ -187,12 +187,12 @@ const STATE_INSIGHTS: VolumeTwoInsight[] = [
     heading: '日志里的内容模型都能看到吗？磁盘全量账本 ≠ 模型可见上下文',
     points: [
       {
-        label: 'DeepSeek Harness 显式类型隔离',
-        text: '在编译期就把日志事件严格分成两类：只有 5 种模型可见消息事件（surface：system/message、developer/message、user/message、assistant/message、tool/result）允许进入 surface.nodes 并由 deriveMessages() 组装发给模型，且被 surfaceOp: replace 替换掉的旧消息模型不可见；其余控制与审计事件（turn/start、turn/end、step/start、request/header、assistant/attempt、tool/call、agent/inbox/spliced、compaction/start 等）只留在日志与投影里，模型一律看不到。',
+        label: 'DeepSeek Harness 按事件类型严格隔离',
+        text: '在代码里把日志事件严格分成两类：只有 5 种对话消息事件（system/message、developer/message、user/message、assistant/message、tool/result）会由 deriveMessages() 组装发给模型，且已被替换摘要覆盖的旧消息模型不可见；其余控制与审计记录（如 turn/start、turn/end、step/start、request/header、assistant/attempt、tool/call、收件箱变更与压缩记录）只留在磁盘日志和内部状态视图里，模型一律看不到。',
       },
       {
-        label: 'Claude Code 过滤投影 + 双向盲区',
-        text: '本地 JSONL 同样保留全量黑匣子（包括 compact_boundary 之前的原文、progress、api_error、tombstone 与完整工具记录），但发给 API 前必须经 getMessagesAfterCompactBoundary() 与多级压缩筛选。反过来，也有模型每轮必读、但聊天界面默认不摊开的内容：系统提示词、工具 JSON Schema、压缩替换摘要、后台预取记忆附件，以及 DSH 在工具列表变更时插入的 developer/message。',
+        label: 'Claude Code 过滤读取 + 界面与模型的双向差异',
+        text: '本地 JSONL 同样保留全量记录（包括 compact_boundary 之前的原文、工具进度、api_error、撤回标记与完整工具结果），但发给 API 前必须经 getMessagesAfterCompactBoundary() 与多级压缩筛选。反过来，也有模型每轮必读、但聊天界面默认不摊开的内容：系统提示词、工具参数定义（JSON Schema）、压缩摘要、后台查好的记忆，以及 DeepSeek Harness 在工具列表变更时插入的 developer/message。',
       },
     ],
   },
@@ -213,19 +213,19 @@ const RECOVERY_INSIGHTS: VolumeTwoInsight[] = [
     points: [
       {
         label: 'Claude Code · 换备用模型',
-        text: '高需求触发 FallbackTriggeredError 时，清掉这次半截回复，给已经出现的 tool_use 补一条错误结果，丢掉还没跑完的工具，换模型重发。',
+        text: '高负载触发 FallbackTriggeredError 时，清掉这次半截回复，给已经出现的 tool_use 补一条错误结果，丢掉还没跑完的工具，换备用模型重发。',
       },
       {
         label: 'Claude Code · 上下文超长',
-        text: '413 先提交已经暂存的折叠，再做一次反应式压缩，然后重试。压缩没成功就把错误交出去，不再跑 Stop Hook。',
+        text: '遇到上下文超长（HTTP 413）时，先应用已准备好的历史折叠，不够再立刻做一次压缩并重试。压缩仍失败就把错误交给外层，不再运行结束前检查钩子（Stop Hook）。',
       },
       {
         label: 'Claude Code · 输出被截断',
-        text: '特性 tengu_otk_slot_v1 打开、且没有 CLAUDE_CODE_MAX_OUTPUT_TOKENS 时，同一请求从 8,000 提到 64,000 重试一次。否则插入一条让模型从切断处继续的消息，最多 3 次。',
+        text: '未固定输出上限且开启自动扩容时，会把单次输出上限从 8,000 调高到 64,000 重试一次；否则插入一条续写提示，让模型从断开处接着输出，最多 3 次。',
       },
       {
         label: 'DeepSeek Harness',
-        text: '失败的流写入 assistant/attempt，不进入模型上下文。agent/request-error 交给插件处理：llm-retry 遇到 429 先退避再重试；compaction-basic 要确认上下文确实变短，才允许重试。',
+        text: '这次失败记录写入模型不可见的审计日志（assistant/attempt），再交给 agent/request-error 插件处理：重试插件（llm-retry）遇到限流（429）先等待再重试；压缩插件（compaction-basic）必须确认压缩后上下文确实变短，才允许重试。',
       },
     ],
   },
@@ -236,11 +236,11 @@ const RECOVERY_INSIGHTS: VolumeTwoInsight[] = [
     points: [
       {
         label: 'Claude Code',
-        text: '中止当前请求和正在跑的命令。还没配上结果的 tool_use，由执行器补一条错误结果；没走流式执行器时，结果文本是 Interrupted by user。',
+        text: '中止当前请求和正在跑的命令。还没配上结果的 tool_use，由工具执行器补一条错误结果；没走流式执行器时，结果文本是 Interrupted by user。',
       },
       {
         label: 'DeepSeek Harness',
-        text: '还在吐字、工具调用还没落盘时，interruptedBlocks() 丢掉这些调用，只保留已经生成的文字。工具调用已经写入日志后，ToolCallRecovery 给缺结果的调用补上 tool/result。还没开始的消息退回 next-turn 队头。',
+        text: '还在吐字、工具调用还没写入日志时，interruptedBlocks() 丢掉这些调用，只保留已经生成的文字。工具调用已经写入日志后，ToolCallRecovery 给缺结果的调用补上 tool/result。还没开始的消息退回 next-turn 队头。',
       },
     ],
   },
@@ -251,11 +251,11 @@ const RECOVERY_INSIGHTS: VolumeTwoInsight[] = [
     points: [
       {
         label: 'Claude Code',
-        text: '重启读取 JSONL，沿 parentUuid 接上已经落盘的会话链。第 6.3 节里的 compact_boundary 仍会把链停住。若上次停在一个还没答完的权限询问上，QueryEngine 只在第一次 submitMessage() 重放它，用过即清空。',
+        text: '重启读取 JSONL，沿 parentUuid 接上已经保存的会话链。第 6.3 节里的 compact_boundary 仍会把链停住。若上次停在一个还没答完的权限询问上，QueryEngine 只在第一次 submitMessage() 时重新弹出一次确认，处理完即清空。',
       },
       {
         label: 'DeepSeek Harness',
-        text: '启动先进入 maintenance，把还没刷到磁盘的后缀写完，不删已有日志。未闭合的 Turn 补上 turn/end，reason.kind 为 interrupted。inbox.restoreInterrupted() 再把当时已经取出、还没写进 step/start 的消息放回 next-turn 队头。',
+        text: '启动时先进入维护态（maintenance），把崩溃前尚未写完的尾部日志补写落盘，不删已有记录；给上次意外中断、没正常结束的那一轮补写 turn/end（原因为 interrupted）；再由 inbox.restoreInterrupted() 把当时已取出、还没写进 step/start 的消息退回 next-turn 队头。',
       },
     ],
   },
@@ -268,8 +268,8 @@ export function P01ExecutionView() {
         id="sec-cc-loop"
         numberLabel="6.1"
         shortLabel="Claude Code 的主循环"
-        title="两层异步生成器如何串联输入预处理、流式并发工具、7 个继续点与 maxBudgetUsd？"
-        lead="拆解 Claude Code 从用户输入到保存返回的完整链路，看它如何用异步生成器把流式输出、并发安全的工具和预算控制收束在一条直线上。"
+        title="统一内层 query() 与外层会话管理：如何用异步生成器串联流式并发、错误恢复与超限停止？"
+        lead="Claude Code 把全部核心循环收束在单个 async function* while (true) 里：命令行交互界面与子 Agent 直接读取它的输出，SDK 与批处理脚本模式再在外层加一层 QueryEngine。理解这条主循环，关键在于抓住双层分工、边吐字边跑安全工具、中途消息注入时机，以及无工具分支的错误留住与退出检查。"
         isFirst
         figure={<ClaudeCodeLoopSvg />}
         insights={CLAUDE_CODE_INSIGHTS}
@@ -279,8 +279,8 @@ export function P01ExecutionView() {
         id="sec-dsh-loop"
         numberLabel="6.2"
         shortLabel="DeepSeek Harness 的主循环"
-        title="AgentRegistry、AgentLoop 与 ReactLoopAgent 如何分层协作，并通过双队列与事件插件驱动循环？"
-        lead="为承接多端并发消息、运行中途纠偏与可替换执行内核，DeepSeek Harness 将入口、生命周期与循环体拆成三层，并用持久化双队列和事件插件保持本体极简。"
+        title="三层解耦、先写日志与事件插件：如何承接多端并发并把主循环本体保持极简？"
+        lead="面对多端同时发消息、运行中途插话与可替换循环实现的需求，DeepSeek Harness 走了与 Claude Code 截然不同的路线：把入口、会话管理与实际循环拆成三层，用持久化双队列和三状态机制防并发冲突，坚持「先写日志、再生成只读请求」，并把压缩、重试与验收全部通过事件交给插件处理。"
         figure={<DeepSeekLoopSvg />}
         insights={DEEPSEEK_INSIGHTS}
       />

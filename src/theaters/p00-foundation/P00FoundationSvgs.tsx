@@ -325,7 +325,7 @@ export function AgentHarnessMapSvg() {
     { ch: '第 08 章', name: '工具与扩展编排', desc: '按需加载 · 流式并发 / PTC · MCP', x: 470, y: 158 },
     { ch: '第 09 章', name: '权限与安全审批', desc: '规则链 · OS 沙箱 · AI 审核', x: 688, y: 158 },
     { ch: '第 10 章', name: '记忆检索与技能', desc: '双层索引 · 跨会话检索 · 技能披露', x: 142, y: 244 },
-    { ch: '第 11 章', name: '多 Agent 与长任务', desc: '子代理隔离 · Worktree · 自治调度', x: 360, y: 244 },
+    { ch: '第 11 章', name: '多 Agent 与长任务', desc: '子 Agent 隔离 · Worktree · 自治调度', x: 360, y: 244 },
     { ch: '第 12 章', name: '可观测与评测', desc: 'Span 归因 · 脱敏 · 无密钥回放', x: 578, y: 244 },
   ];
 
@@ -810,7 +810,7 @@ export function EvolutionRoadmapSvg() {
       </text>
       <rect x="484" y="110" width="176" height="84" rx="11" fill="var(--color-bg-surface)" />
       <text x="496" y="132" fill="var(--color-text-secondary)" fontSize="10.4" fontFamily={FONT}>
-        · 只读探索外派子代理隔噪声
+        · 只读探索外派子 Agent 隔噪声
       </text>
       <text x="496" y="152" fill="var(--color-text-secondary)" fontSize="10.4" fontFamily={FONT}>
         · 专职领域按 Handoff 清晰交接

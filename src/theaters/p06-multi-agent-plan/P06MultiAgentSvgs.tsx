@@ -35,7 +35,7 @@ export function SubagentDelegationSvg({ scene }: { scene: SubagentScene }) {
       viewBox="0 0 920 356"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="子代理演进图解：展示单代理上下文塞爆、空白隔离与分叉复用对比，以及满额排队引发死锁的原理"
+      aria-label="子 Agent 演进图解：展示单 Agent 上下文塞爆、空白隔离与分叉复用对比，以及满额排队引发死锁的原理"
     >
       <defs>
         <marker id={arrDark} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -145,7 +145,7 @@ export function SubagentDelegationSvg({ scene }: { scene: SubagentScene }) {
         <>
           <rect x="16" y="10" width="888" height="34" rx="11" fill={okSoft} />
           <text x="460" y="31" textAnchor="middle" fill={ok} fontSize="11.2" fontWeight="700" fontFamily={FONT}>
-            破局：把子任务拆给子代理 —— 按需选「空白启动隔噪声」或「分叉复用热缓存」
+            破局：把子任务拆给子 Agent —— 按需选「空白启动隔噪声」或「分叉复用热缓存」
           </text>
 
           {/* Main Agent Box */}
@@ -259,7 +259,7 @@ export function SubagentDelegationSvg({ scene }: { scene: SubagentScene }) {
         <>
           <rect x="16" y="10" width="888" height="34" rx="11" fill={warnSoft} />
           <text x="460" y="31" textAnchor="middle" fill={warn} fontSize="11.2" fontWeight="700" fontFamily={FONT}>
-            深水区陷阱：限制活跃子代理上限后，如果名额满时让新请求“排队等待”，就会造成死锁！
+            深水区陷阱：限制活跃子 Agent 上限后，如果名额满时让新请求“排队等待”，就会造成死锁！
           </text>
 
           {/* Left: Deadlock when queueing */}
@@ -305,7 +305,7 @@ export function SubagentDelegationSvg({ scene }: { scene: SubagentScene }) {
           {/* Deadlock Cycle Boxes */}
           <rect x="36" y="176" width="166" height="66" rx="11" fill={dangerSoft} stroke={danger} strokeWidth="1.2" />
           <text x="119" y="198" textAnchor="middle" fill={danger} fontSize="9.8" fontWeight="800" fontFamily={FONT}>
-            子代理 A（占着槽 1）
+            子 Agent A（占着槽 1）
           </text>
           <text x="119" y="216" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.7" fontFamily={FONT}>
             派完孙子 B 后挂起等待
@@ -337,7 +337,7 @@ export function SubagentDelegationSvg({ scene }: { scene: SubagentScene }) {
 
           <rect x="32" y="270" width="404" height="56" rx="10" fill={dangerSoft} />
           <text x="234" y="293" textAnchor="middle" fill={danger} fontSize="9.8" fontWeight="800" fontFamily={FONT}>
-            结果：A 不放槽、B 启不动，整棵代理树永久卡死
+            结果：A 不放槽、B 启不动，整棵 Agent 树永久卡死
           </text>
           <text x="234" y="313" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.9" fontFamily={FONT}>
             这在操作系统里是典型的「占有并等待」环形死锁
@@ -358,7 +358,7 @@ export function SubagentDelegationSvg({ scene }: { scene: SubagentScene }) {
             1. 限制嵌套深度（默认最多 1 层）
           </text>
           <text x="498" y="151" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-            默认只允许主代理派一层子代理，防止子代理层层嵌套失控扩张
+            默认只允许主 Agent 派一层子 Agent，防止子 Agent 层层嵌套失控扩张
           </text>
 
           <rect x="484" y="186" width="404" height="64" rx="11" fill={okSoft} stroke={ok} strokeWidth="1" />
@@ -366,7 +366,7 @@ export function SubagentDelegationSvg({ scene }: { scene: SubagentScene }) {
             2. 活跃满额（默认 8）立刻报错拒绝，绝不排队
           </text>
           <text x="498" y="227" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-            根代理不占名额；第 9 个请求马上失败，倒逼先等已有任务收尾或复用现有节点
+            根 Agent 不占名额；第 9 个请求马上失败，倒逼先等已有任务收尾或复用现有节点
           </text>
 
           <rect x="484" y="262" width="404" height="64" rx="11" fill="var(--color-bg-surface)" />
@@ -374,7 +374,7 @@ export function SubagentDelegationSvg({ scene }: { scene: SubagentScene }) {
             3. 完工即休眠释放名额，需要追问再按需恢复
           </text>
           <text x="498" y="303" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-            本地子代理完工且无待处理输入后退内存还名额，发消息可按需恢复
+            本地子 Agent 完工且无待处理输入后退内存还名额，发消息可按需恢复
           </text>
         </>
       )}
@@ -406,7 +406,7 @@ export function TeamCollaborationSvg({ scene }: { scene: TeamScene }) {
       viewBox="0 0 920 364"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="多代理团队协作图解：对比无保护并发协作引发的任务覆盖、文件冲突与跨会话越权事故，以及锁机制、目录隔离与安全边界解法"
+      aria-label="多 Agent 团队协作图解：对比无保护并发协作引发的任务覆盖、文件冲突与跨会话越权事故，以及锁机制、目录隔离与安全边界解法"
     >
       <defs>
         <marker id={arrDanger} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -772,10 +772,10 @@ export function DynamicWorkflowSvg({ scene }: { scene: WorkflowScene }) {
             DeepSeek Harness（workflow-ptc）真实护栏
           </text>
           <text x="498" y="213" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-            • 单批最多 4,096 项、总计上限 1,000 子代理、并发默认按 CPU 核数解析
+            • 单批最多 4,096 项、总计上限 1,000 子 Agent、并发默认按 CPU 核数解析
           </text>
           <text x="498" y="231" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-            • 复用 Node PTC 沙箱与文件策略；中止时立刻停进程并清理在途子代理
+            • 复用 Node PTC 沙箱与文件策略；中止时立刻停进程并清理在途子 Agent
           </text>
 
           <rect x="484" y="256" width="404" height="70" rx="10" fill="var(--color-bg-surface)" />
@@ -783,7 +783,7 @@ export function DynamicWorkflowSvg({ scene }: { scene: WorkflowScene }) {
             单点失败隔离 + JSON Schema 校验
           </text>
           <text x="498" y="297" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-            • 强制子代理按约定结构交卷，前一步产出直接安全喂给下一步
+            • 强制子 Agent 按约定结构交卷，前一步产出直接安全喂给下一步
           </text>
           <text x="498" y="315" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
             • 第 37 个文件偶发失败自动收敛为 null，绝不把其余 49 个一起带崩
@@ -1043,7 +1043,7 @@ export function AutonomyRuntimeSvg({ scene }: { scene: AutonomyScene }) {
             防风险 1 · 目标续行
           </text>
           <text x="166" y="85" fill="var(--color-text-primary)" fontSize="10.8" fontWeight="800" fontFamily={FONT}>
-            DeepSeek Harness 目标续行驱动器：主子代理全空闲才推进 + 三道硬停机护栏
+            DeepSeek Harness 目标续行驱动器：主/子 Agent 全空闲才推进 + 三道硬停机护栏
           </text>
           <rect x="30" y="102" width="276" height="32" rx="8" fill="var(--color-bg-surface)" />
           <text x="168" y="122" textAnchor="middle" fill="var(--color-text-primary)" fontSize="9" fontWeight="700" fontFamily={FONT}>

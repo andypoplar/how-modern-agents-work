@@ -245,7 +245,7 @@ export function MemoryRetrievalSvg() {
     {
       y: 366,
       step: '④ 回合后补提',
-      title: '共享热缓存的子代理后台写回记忆',
+      title: '共享热缓存的子 Agent 后台写回记忆',
       desc: '主对话已写则跳过；写入权限锁死在记忆目录',
       hi: false,
       done: true,
@@ -621,7 +621,7 @@ export function SkillIsolationPresetSvg() {
       viewBox="0 0 920 384"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="长会话三大实战翻车与解法对照图：Claude Code 通过子代理隔离解决噪声污染、通过压缩后重注入解决遗忘；DeepSeek Harness 通过版本引用计数解决预设热更新打断老会话"
+      aria-label="长会话三大实战翻车与解法对照图：Claude Code 通过子 Agent 隔离解决噪声污染、通过压缩后重注入解决遗忘；DeepSeek Harness 通过版本引用计数解决预设热更新打断老会话"
     >
       <defs>
         <marker id={arrCC} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -671,7 +671,7 @@ export function SkillIsolationPresetSvg() {
         重型探索 · context: fork
       </text>
       <text x="252" y="128" fill="var(--color-text-primary)" fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        派独立子代理隔绝噪声
+        派独立子 Agent 隔绝噪声
       </text>
       <text x="252" y="148" fill="var(--color-text-secondary)" fontSize="8.9" fontFamily={FONT}>
         在独立窗口跑完所有搜索与
@@ -702,7 +702,7 @@ export function SkillIsolationPresetSvg() {
         • 全部重新注入技能总预算上限 25,000 Token
       </text>
       <text x="44" y="339" fill="var(--color-text-muted)" fontSize="9" fontFamily={FONT}>
-        • 按代理编号隔离父子记录，长会话后半程依然守规矩
+        • 按 Agent 编号隔离父子记录，长会话后半程依然守规矩
       </text>
 
       {/* RIGHT PANEL: DeepSeek Harness — Solving Hot Reload Disruption */}
@@ -727,7 +727,7 @@ export function SkillIsolationPresetSvg() {
         声明式角色预设（如 standard / ptc / minimal / cordis）
       </text>
       <text x="496" y="129" fill="var(--color-text-primary)" fontSize="9.3" fontFamily={FONT}>
-        将提示词、工具集与技能打包，会话和子代理均可按 ID 选用
+        将提示词、工具集与技能打包，会话和子 Agent 均可按 ID 选用
       </text>
       <text x="496" y="148" fill="var(--color-text-muted)" fontSize="8.9" fontFamily={FONT}>
         重复 ID 启动即报错，每次挂载独立建版本并统计活跃使用者数

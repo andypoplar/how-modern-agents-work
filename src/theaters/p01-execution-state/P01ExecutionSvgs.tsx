@@ -4,465 +4,577 @@ const FONT = 'var(--font-sans)';
 const MONO = 'var(--font-mono)';
 
 /* ==========================================================================
-   6.1 Claude Code Main Loop: QueryEngine + query() Two-Layer Async Generator
-   viewBox: 920 × 404 — Every box connected by explicit flow arrows
+   6.1 Claude Code Main Loop: Minimal Two-Tone (Warm Neutral + Claude Terracotta)
+   viewBox: 920 × 456 — Clear 2-layer architecture + single uncluttered loop ring
    ========================================================================== */
 export function ClaudeCodeLoopSvg() {
   const uid = useId().replace(/:/g, '');
   const cc = 'var(--color-brand-claude)';
   const ccSoft = 'var(--color-brand-claude-soft)';
-  const warn = 'var(--color-warning)';
-  const warnSoft = 'var(--color-warning-soft)';
-  const ok = 'var(--color-success)';
-  const okSoft = 'var(--color-success-soft)';
-  const danger = 'var(--color-danger)';
-  const dangerSoft = 'var(--color-danger-soft)';
+  const bgNested = 'var(--color-bg-nested)';
+  const bgSurface = 'var(--color-bg-surface)';
+  const bgSubtle = 'var(--color-bg-subtle)';
+  const ink = 'var(--color-text-primary)';
+  const ink2 = 'var(--color-text-secondary)';
+  const muted = 'var(--color-text-muted)';
+  const border = 'var(--color-border-strong)';
 
   const arrCC = `p01-cc-m-${uid}`;
-  const arrOk = `p01-cc-ok-${uid}`;
-  const arrWarn = `p01-cc-w-${uid}`;
-  const arrDanger = `p01-cc-d-${uid}`;
+  const arrInk = `p01-cc-i-${uid}`;
+  const arrMuted = `p01-cc-u-${uid}`;
 
   return (
     <svg
-      viewBox="0 0 920 438"
+      viewBox="0 0 920 456"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="Claude Code 主循环架构流程图：外部用户输入进入外层 QueryEngine 会话与预算控制，再进入内层 query() while(true) 异步生成器循环"
+      aria-label="Claude Code 主循环架构图：外层 QueryEngine 或直接调用内层 query() 异步生成器，经准备上下文、流式调模型与并发执行工具、有工具继续与无工具结束前检查两分支，最终退出返回"
     >
       <defs>
         <marker id={arrCC} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M 1 1 L 9 5 L 1 9 z" fill={cc} />
         </marker>
-        <marker id={arrOk} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 1 1 L 9 5 L 1 9 z" fill={ok} />
+        <marker id={arrInk} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 1 1 L 9 5 L 1 9 z" fill={ink} />
         </marker>
-        <marker id={arrWarn} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 1 1 L 9 5 L 1 9 z" fill={warn} />
-        </marker>
-        <marker id={arrDanger} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
-          <path d="M 1 1 L 9 5 L 1 9 z" fill={danger} />
+        <marker id={arrMuted} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 1 1 L 9 5 L 1 9 z" fill={muted} />
         </marker>
       </defs>
 
-      {/* External Caller (OUTSIDE QueryEngine.ts) */}
-      <rect x="30" y="8" width="124" height="48" rx="12" fill="var(--color-bg-surface)" stroke={cc} strokeWidth="1.2" />
-      <text x="92" y="29" textAnchor="middle" fill="var(--color-text-primary)" fontSize="11.5" fontWeight="800" fontFamily={FONT}>
-        用户输入
-      </text>
-      <text x="92" y="46" textAnchor="middle" fill="var(--color-text-muted)" fontSize="9.2" fontFamily={FONT}>
-        提问 / 命令 / 附件
-      </text>
-      <text x="170" y="36" fill="var(--color-text-secondary)" fontSize="10.8" fontWeight="600" fontFamily={FONT}>
-        外部调用入口（CLI / IDE / Web / SDK，交互终端 REPL 也可跳过外层直连内层 query()）
-      </text>
-
-      {/* Outer Container: QueryEngine.ts (Session Layer) */}
-      <rect x="16" y="74" width="888" height="354" rx="18" fill="var(--color-bg-nested)" />
-      <rect x="194" y="84" width="166" height="24" rx="12" fill={ccSoft} />
-      <text x="277" y="99.5" textAnchor="middle" fill={cc} fontSize="10.8" fontWeight="800" fontFamily={MONO}>
+      {/* ================================================================
+          TOP LAYER: Outer Shell (QueryEngine) vs Direct Callers (REPL / Subagents)
+         ================================================================ */}
+      {/* Left: QueryEngine Outer Shell */}
+      <rect x="16" y="8" width="574" height="84" rx="14" fill={bgNested} />
+      <rect x="28" y="16" width="136" height="20" rx="10" fill={bgSubtle} />
+      <text x="96" y="29.5" textAnchor="middle" fill={ink} fontSize="9.6" fontWeight="800" fontFamily={MONO}>
         外层 · QueryEngine.ts
       </text>
-      <text x="372" y="100" fill="var(--color-text-secondary)" fontSize="11" fontWeight="600" fontFamily={FONT}>
-        管理跨轮会话历史、实时累计费用（maxBudgetUsd）与结束保存
+      <text x="174" y="29.5" fill={ink2} fontSize="9.6" fontWeight="600" fontFamily={FONT}>
+        SDK / 批处理脚本模式使用 · 负责保存跨轮历史与会话日志
       </text>
 
-      {/* Incoming Arrow from External User Input crossing into QueryEngine.ts */}
-      <line x1="92" y1="56" x2="92" y2="188" stroke={cc} strokeWidth="1.8" markerEnd={`url(#${arrCC})`} />
-      <rect x="64" y="114" width="56" height="18" rx="9" fill="var(--color-bg-nested)" />
-      <text x="92" y="126.5" textAnchor="middle" fill={cc} fontSize="9.2" fontWeight="700" fontFamily={FONT}>
-        传入请求
+      {/* 3 Compact Steps inside QueryEngine */}
+      <rect x="28" y="44" width="164" height="38" rx="8" fill={bgSurface} />
+      <text x="110" y="59.5" textAnchor="middle" fill={ink} fontSize="9.8" fontWeight="700" fontFamily={FONT}>
+        1. 解析输入与本地命令
+      </text>
+      <text x="110" y="73.5" textAnchor="middle" fill={muted} fontSize="8.8" fontFamily={FONT}>
+        本地命令直接返回，不调模型
       </text>
 
-      {/* Left Column inside QueryEngine: Preprocess -> Local Short-circuit + Budget Brake */}
-      <rect x="30" y="194" width="124" height="62" rx="12" fill="var(--color-bg-surface)" />
-      <text x="92" y="217" textAnchor="middle" fill="var(--color-text-primary)" fontSize="11" fontWeight="700" fontFamily={FONT}>
-        1. 输入预处理
+      <line x1="192" y1="63" x2="206" y2="63" stroke={muted} strokeWidth="1.4" markerEnd={`url(#${arrMuted})`} />
+
+      <rect x="212" y="44" width="156" height="38" rx="8" fill={bgSurface} />
+      <text x="290" y="59.5" textAnchor="middle" fill={ink} fontSize="9.8" fontWeight="700" fontFamily={FONT}>
+        2. 先保存用户输入
       </text>
-      <text x="92" y="235" textAnchor="middle" fill="var(--color-text-muted)" fontSize="9.2" fontFamily={MONO}>
-        processUserInput()
-      </text>
-      <text x="92" y="248" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8.8" fontFamily={FONT}>
-        斜杠命令与附件
+      <text x="290" y="73.5" textAnchor="middle" fill={muted} fontSize="8.8" fontFamily={FONT}>
+        调模型前写 JSONL 防丢失
       </text>
 
-      {/* Short-circuit arrow down for local commands */}
-      <line x1="92" y1="256" x2="92" y2="288" stroke={ok} strokeWidth="1.5" strokeDasharray="4 3" markerEnd={`url(#${arrOk})`} />
-      <text x="99" y="276" fill={ok} fontSize="9" fontWeight="700" fontFamily={FONT}>
-        纯本地命令
+      <line x1="368" y1="63" x2="382" y2="63" stroke={muted} strokeWidth="1.4" markerEnd={`url(#${arrMuted})`} />
+
+      <rect x="388" y="44" width="190" height="38" rx="8" fill={ccSoft} />
+      <text x="483" y="59.5" textAnchor="middle" fill={cc} fontSize="9.8" fontWeight="800" fontFamily={FONT}>
+        3. 接收事件流与超限停止
+      </text>
+      <text x="483" y="73.5" textAnchor="middle" fill={ink2} fontSize="8.8" fontFamily={FONT}>
+        超预算或取消时 return 停止内层
       </text>
 
-      <rect x="30" y="294" width="124" height="48" rx="11" fill={okSoft} />
-      <text x="92" y="314" textAnchor="middle" fill={ok} fontSize="10.4" fontWeight="700" fontFamily={FONT}>
-        直接短路返回
+      {/* Right: Direct Callers */}
+      <rect x="606" y="8" width="298" height="84" rx="14" fill={bgNested} stroke={border} strokeWidth="1" strokeDasharray="4 3" />
+      <rect x="618" y="16" width="76" height="20" rx="10" fill={bgSubtle} />
+      <text x="656" y="29.5" textAnchor="middle" fill={ink} fontSize="9.6" fontWeight="800" fontFamily={FONT}>
+        直接调用
       </text>
-      <text x="92" y="331" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        /clear 不调模型
-      </text>
-
-      {/* Budget Hard-Stop Guard box at bottom-left */}
-      <rect x="30" y="356" width="124" height="56" rx="11" fill={dangerSoft} />
-      <text x="92" y="379" textAnchor="middle" fill={danger} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
-        预算 / Ctrl+C 刹车
-      </text>
-      <text x="92" y="397" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        外层 return 级联中止
+      <text x="704" y="29.5" fill={muted} fontSize="9.4" fontWeight="600" fontFamily={FONT}>
+        不经外层 QueryEngine
       </text>
 
-      {/* Arrow from Preprocess -> Inner Loop */}
-      <line x1="154" y1="225" x2="188" y2="225" stroke={cc} strokeWidth="1.8" markerEnd={`url(#${arrCC})`} />
-      {/* Arrow from Budget Guard -> Inner Loop */}
-      <line x1="154" y1="384" x2="188" y2="384" stroke={danger} strokeWidth="1.4" strokeDasharray="3 2" markerEnd={`url(#${arrDanger})`} />
+      <rect x="618" y="44" width="274" height="38" rx="8" fill={bgSurface} />
+      <text x="755" y="59.5" textAnchor="middle" fill={ink} fontSize="9.8" fontWeight="700" fontFamily={FONT}>
+        命令行交互界面 · 子 Agent
+      </text>
+      <text x="755" y="73.5" textAnchor="middle" fill={muted} fontSize="8.8" fontFamily={FONT}>
+        直接用 for await 读取内层 query() 输出
+      </text>
+
+      {/* Connectors from Top Layer into Inner Engine */}
+      <line x1="483" y1="92" x2="483" y2="118" stroke={cc} strokeWidth="1.8" markerEnd={`url(#${arrCC})`} />
+      <text x="493" y="110" fill={cc} fontSize="9.2" fontWeight="700" fontFamily={FONT}>
+        yield 逐条传出事件 ⇅ return 同步结束
+      </text>
+
+      <line x1="755" y1="92" x2="755" y2="118" stroke={muted} strokeWidth="1.5" strokeDasharray="4 3" markerEnd={`url(#${arrMuted})`} />
+      <text x="765" y="110" fill={ink2} fontSize="9.2" fontWeight="600" fontFamily={FONT}>
+        直接调用 query()
+      </text>
 
       {/* ================================================================
-          INNER CONTAINER: query.ts while(true) AsyncGenerator
+          CORE CONTAINER: query.ts (Unified AsyncGenerator Main Loop)
          ================================================================ */}
-      <rect x="194" y="118" width="578" height="298" rx="16" fill={ccSoft} stroke={cc} strokeWidth="1.4" strokeDasharray="6 4" />
-      <text x="210" y="137" fill={cc} fontSize="10.8" fontWeight="800" fontFamily={MONO}>
-        内层 · query.ts  async function*  while (true)（边 yield 流式事件边按需背压）
+      <rect x="16" y="124" width="888" height="322" rx="16" fill={bgNested} />
+
+      {/* Header Row of query.ts */}
+      <rect x="32" y="136" width="116" height="22" rx="11" fill={ccSoft} />
+      <text x="90" y="150.5" textAnchor="middle" fill={cc} fontSize="10.2" fontWeight="800" fontFamily={MONO}>
+        内层 · query.ts
+      </text>
+      <text x="158" y="151" fill={ink} fontSize="10.6" fontWeight="700" fontFamily={FONT}>
+        async function* while (true) · 用统一 State 保存跨轮状态
       </text>
 
-      {/* Step 2: Compact */}
-      <rect x="210" y="180" width="118" height="90" rx="12" fill="var(--color-bg-nested)" />
-      <text x="269" y="204" textAnchor="middle" fill={cc} fontSize="10" fontWeight="800" fontFamily={MONO}>
-        STEP 2
-      </text>
-      <text x="269" y="224" textAnchor="middle" fill="var(--color-text-primary)" fontSize="11.5" fontWeight="700" fontFamily={FONT}>
-        请求前压缩
-      </text>
-      <text x="269" y="243" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.4" fontFamily={FONT}>
-        检查窗口水位
-      </text>
-      <text x="269" y="258" textAnchor="middle" fill="var(--color-text-muted)" fontSize="9" fontFamily={FONT}>
-        按需触发压缩
+      {/* Loop-External Once-Per-Turn Memory Prefetch Pill */}
+      <rect x="642" y="136" width="246" height="22" rx="11" fill={bgSurface} />
+      <text x="765" y="150.5" textAnchor="middle" fill={ink2} fontSize="9.2" fontWeight="700" fontFamily={FONT}>
+        进循环前查 1 次：后台找相关记忆（不等待）
       </text>
 
-      <line x1="328" y1="225" x2="350" y2="225" stroke={cc} strokeWidth="1.8" markerEnd={`url(#${arrCC})`} />
+      {/* ================================================================
+          INNER LOOP RING: while (true)
+         ================================================================ */}
+      <rect x="32" y="168" width="724" height="264" rx="14" fill={bgSurface} stroke={cc} strokeWidth="1.2" strokeDasharray="5 4" />
 
-      {/* Step 3: Model Stream + StreamingToolExecutor */}
-      <rect x="356" y="156" width="166" height="162" rx="12" fill="var(--color-bg-nested)" stroke={cc} strokeWidth="1.3" />
-      <text x="439" y="178" textAnchor="middle" fill={cc} fontSize="10" fontWeight="800" fontFamily={MONO}>
-        STEP 3 · 流式调用模型
+      {/* STEP 01: Context Projection & Compaction */}
+      <rect x="46" y="216" width="156" height="154" rx="12" fill={bgNested} />
+      <text x="124" y="236" textAnchor="middle" fill={cc} fontSize="9.4" fontWeight="800" fontFamily={MONO}>
+        STEP 01
       </text>
-      <rect x="368" y="188" width="142" height="34" rx="8" fill="var(--color-bg-surface)" />
-      <text x="439" y="209" textAnchor="middle" fill="var(--color-text-primary)" fontSize="10" fontWeight="700" fontFamily={FONT}>
-        后台并行预取相关记忆
+      <text x="124" y="255" textAnchor="middle" fill={ink} fontSize="11.2" fontWeight="800" fontFamily={FONT}>
+        准备本轮上下文
       </text>
-      <rect x="368" y="228" width="142" height="40" rx="8" fill={ccSoft} />
-      <text x="439" y="245" textAnchor="middle" fill={cc} fontSize="9.8" fontWeight="800" fontFamily={MONO}>
+      <line x1="62" y1="266" x2="186" y2="266" stroke={border} strokeWidth="0.8" />
+      <text x="124" y="287" textAnchor="middle" fill={ink2} fontSize="9.5" fontFamily={FONT}>
+        只取上次压缩后的历史
+      </text>
+      <text x="124" y="308" textAnchor="middle" fill={ink2} fontSize="9.5" fontFamily={FONT}>
+        5 级压缩 + 长度上限检查
+      </text>
+      <text x="124" y="329" textAnchor="middle" fill={ink2} fontSize="9.5" fontFamily={FONT}>
+        并行查找相关技能与工具
+      </text>
+      <text x="124" y="352" textAnchor="middle" fill={muted} fontSize="8.8" fontFamily={FONT}>
+        释放旧工具大结果省内存
+      </text>
+
+      {/* Arrow: Step 01 -> Step 02 */}
+      <line x1="202" y1="293" x2="224" y2="293" stroke={cc} strokeWidth="1.8" markerEnd={`url(#${arrCC})`} />
+
+      {/* STEP 02: Streaming Model Call + StreamingToolExecutor (Hero Card) */}
+      <rect x="230" y="208" width="208" height="170" rx="12" fill={bgNested} stroke={cc} strokeWidth="1.5" />
+      <text x="334" y="228" textAnchor="middle" fill={cc} fontSize="9.4" fontWeight="800" fontFamily={MONO}>
+        STEP 02 · 流式调模型
+      </text>
+      <text x="334" y="247" textAnchor="middle" fill={ink} fontSize="11.4" fontWeight="800" fontFamily={FONT}>
+        边吐字边并发跑安全工具
+      </text>
+
+      <rect x="242" y="259" width="184" height="48" rx="8" fill={ccSoft} />
+      <text x="334" y="277" textAnchor="middle" fill={cc} fontSize="9.6" fontWeight="800" fontFamily={MONO}>
         StreamingToolExecutor
       </text>
-      <text x="439" y="260" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        安全块即并发 · 写独占
-      </text>
-      <rect x="368" y="274" width="142" height="34" rx="8" fill={warnSoft} />
-      <text x="439" y="295" textAnchor="middle" fill={warn} fontSize="9.6" fontWeight="700" fontFamily={FONT}>
-        PTL / 截断先扣留
+      <text x="334" y="295" textAnchor="middle" fill={ink2} fontSize="9.1" fontFamily={FONT}>
+        只读工具并行 · 写操作单独排队
       </text>
 
-      {/* Split from Step 3 to Two Branches */}
-      {/* Upper branch: Has tool calls (needsFollowUp) */}
-      <path d="M 522 198 L 548 198 L 548 186 L 568 186" fill="none" stroke={cc} strokeWidth="1.7" markerEnd={`url(#${arrCC})`} />
-      <text x="548" y="174" textAnchor="middle" fill={cc} fontSize="9.2" fontWeight="700" fontFamily={FONT}>
-        有工具调用
+      <rect x="242" y="315" width="184" height="50" rx="8" fill={bgSurface} />
+      <text x="334" y="334" textAnchor="middle" fill={ink} fontSize="9.4" fontWeight="700" fontFamily={FONT}>
+        可恢复错误先留住，不立刻报错
+      </text>
+      <text x="334" y="352" textAnchor="middle" fill={muted} fontSize="8.9" fontFamily={FONT}>
+        高负载切备用模型，先撤回半截输出
       </text>
 
-      <rect x="574" y="152" width="182" height="84" rx="12" fill="var(--color-bg-nested)" />
-      <text x="665" y="172" textAnchor="middle" fill={cc} fontSize="9.8" fontWeight="800" fontFamily={MONO}>
-        STEP 4A · 工具收尾
-      </text>
-      <text x="665" y="191" textAnchor="middle" fill="var(--color-text-primary)" fontSize="10.8" fontWeight="700" fontFamily={FONT}>
-        收齐尾部工具 + 注入新附件
-      </text>
-      <text x="665" y="209" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
-        按原序交付 · 合并记忆/文件变更
-      </text>
-      <text x="665" y="225" textAnchor="middle" fill="var(--color-text-muted)" fontSize="9" fontFamily={MONO}>
-        未超 maxTurns → next_turn
+      {/* Split from Step 02 -> Branch A (Has tool_use) */}
+      <path d="M 438 252 L 468 252 L 468 242 L 496 242" fill="none" stroke={cc} strokeWidth="1.8" markerEnd={`url(#${arrCC})`} />
+      <text x="468" y="232" textAnchor="middle" fill={cc} fontSize="9" fontWeight="800" fontFamily={FONT}>
+        有 tool_use
       </text>
 
-      {/* Loop-back arrow from 4A over top to Step 2 */}
-      <path d="M 665 152 L 665 144 L 269 144 L 269 174" fill="none" stroke={cc} strokeWidth="1.6" markerEnd={`url(#${arrCC})`} />
-
-      {/* Lower branch: No tool calls (!needsFollowUp) */}
-      <path d="M 522 276 L 548 276 L 548 292 L 568 292" fill="none" stroke={warn} strokeWidth="1.7" markerEnd={`url(#${arrWarn})`} />
-      <text x="548" y="313" textAnchor="middle" fill={warn} fontSize="9.2" fontWeight="700" fontFamily={FONT}>
-        无工具调用
+      {/* STEP 03A: Tool Branch -> Next Turn */}
+      <rect x="502" y="204" width="238" height="80" rx="12" fill={bgNested} />
+      <text x="621" y="222" textAnchor="middle" fill={cc} fontSize="9.2" fontWeight="800" fontFamily={MONO}>
+        STEP 03A · 工具分支（next_turn）
+      </text>
+      <text x="621" y="241" textAnchor="middle" fill={ink} fontSize="10.4" fontWeight="700" fontFamily={FONT}>
+        按原序收齐全部 tool_result
+      </text>
+      <text x="621" y="258" textAnchor="middle" fill={ink2} fontSize="9.2" fontFamily={FONT}>
+        再注入中途排队消息、记忆与附件
+      </text>
+      <text x="621" y="274" textAnchor="middle" fill={muted} fontSize="8.8" fontFamily={FONT}>
+        刷新工具 · 未超 maxTurns 则推进轮次
       </text>
 
-      <rect x="574" y="250" width="182" height="96" rx="12" fill="var(--color-bg-nested)" />
-      <text x="665" y="270" textAnchor="middle" fill={warn} fontSize="9.8" fontWeight="800" fontFamily={MONO}>
-        STEP 4B · 恢复与停止检查
-      </text>
-      <text x="665" y="290" textAnchor="middle" fill="var(--color-text-primary)" fontSize="10.6" fontWeight="700" fontFamily={FONT}>
-        其余 6 个继续点
-      </text>
-      <text x="665" y="308" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
-        PTL 两级 / 截断可升 64K
-      </text>
-      <text x="665" y="325" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
-        Stop Hook 验收 · 预算续跑
+      {/* Primary Loop-Back Rail (Top): 03A -> 01 */}
+      <path d="M 621 204 L 621 186 L 124 186 L 124 210" fill="none" stroke={cc} strokeWidth="1.8" markerEnd={`url(#${arrCC})`} />
+      <rect x="278" y="177" width="194" height="18" rx="9" fill={bgNested} />
+      <text x="375" y="189.5" textAnchor="middle" fill={cc} fontSize="9.2" fontWeight="800" fontFamily={FONT}>
+        有工具继续下一轮 · 更新 State
       </text>
 
-      {/* Loop-back arrow from 4B along bottom to Step 2 */}
-      <path d="M 665 346 L 665 390 L 269 390 L 269 276" fill="none" stroke={warn} strokeWidth="1.5" strokeDasharray="4 3" markerEnd={`url(#${arrWarn})`} />
-      <rect x="378" y="380" width="194" height="18" rx="9" fill="var(--color-bg-nested)" />
-      <text x="475" y="392.5" textAnchor="middle" fill={warn} fontSize="9.2" fontWeight="700" fontFamily={FONT}>
-        命中任一自愈或拦截 → 跳回步骤 2 重试
+      {/* Split from Step 02 -> Branch B (No tool_use) */}
+      <path d="M 438 334 L 468 334 L 468 344 L 496 344" fill="none" stroke={ink2} strokeWidth="1.5" markerEnd={`url(#${arrInk})`} />
+      <text x="468" y="361" textAnchor="middle" fill={ink2} fontSize="9" fontWeight="700" fontFamily={FONT}>
+        无 tool_use
       </text>
 
-      {/* Exit from 4B -> Step 5 Save & Return */}
-      <line x1="756" y1="298" x2="788" y2="298" stroke={ok} strokeWidth="1.8" markerEnd={`url(#${arrOk})`} />
-      <rect x="794" y="246" width="96" height="104" rx="12" fill={okSoft} />
-      <text x="842" y="272" textAnchor="middle" fill={ok} fontSize="9.8" fontWeight="800" fontFamily={MONO}>
-        STEP 5
+      {/* STEP 03B: No-Tool Gate (6 Continue Sites) */}
+      <rect x="502" y="298" width="238" height="88" rx="12" fill={bgNested} />
+      <text x="621" y="316" textAnchor="middle" fill={ink2} fontSize="9.2" fontWeight="800" fontFamily={MONO}>
+        STEP 03B · 结束前检查（其余 6 种继续条件）
       </text>
-      <text x="842" y="294" textAnchor="middle" fill="var(--color-text-primary)" fontSize="11.2" fontWeight="700" fontFamily={FONT}>
-        保存并返回
+      <text x="621" y="335" textAnchor="middle" fill={ink} fontSize="9.8" fontWeight="700" fontFamily={FONT}>
+        ① 自动恢复：超长压缩 / 截断续写
       </text>
-      <text x="842" y="314" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
-        全部检查放行
+      <text x="621" y="353" textAnchor="middle" fill={ink2} fontSize="9.4" fontFamily={FONT}>
+        ② 结束验收：Stop Hook / 按预算继续
       </text>
-      <text x="842" y="330" textAnchor="middle" fill="var(--color-text-muted)" fontSize="9" fontFamily={FONT}>
-        写入本地 JSONL
+      <text x="621" y="372" textAnchor="middle" fill={muted} fontSize="8.8" fontFamily={FONT}>
+        API 报错直接跳过 Hook，防死循环
+      </text>
+
+      {/* Secondary Loop-Back Rail (Bottom): 03B -> 01 */}
+      <path d="M 621 386 L 621 412 L 124 412 L 124 376" fill="none" stroke={cc} strokeWidth="1.5" strokeDasharray="4 3" markerEnd={`url(#${arrCC})`} />
+      <rect x="255" y="403" width="240" height="18" rx="9" fill={bgNested} />
+      <text x="375" y="415.5" textAnchor="middle" fill={cc} fontSize="9.2" fontWeight="700" fontFamily={FONT}>
+        命中任一恢复或验收条件 → 回到 01 继续
+      </text>
+
+      {/* ================================================================
+          EXIT OUTSIDE while (true): Terminal Return & Cleanup
+         ================================================================ */}
+      <line x1="740" y1="342" x2="782" y2="342" stroke={ink} strokeWidth="1.7" markerEnd={`url(#${arrInk})`} />
+      <rect x="744" y="320" width="38" height="16" rx="8" fill={bgNested} />
+      <text x="763" y="331" textAnchor="middle" fill={ink2} fontSize="8.6" fontWeight="700" fontFamily={FONT}>
+        全通过
+      </text>
+
+      <rect x="788" y="280" width="100" height="124" rx="12" fill={bgSurface} />
+      <text x="838" y="302" textAnchor="middle" fill={ink} fontSize="9.4" fontWeight="800" fontFamily={MONO}>
+        STEP 04
+      </text>
+      <text x="838" y="321" textAnchor="middle" fill={ink} fontSize="11" fontWeight="800" fontFamily={FONT}>
+        结束退出
+      </text>
+      <line x1="802" y1="331" x2="874" y2="331" stroke={border} strokeWidth="0.8" />
+      <text x="838" y="350" textAnchor="middle" fill={ink2} fontSize="9.1" fontFamily={FONT}>
+        10 类退出原因
+      </text>
+      <text x="838" y="368" textAnchor="middle" fill={ink2} fontSize="9" fontFamily={FONT}>
+        finally 清理资源
+      </text>
+      <text x="838" y="386" textAnchor="middle" fill={muted} fontSize="8.8" fontFamily={FONT}>
+        外层保存并返回
       </text>
     </svg>
   );
 }
 
 /* ==========================================================================
-   6.2 DeepSeek Harness Main Loop: 3-Layer Decoupling + Inbox + Event Plugins
-   viewBox: 920 × 428 — Explicitly shows AgentRegistry -> AgentLoop -> ReactLoopAgent
+   6.2 DeepSeek Harness Main Loop: Minimal Two-Tone (Warm Neutral + DSH Slate Blue)
+   viewBox: 920 × 474 — Twin visual grammar of 6.1, zero Z-backtracking, in-step retry shown
    ========================================================================== */
 export function DeepSeekLoopSvg() {
   const uid = useId().replace(/:/g, '');
   const dsh = 'var(--color-brand-deepseek)';
   const dshSoft = 'var(--color-brand-deepseek-soft)';
-  const ok = 'var(--color-success)';
-  const okSoft = 'var(--color-success-soft)';
-  const warn = 'var(--color-warning)';
+  const bgNested = 'var(--color-bg-nested)';
+  const bgSurface = 'var(--color-bg-surface)';
+  const bgSubtle = 'var(--color-bg-subtle)';
+  const ink = 'var(--color-text-primary)';
+  const ink2 = 'var(--color-text-secondary)';
+  const muted = 'var(--color-text-muted)';
+  const border = 'var(--color-border-strong)';
 
   const arrDSH = `p01-d-m-${uid}`;
-  const arrOk = `p01-d-ok-${uid}`;
-  const arrWarn = `p01-d-w-${uid}`;
+  const arrInk = `p01-d-i-${uid}`;
+  const arrMuted = `p01-d-u-${uid}`;
 
   return (
     <svg
-      viewBox="0 0 920 428"
+      viewBox="0 0 920 474"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="DeepSeek Harness 主循环架构流程图：AgentRegistry、AgentLoop 与 ReactLoopAgent 三层解耦 + 双队列收件箱与事件插件"
+      aria-label="DeepSeek Harness 主循环架构图：顶层三层解耦后接入 ReactLoopAgent，经持久化收件箱与三状态防并发冲突，进入每步前准备、写日志调模型与本步重试、有工具批量执行与无工具结束前检查两分支，退出必写 turn/end"
     >
       <defs>
         <marker id={arrDSH} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M 1 1 L 9 5 L 1 9 z" fill={dsh} />
         </marker>
-        <marker id={arrOk} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 1 1 L 9 5 L 1 9 z" fill={ok} />
+        <marker id={arrInk} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 1 1 L 9 5 L 1 9 z" fill={ink} />
         </marker>
-        <marker id={arrWarn} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 1 1 L 9 5 L 1 9 z" fill={warn} />
+        <marker id={arrMuted} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 1 1 L 9 5 L 1 9 z" fill={muted} />
         </marker>
       </defs>
 
-      {/* Top Strip: 3-Layer Decoupled Architecture */}
-      <rect x="16" y="10" width="888" height="90" rx="16" fill="var(--color-bg-nested)" />
-      <text x="32" y="30" fill={dsh} fontSize="10.8" fontWeight="800" fontFamily={FONT}>
-        三层解耦：把外部入口、生命周期管理与具体主循环拆开，替换循环插件无需改动外部调用方
+      {/* ================================================================
+          TOP LAYER: 3-Layer Decoupling (Callers -> AgentRegistry -> AgentLoop)
+         ================================================================ */}
+      <rect x="16" y="8" width="888" height="80" rx="14" fill={bgNested} />
+      <rect x="28" y="15" width="76" height="20" rx="10" fill={bgSubtle} />
+      <text x="66" y="28.5" textAnchor="middle" fill={ink} fontSize="9.6" fontWeight="800" fontFamily={FONT}>
+        三层解耦
+      </text>
+      <text x="114" y="28.5" fill={ink2} fontSize="9.6" fontWeight="600" fontFamily={FONT}>
+        把调用入口、会话管理与实际循环拆成三层，换掉循环实现无需改动外部调用方
       </text>
 
-      {[
-        { x: 32, w: 184, tag: '调用入口', name: 'Web / CLI / SDK / 子代理', sub: '统一调 create() / resume()' },
-        { x: 244, w: 204, tag: '第 1 层 · 对外接口', name: 'AgentRegistry', sub: '返回 { agent, dispose } 隔离销毁权' },
-        { x: 476, w: 204, tag: '第 2 层 · 生命周期工厂', name: 'AgentLoop（可替换插件）', sub: '建存储 · 崩溃恢复 · 按序关闭清理' },
-        { x: 708, w: 180, tag: '第 3 层 · 执行体', name: 'ReactLoopAgent', sub: '实际运行下方主循环' },
-      ].map((box, i) => (
-        <g key={box.name}>
-          <rect
-            x={box.x}
-            y="40"
-            width={box.w}
-            height="50"
-            rx="10"
-            fill={i === 3 ? dshSoft : 'var(--color-bg-surface)'}
-            stroke={i === 2 ? dsh : 'none'}
-            strokeWidth="1.2"
-            strokeDasharray={i === 2 ? '4 3' : undefined}
-          />
-          <text x={box.x + 10} y="55" fill={i === 0 ? 'var(--color-text-muted)' : dsh} fontSize="8.8" fontWeight="700" fontFamily={FONT}>
-            {box.tag}
-          </text>
-          <text x={box.x + 10} y="70" fill="var(--color-text-primary)" fontSize="10.4" fontWeight="800" fontFamily={i === 1 || i === 3 ? MONO : FONT}>
-            {box.name}
-          </text>
-          <text x={box.x + 10} y="83" fill="var(--color-text-secondary)" fontSize="8.8" fontFamily={FONT}>
-            {box.sub}
-          </text>
-          {i < 3 && (
-            <line x1={box.x + box.w} y1="65" x2={box.x + box.w + 22} y2="65" stroke={dsh} strokeWidth="1.6" markerEnd={`url(#${arrDSH})`} />
-          )}
-        </g>
-      ))}
+      {/* Top Box 1: External Callers */}
+      <rect x="28" y="42" width="236" height="38" rx="8" fill={bgSurface} />
+      <text x="146" y="57.5" textAnchor="middle" fill={ink} fontSize="9.6" fontWeight="700" fontFamily={FONT}>
+        调用入口 · Web / CLI / SDK / 子 Agent
+      </text>
+      <text x="146" y="71.5" textAnchor="middle" fill={muted} fontSize="8.6" fontFamily={FONT}>
+        统一调 create() / resume() 与收件箱接口
+      </text>
 
-      {/* Down arrow from Layer 3 (ReactLoopAgent) into Main Loop Box */}
-      <line x1="798" y1="90" x2="798" y2="112" stroke={dsh} strokeWidth="1.8" markerEnd={`url(#${arrDSH})`} />
+      <line x1="264" y1="61" x2="286" y2="61" stroke={muted} strokeWidth="1.4" markerEnd={`url(#${arrMuted})`} />
+
+      {/* Top Box 2: Layer 1 AgentRegistry */}
+      <rect x="292" y="42" width="278" height="38" rx="8" fill={bgSurface} />
+      <text x="431" y="57.5" textAnchor="middle" fill={ink} fontSize="9.6" fontWeight="700" fontFamily={FONT}>
+        第 1 层 · AgentRegistry（统一管理入口）
+      </text>
+      <text x="431" y="71.5" textAnchor="middle" fill={muted} fontSize="8.6" fontFamily={FONT}>
+        把调用与关闭权限分开 · 自动记录调用发起方
+      </text>
+
+      <line x1="570" y1="61" x2="592" y2="61" stroke={muted} strokeWidth="1.4" markerEnd={`url(#${arrMuted})`} />
+
+      {/* Top Box 3: Layer 2 AgentLoop */}
+      <rect x="598" y="42" width="294" height="38" rx="8" fill={dshSoft} stroke={dsh} strokeWidth="1" strokeDasharray="4 3" />
+      <text x="745" y="57.5" textAnchor="middle" fill={dsh} fontSize="9.6" fontWeight="800" fontFamily={FONT}>
+        第 2 层 · AgentLoop（可替换的会话管理）
+      </text>
+      <text x="745" y="71.5" textAnchor="middle" fill={ink2} fontSize="8.6" fontFamily={FONT}>
+        管存储初始化、崩溃恢复与清理，创建下方主循环
+      </text>
+
+      {/* Clean Direct Vertical Connectors (Eliminates Z-backtracking) */}
+      <line x1="107" y1="88" x2="107" y2="114" stroke={dsh} strokeWidth="1.8" markerEnd={`url(#${arrDSH})`} />
+      <text x="117" y="106" fill={dsh} fontSize="9.2" fontWeight="700" fontFamily={FONT}>
+        发消息入队（追问 / 中途插话 / 补充信息）
+      </text>
+
+      <line x1="745" y1="88" x2="745" y2="114" stroke={muted} strokeWidth="1.5" strokeDasharray="4 3" markerEnd={`url(#${arrMuted})`} />
+      <text x="755" y="106" fill={ink2} fontSize="9.2" fontWeight="600" fontFamily={FONT}>
+        创建并管理下方循环
+      </text>
 
       {/* ================================================================
-          MAIN RUNTIME CONTAINER: ReactLoopAgent
+          CORE CONTAINER: Layer 3 ReactLoopAgent
          ================================================================ */}
-      <rect x="16" y="116" width="888" height="302" rx="18" fill="var(--color-bg-nested)" />
-      <rect x="30" y="128" width="150" height="22" rx="11" fill={dshSoft} />
-      <text x="105" y="142.5" textAnchor="middle" fill={dsh} fontSize="10.6" fontWeight="800" fontFamily={MONO}>
-        ReactLoopAgent 内部
+      <rect x="16" y="120" width="888" height="346" rx="16" fill={bgNested} />
+
+      {/* Header Row */}
+      <rect x="32" y="132" width="166" height="22" rx="11" fill={dshSoft} />
+      <text x="115" y="146.5" textAnchor="middle" fill={dsh} fontSize="10" fontWeight="800" fontFamily={MONO}>
+        第 3 层 · ReactLoopAgent
       </text>
-      <text x="192" y="143" fill="var(--color-text-secondary)" fontSize="10.8" fontWeight="600" fontFamily={FONT}>
-        压缩、重试与停止检查全部通过事件插件接入，主循环本体保持精简
+      <text x="208" y="147" fill={ink} fontSize="10.4" fontWeight="700" fontFamily={FONT}>
+        凡发给模型看的内容必先写入日志 · 压缩、重试与验收全靠事件交给插件处理
       </text>
 
-      {/* Left Column: Inbox Dual Queue -> Phase Check */}
-      <rect x="30" y="164" width="154" height="86" rx="12" fill="var(--color-bg-surface)" />
-      <text x="107" y="184" textAnchor="middle" fill={dsh} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
-        持久化消息队列 Inbox
+      {/* ================================================================
+          LEFT ENTRY GATE: Persistent Inbox + 3-Phase Serial Gate
+         ================================================================ */}
+      <rect x="32" y="170" width="150" height="98" rx="12" fill={bgSurface} />
+      <text x="107" y="189" textAnchor="middle" fill={dsh} fontSize="9.8" fontWeight="800" fontFamily={FONT}>
+        持久化收件箱 Inbox
       </text>
-      <text x="40" y="204" fill="var(--color-text-primary)" fontSize="9.2" fontWeight="700" fontFamily={MONO}>
-        next-turn:
+      <line x1="46" y1="198" x2="168" y2="198" stroke={border} strokeWidth="0.8" />
+      <text x="107" y="215" textAnchor="middle" fill={ink} fontSize="9.1" fontWeight="700" fontFamily={FONT}>
+        正常追问 → next-turn
       </text>
-      <text x="98" y="204" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
-        正常追问排下轮
+      <text x="107" y="232" textAnchor="middle" fill={ink2} fontSize="9.1" fontFamily={FONT}>
+        中途插话 → next-step
       </text>
-      <text x="40" y="222" fill={dsh} fontSize="9.2" fontWeight="700" fontFamily={MONO}>
-        next-step:
+      <text x="107" y="248" textAnchor="middle" fill={ink2} fontSize="8.9" fontFamily={FONT}>
+        补充信息 → 不主动唤醒
       </text>
-      <text x="98" y="222" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
-        steer() 本轮插队
-      </text>
-      <text x="107" y="241" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8.8" fontFamily={FONT}>
-        队列变更写入日志，重启不丢
-      </text>
-
-      <line x1="107" y1="250" x2="107" y2="276" stroke={dsh} strokeWidth="1.7" markerEnd={`url(#${arrDSH})`} />
-
-      <rect x="30" y="282" width="154" height="80" rx="12" fill={dshSoft} />
-      <text x="107" y="302" textAnchor="middle" fill={dsh} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
-        三种状态协调冲突
-      </text>
-      <text x="107" y="321" textAnchor="middle" fill="var(--color-text-primary)" fontSize="8.6" fontWeight="700" fontFamily={FONT}>
-        idle / maintenance / running
-      </text>
-      <text x="107" y="339" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        维护压缩或取消收尾期加锁
-      </text>
-      <text x="107" y="353" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8.8" fontFamily={FONT}>
-        记唤醒标记，退出即启动新轮
+      <text x="107" y="262" textAnchor="middle" fill={muted} fontSize="8.3" fontFamily={FONT}>
+        队列变更写日志，重启不丢
       </text>
 
-      {/* Arrow into Step Loop */}
-      <line x1="184" y1="322" x2="206" y2="322" stroke={dsh} strokeWidth="1.8" markerEnd={`url(#${arrDSH})`} />
+      <line x1="107" y1="268" x2="107" y2="290" stroke={dsh} strokeWidth="1.6" markerEnd={`url(#${arrDSH})`} />
 
-      {/* Inner Step Loop Box */}
-      <rect x="212" y="160" width="554" height="222" rx="15" fill={dshSoft} stroke={dsh} strokeWidth="1.3" strokeDasharray="5 3" />
-      <text x="228" y="179" fill={dsh} fontSize="10" fontWeight="700" fontFamily={MONO}>
-        单轮多步循环（kick → turn → step）
+      <rect x="32" y="296" width="150" height="96" rx="12" fill={dshSoft} />
+      <text x="107" y="315" textAnchor="middle" fill={dsh} fontSize="9.8" fontWeight="800" fontFamily={FONT}>
+        三状态防并发冲突
+      </text>
+      <text x="107" y="334" textAnchor="middle" fill={ink} fontSize="9.2" fontWeight="700" fontFamily={FONT}>
+        空闲 / 维护中 / 运行中
+      </text>
+      <text x="107" y="352" textAnchor="middle" fill={ink2} fontSize="8.7" fontFamily={FONT}>
+        对外隐藏维护态防插件误判
+      </text>
+      <text x="107" y="368" textAnchor="middle" fill={ink2} fontSize="8.7" fontFamily={FONT}>
+        维护期记下新消息，结束即跑
+      </text>
+      <text x="107" y="384" textAnchor="middle" fill={muted} fontSize="8.4" fontFamily={FONT}>
+        单会话不会同时跑两个循环
       </text>
 
-      {/* Step 1: Pre-step */}
-      <rect x="228" y="218" width="114" height="106" rx="11" fill="var(--color-bg-nested)" />
-      <text x="285" y="238" textAnchor="middle" fill={dsh} fontSize="9.6" fontWeight="800" fontFamily={MONO}>
-        STEP 1
+      {/* Straight horizontal arrow from 3-Phase Gate into Step 01 */}
+      <line x1="182" y1="330" x2="206" y2="330" stroke={dsh} strokeWidth="1.8" markerEnd={`url(#${arrDSH})`} />
+
+      {/* ================================================================
+          INNER LOOP RING: Single Turn / Multi-Step (kick -> turn -> step)
+         ================================================================ */}
+      <rect x="200" y="164" width="578" height="258" rx="14" fill={bgSurface} stroke={dsh} strokeWidth="1.2" strokeDasharray="5 4" />
+
+      {/* STEP 01: Capture Snapshots & Pre-Step Plugin */}
+      <rect x="212" y="206" width="128" height="154" rx="12" fill={bgNested} />
+      <text x="276" y="225" textAnchor="middle" fill={dsh} fontSize="9.2" fontWeight="800" fontFamily={MONO}>
+        STEP 01
       </text>
-      <text x="285" y="258" textAnchor="middle" fill="var(--color-text-primary)" fontSize="10.8" fontWeight="700" fontFamily={FONT}>
-        固定快照与检查
+      <text x="276" y="243" textAnchor="middle" fill={ink} fontSize="10.6" fontWeight="800" fontFamily={FONT}>
+        每步前准备与检查
       </text>
-      <text x="285" y="276" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        锁定本步工具清单
+      <line x1="226" y1="253" x2="326" y2="253" stroke={border} strokeWidth="0.8" />
+      <text x="276" y="272" textAnchor="middle" fill={ink2} fontSize="9.1" fontFamily={FONT}>
+        取出收件箱待办消息
       </text>
-      <text x="285" y="292" textAnchor="middle" fill={dsh} fontSize="8.8" fontWeight="700" fontFamily={MONO}>
+      <text x="276" y="291" textAnchor="middle" fill={ink2} fontSize="9.1" fontFamily={FONT}>
+        固定本步工具与模型
+      </text>
+      <text x="276" y="310" textAnchor="middle" fill={dsh} fontSize="8.8" fontWeight="800" fontFamily={MONO}>
         agent/pre-step
       </text>
-      <text x="285" y="308" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8.6" fontFamily={FONT}>
-        插件可压缩/提醒/拦截
+      <text x="276" y="328" textAnchor="middle" fill={muted} fontSize="8.6" fontFamily={FONT}>
+        插件压缩 / 提醒 / 拒绝
+      </text>
+      <text x="276" y="347" textAnchor="middle" fill={muted} fontSize="8.5" fontFamily={FONT}>
+        通过则写 step/start
       </text>
 
-      <line x1="342" y1="271" x2="362" y2="271" stroke={dsh} strokeWidth="1.7" markerEnd={`url(#${arrDSH})`} />
+      <line x1="340" y1="283" x2="360" y2="283" stroke={dsh} strokeWidth="1.8" markerEnd={`url(#${arrDSH})`} />
 
-      {/* Step 2: Log Input + Stream Model + live.settle */}
-      <rect x="368" y="206" width="166" height="130" rx="11" fill="var(--color-bg-nested)" stroke={dsh} strokeWidth="1.3" />
-      <text x="451" y="226" textAnchor="middle" fill={dsh} fontSize="9.6" fontWeight="800" fontFamily={MONO}>
-        STEP 2 · 调模型与写日志
+      {/* STEP 02: Log-First, Freeze Request, Stream & In-Step Retry (Hero Card) */}
+      <rect x="366" y="198" width="166" height="170" rx="12" fill={bgNested} stroke={dsh} strokeWidth="1.5" />
+      <text x="449" y="217" textAnchor="middle" fill={dsh} fontSize="9.1" fontWeight="800" fontFamily={MONO}>
+        STEP 02 · 写日志再调模型
       </text>
-      <rect x="380" y="236" width="142" height="28" rx="7" fill="var(--color-bg-surface)" />
-      <text x="451" y="254" textAnchor="middle" fill="var(--color-text-primary)" fontSize="9.4" fontWeight="600" fontFamily={FONT}>
-        写输入日志 → 拼装上下文
-      </text>
-      <rect x="380" y="270" width="142" height="28" rx="7" fill="var(--color-bg-surface)" />
-      <text x="451" y="288" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9.4" fontFamily={FONT}>
-        流式只推前端显示，不跑工具
-      </text>
-      <rect x="376" y="304" width="150" height="24" rx="7" fill={dshSoft} />
-      <text x="451" y="320" textAnchor="middle" fill={dsh} fontSize="9.2" fontWeight="800" fontFamily={FONT}>
-        live.settle() 完整回复拿 seq
+      <text x="449" y="235" textAnchor="middle" fill={ink} fontSize="10.6" fontWeight="800" fontFamily={FONT}>
+        先写日志生成请求再流式调用
       </text>
 
-      {/* Branch 3A: Has Tools */}
-      <path d="M 534 244 L 558 244 L 558 228 L 574 228" fill="none" stroke={dsh} strokeWidth="1.6" markerEnd={`url(#${arrDSH})`} />
-      <rect x="580" y="194" width="172" height="72" rx="11" fill="var(--color-bg-nested)" />
-      <text x="666" y="213" textAnchor="middle" fill={dsh} fontSize="9.4" fontWeight="800" fontFamily={MONO}>
-        有工具 · 批量执行
+      <rect x="376" y="246" width="146" height="48" rx="8" fill={dshSoft} />
+      <text x="449" y="264" textAnchor="middle" fill={dsh} fontSize="9" fontWeight="800" fontFamily={FONT}>
+        写输入日志 → 生成只读请求
       </text>
-      <text x="666" y="232" textAnchor="middle" fill="var(--color-text-primary)" fontSize="10.4" fontWeight="700" fontFamily={FONT}>
-        按步前快照过权限并执行
-      </text>
-      <text x="666" y="250" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        写入 tool/result 日志 → 回步骤 1
+      <text x="449" y="281" textAnchor="middle" fill={ink2} fontSize="8.7" fontFamily={FONT}>
+        流式只推界面 · 绝不提前跑工具
       </text>
 
-      {/* Loop back 3A -> Step 1 */}
-      <path d="M 666 194 L 666 184 L 285 184 L 285 212" fill="none" stroke={dsh} strokeWidth="1.5" markerEnd={`url(#${arrDSH})`} />
-
-      {/* Branch 3B: No Tools -> turn-stopping */}
-      <path d="M 534 298 L 558 298 L 558 312 L 574 312" fill="none" stroke={warn} strokeWidth="1.6" markerEnd={`url(#${arrWarn})`} />
-      <rect x="580" y="280" width="172" height="74" rx="11" fill="var(--color-bg-nested)" />
-      <text x="666" y="299" textAnchor="middle" fill={warn} fontSize="9.4" fontWeight="800" fontFamily={MONO}>
-        无工具 · agent/turn-stopping
+      <rect x="376" y="301" width="146" height="58" rx="8" fill={bgSurface} />
+      <text x="449" y="318" textAnchor="middle" fill={ink} fontSize="9" fontWeight="700" fontFamily={FONT}>
+        成功：完整回复先写日志拿编号
       </text>
-      <text x="666" y="318" textAnchor="middle" fill="var(--color-text-primary)" fontSize="10.2" fontWeight="700" fontFamily={FONT}>
-        外部插件最后检查能否结束
+      <text x="449" y="335" textAnchor="middle" fill={muted} fontSize="8.5" fontFamily={FONT}>
+        失败：记审计日志，模型不可见
       </text>
-      <text x="666" y="336" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        若需续跑则往 next-step 发指令
+      <text x="449" y="351" textAnchor="middle" fill={dsh} fontSize="8.5" fontWeight="700" fontFamily={FONT}>
+        ↺ request-error 本步直接重试
       </text>
 
-      {/* Loop back 3B (steer) -> Step 1 */}
-      <path d="M 666 354 L 666 372 L 285 372 L 285 330" fill="none" stroke={warn} strokeWidth="1.4" strokeDasharray="4 3" markerEnd={`url(#${arrWarn})`} />
-      <rect x="390" y="362" width="178" height="18" rx="9" fill="var(--color-bg-nested)" />
-      <text x="479" y="374.5" textAnchor="middle" fill={warn} fontSize="8.8" fontWeight="700" fontFamily={FONT}>
-        队列非空（插件续跑）→ 回步骤 1
+      {/* Split from Step 02 -> Branch A (Has Tool Calls) */}
+      <path d="M 532 246 L 558 246 L 558 238 L 582 238" fill="none" stroke={dsh} strokeWidth="1.8" markerEnd={`url(#${arrDSH})`} />
+      <text x="558" y="228" textAnchor="middle" fill={dsh} fontSize="9" fontWeight="800" fontFamily={FONT}>
+        有工具
       </text>
 
-      {/* Right Column: turn/end */}
-      <line x1="752" y1="317" x2="782" y2="317" stroke={ok} strokeWidth="1.8" markerEnd={`url(#${arrOk})`} />
-      <rect x="788" y="250" width="102" height="128" rx="12" fill={okSoft} />
-      <text x="839" y="274" textAnchor="middle" fill={ok} fontSize="9.6" fontWeight="800" fontFamily={MONO}>
-        turn/end
+      {/* STEP 03A: Tool Execution Batch */}
+      <rect x="588" y="200" width="178" height="78" rx="12" fill={bgNested} />
+      <text x="677" y="218" textAnchor="middle" fill={dsh} fontSize="9" fontWeight="800" fontFamily={MONO}>
+        STEP 03A · 批量执行工具
       </text>
-      <text x="839" y="295" textAnchor="middle" fill="var(--color-text-primary)" fontSize="10.8" fontWeight="700" fontFamily={FONT}>
-        必写结束记录
+      <text x="677" y="237" textAnchor="middle" fill={ink} fontSize="10" fontWeight="700" fontFamily={FONT}>
+        按固定工具清单过权限并执行
       </text>
-      <text x="839" y="314" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        记 5 类结束原因
+      <text x="677" y="254" textAnchor="middle" fill={ink2} fontSize="8.9" fontFamily={FONT}>
+        写 tool/result · 可附带补充信息
       </text>
-      <text x="839" y="332" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9" fontFamily={FONT}>
-        队列有消息开下轮
-      </text>
-      <text x="839" y="348" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8.8" fontFamily={FONT}>
-        为空则切回 idle
+      <text x="677" y="269" textAnchor="middle" fill={muted} fontSize="8.4" fontFamily={FONT}>
+        或由工具直接标记本轮完成
       </text>
 
-      {/* Bottom wake arrow from turn/end back to Inbox */}
-      <path d="M 839 378 L 839 404 L 107 404 L 107 368" fill="none" stroke={dsh} strokeWidth="1.3" strokeDasharray="4 3" markerEnd={`url(#${arrDSH})`} />
-      <rect x="348" y="394" width="234" height="18" rx="9" fill="var(--color-bg-nested)" />
-      <text x="465" y="406.5" textAnchor="middle" fill="var(--color-text-muted)" fontSize="9" fontFamily={FONT}>
-        退出本轮后自动检查收件箱，有排队消息立刻续跑
+      {/* Primary Loop-Back Rail (Top): 03A -> 01 */}
+      <path d="M 677 200 L 677 182 L 276 182 L 276 200" fill="none" stroke={dsh} strokeWidth="1.8" markerEnd={`url(#${arrDSH})`} />
+      <rect x="382" y="173" width="190" height="18" rx="9" fill={bgNested} />
+      <text x="477" y="185.5" textAnchor="middle" fill={dsh} fontSize="9" fontWeight="800" fontFamily={FONT}>
+        工具结果落盘 → 进入下一步
+      </text>
+
+      {/* Split from Step 02 -> Branch B (No Tool Calls) */}
+      <path d="M 532 326 L 558 326 L 558 334 L 582 334" fill="none" stroke={ink2} strokeWidth="1.5" markerEnd={`url(#${arrInk})`} />
+      <text x="558" y="351" textAnchor="middle" fill={ink2} fontSize="9" fontWeight="700" fontFamily={FONT}>
+        无工具
+      </text>
+
+      {/* STEP 03B: Turn-Stopping Gate */}
+      <rect x="588" y="292" width="178" height="84" rx="12" fill={bgNested} />
+      <text x="677" y="310" textAnchor="middle" fill={ink2} fontSize="9" fontWeight="800" fontFamily={MONO}>
+        STEP 03B · 结束前检查
+      </text>
+      <text x="677" y="328" textAnchor="middle" fill={dsh} fontSize="9.1" fontWeight="800" fontFamily={MONO}>
+        agent/turn-stopping
+      </text>
+      <text x="677" y="346" textAnchor="middle" fill={ink} fontSize="9.2" fontWeight="600" fontFamily={FONT}>
+        外部插件验收，需继续调 steer()
+      </text>
+      <text x="677" y="364" textAnchor="middle" fill={muted} fontSize="8.6" fontFamily={FONT}>
+        next-step 队列空才真正结束
+      </text>
+
+      {/* Secondary Loop-Back Rail (Bottom): 03B -> 01 */}
+      <path d="M 677 376 L 677 404 L 276 404 L 276 366" fill="none" stroke={dsh} strokeWidth="1.5" strokeDasharray="4 3" markerEnd={`url(#${arrDSH})`} />
+      <rect x="366" y="395" width="222" height="18" rx="9" fill={bgNested} />
+      <text x="477" y="407.5" textAnchor="middle" fill={dsh} fontSize="9" fontWeight="700" fontFamily={FONT}>
+        插件写入 next-step 队列 → 回到 01 继续
+      </text>
+
+      {/* ================================================================
+          EXIT OUTSIDE turn/step LOOP: Mandatory turn/end
+         ================================================================ */}
+      <line x1="766" y1="334" x2="798" y2="334" stroke={ink} strokeWidth="1.7" markerEnd={`url(#${arrInk})`} />
+      <rect x="765" y="313" width="34" height="16" rx="8" fill={bgNested} />
+      <text x="782" y="324" textAnchor="middle" fill={ink2} fontSize="8.5" fontWeight="700" fontFamily={FONT}>
+        队列空
+      </text>
+
+      <rect x="804" y="268" width="88" height="132" rx="12" fill={bgSurface} />
+      <text x="848" y="289" textAnchor="middle" fill={ink} fontSize="9.2" fontWeight="800" fontFamily={MONO}>
+        STEP 04
+      </text>
+      <text x="848" y="307" textAnchor="middle" fill={ink} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
+        必写 turn/end
+      </text>
+      <line x1="816" y1="317" x2="880" y2="317" stroke={border} strokeWidth="0.8" />
+      <text x="848" y="336" textAnchor="middle" fill={ink2} fontSize="9" fontFamily={FONT}>
+        记 5 类原因
+      </text>
+      <text x="848" y="354" textAnchor="middle" fill={ink2} fontSize="8.8" fontFamily={FONT}>
+        未开始退回队列
+      </text>
+      <text x="848" y="372" textAnchor="middle" fill={ink2} fontSize="8.8" fontFamily={FONT}>
+        有待办开下轮
+      </text>
+      <text x="848" y="390" textAnchor="middle" fill={muted} fontSize="8.5" fontFamily={FONT}>
+        为空切回空闲
+      </text>
+
+      {/* Outer Wake Rail: After turn/end, check Inbox for next turn */}
+      <path d="M 848 400 L 848 446 L 107 446 L 107 398" fill="none" stroke={muted} strokeWidth="1.3" strokeDasharray="4 3" markerEnd={`url(#${arrMuted})`} />
+      <rect x="350" y="437" width="256" height="18" rx="9" fill={bgNested} />
+      <text x="478" y="449.5" textAnchor="middle" fill={ink2} fontSize="9" fontFamily={FONT}>
+        本轮退出自动检查收件箱，有排队消息立刻续跑
       </text>
     </svg>
   );
@@ -629,7 +741,7 @@ export function StatePersistenceSvg() {
         跳过 50KB 旧输出
       </text>
       <text x="514" y="302" fill="var(--color-text-muted)" fontSize="9.6" fontFamily={FONT}>
-        只读冻结，防插件改写
+        设为只读，防插件改写
       </text>
 
       <rect x="696" y="210" width="176" height="112" rx="11" fill="var(--color-bg-nested)" />
@@ -659,7 +771,7 @@ export function StatePersistenceSvg() {
 
 /* ==========================================================================
    6.4 Exception Handling & Interrupt Recovery: 3 Universal Scenarios (CC vs DSH)
-   viewBox: 920 × 356 — Plain universal terms + side-by-side CC / DSH contrast
+   viewBox: 920 × 356 — Restrained neutral + CC/DSH dual-brand comparison
    ========================================================================== */
 export function RecoveryComparisonSvg() {
   const uid = useId().replace(/:/g, '');
@@ -667,10 +779,6 @@ export function RecoveryComparisonSvg() {
   const ccSoft = 'var(--color-brand-claude-soft)';
   const dsh = 'var(--color-brand-deepseek)';
   const dshSoft = 'var(--color-brand-deepseek-soft)';
-  const accent = 'var(--color-accent)';
-  const accentSoft = 'var(--color-accent-soft)';
-  const danger = 'var(--color-danger)';
-  const dangerSoft = 'var(--color-danger-soft)';
   const arrMuted = `p01-r-m-${uid}`;
 
   const rows = [
@@ -679,10 +787,10 @@ export function RecoveryComparisonSvg() {
       badge: '场景 01',
       scene: '这次请求没完成',
       trigger: '限流、上下文超长或输出被截断',
-      ccLine1: '半截回复先扣住，不进下一轮',
+      ccLine1: '半截回复先留住，不进下一轮',
       ccLine2: '再按原因换模型、压缩或续写',
-      dshLine1: '失败记成 attempt，不进模型上下文',
-      dshLine2: '插件决定退避重试，或先压缩',
+      dshLine1: '失败记审计日志，模型不可见',
+      dshLine2: '由插件决定等待重试，或先压缩',
     },
     {
       y: 186,
@@ -692,17 +800,17 @@ export function RecoveryComparisonSvg() {
       ccLine1: '中止当前请求和正在跑的命令',
       ccLine2: '给缺少结果的调用补一条错误结果',
       dshLine1: '还在吐字时，丢掉未执行的调用',
-      dshLine2: '已落盘的调用补结果，未开始的退回',
+      dshLine2: '已写入日志的补结果，未开始的退回',
     },
     {
       y: 270,
       badge: '场景 03',
       scene: '关掉再打开',
       trigger: '只接已经落盘的进度',
-      ccLine1: '沿 JSONL 的会话链接上已落盘进度',
-      ccLine2: '未完成的权限询问只重放一次',
-      dshLine1: '先停在维护态，把未刷盘后缀写完',
-      dshLine2: '补上中断标记，挂起消息放回队头',
+      ccLine1: '沿 JSONL 的会话链接上已保存进度',
+      ccLine2: '未完成的权限确认重新弹出一次',
+      dshLine1: '先进入维护态，补写未落盘日志',
+      dshLine2: '补记中断结束，未开始消息退回队头',
     },
   ];
 
@@ -720,25 +828,25 @@ export function RecoveryComparisonSvg() {
       </defs>
 
       {/* Top Universal Engineering Rule Banner */}
-      <rect x="16" y="10" width="888" height="38" rx="12" fill={dangerSoft} />
-      <text x="460" y="33" textAnchor="middle" fill={danger} fontSize="11.2" fontWeight="800" fontFamily={FONT}>
-        三次中断分开处理：请求没完成、工具被打断、进程重启。不要合成同一种重试。
+      <rect x="16" y="10" width="888" height="38" rx="12" fill="var(--color-bg-nested)" />
+      <text x="460" y="33" textAnchor="middle" fill="var(--color-text-primary)" fontSize="11.2" fontWeight="800" fontFamily={FONT}>
+        三类中断分开处理：请求没完成、工具被打断、进程重启，不能混成同一种重试。
       </text>
 
       {/* 3 Column Headers */}
-      <rect x="16" y="60" width="222" height="28" rx="10" fill={accentSoft} />
-      <text x="127" y="78" textAnchor="middle" fill={accent} fontSize="10.8" fontWeight="800" fontFamily={FONT}>
+      <rect x="16" y="60" width="222" height="28" rx="10" fill="var(--color-bg-subtle)" />
+      <text x="127" y="78" textAnchor="middle" fill="var(--color-text-primary)" fontSize="10.8" fontWeight="800" fontFamily={FONT}>
         常见异常 / 中断场景
       </text>
 
       <rect x="260" y="60" width="308" height="28" rx="10" fill={ccSoft} />
       <text x="414" y="78" textAnchor="middle" fill={cc} fontSize="10.8" fontWeight="800" fontFamily={FONT}>
-        Claude Code · 按原因在循环里续跑
+        Claude Code · 按原因在循环里处理
       </text>
 
       <rect x="596" y="60" width="308" height="28" rx="10" fill={dshSoft} />
       <text x="750" y="78" textAnchor="middle" fill={dsh} fontSize="10.8" fontWeight="800" fontFamily={FONT}>
-        DeepSeek · 失败写入日志，再交给插件
+        DeepSeek · 失败先写日志，再交插件
       </text>
 
       {/* 3 Universal Scenarios × Parallel CC / DSH Comparison */}
@@ -746,8 +854,8 @@ export function RecoveryComparisonSvg() {
         <g key={r.badge}>
           {/* Left: Universal Scenario */}
           <rect x="16" y={r.y} width="222" height="72" rx="12" fill="var(--color-bg-nested)" />
-          <rect x="28" y={r.y + 11} width="48" height="18" rx="9" fill={accentSoft} />
-          <text x="52" y={r.y + 23.5} textAnchor="middle" fill={accent} fontSize="9" fontWeight="800" fontFamily={FONT}>
+          <rect x="28" y={r.y + 11} width="48" height="18" rx="9" fill="var(--color-bg-subtle)" />
+          <text x="52" y={r.y + 23.5} textAnchor="middle" fill="var(--color-text-secondary)" fontSize="9" fontWeight="800" fontFamily={FONT}>
             {r.badge}
           </text>
           <text x="84" y={r.y + 24} fill="var(--color-text-primary)" fontSize="10.8" fontWeight="800" fontFamily={FONT}>

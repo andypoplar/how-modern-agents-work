@@ -123,7 +123,7 @@ export const P00_INTERVIEW_BRIEF: InterviewBrief = {
     },
     {
       dimension: '交付形态',
-      claudeCode: '单一 CLI 二进制（交互 REPL + 无头 / SDK）+ 自研终端渲染',
+      claudeCode: '单一 CLI 二进制（交互终端 + 批处理脚本 / SDK）+ 自研终端渲染',
       deepseekHarness: '四层 YAML 声明式装配 Web / 桌面 / CLI / 双语 SDK / ACP',
     },
     {

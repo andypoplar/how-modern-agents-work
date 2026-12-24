@@ -607,7 +607,7 @@ export function ReplayVerificationSvg() {
       viewBox="0 0 920 396"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="测试与验证思路图：左侧展示只把大模型换成录制好的响应流、其余全部跑真实打包程序并直接检查硬盘文件；右侧展示线上双轨灰度、权限规则检查与独立只读验证代理"
+      aria-label="测试与验证思路图：左侧展示只把大模型换成录制好的响应流、其余全部跑真实打包程序并直接检查硬盘文件；右侧展示线上双轨灰度、权限规则检查与独立只读验证 Agent"
     >
       <defs>
         <marker id={arrDSH} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -740,13 +740,13 @@ export function ReplayVerificationSvg() {
       {/* Card 3: Independent Verification Agent */}
       <rect x="496" y="288" width="394" height="84" rx="11" fill={warnSoft} />
       <text x="510" y="309" fill={warn} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        3. 独立只读验证代理（实验特性）
+        3. 独立只读验证 Agent（实验特性）
       </text>
       <text x="510" y="330" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
         • 禁用写文件工具，不轻信「单测全绿」，主动构造边界输入验证
       </text>
       <text x="510" y="349" fill="var(--color-text-secondary)" fontSize="9.2" fontFamily={FONT}>
-        • 必须附真实命令输出，主代理还会抽查重跑以防报告造假
+        • 必须附真实命令输出，主 Agent 还会抽查重跑以防报告造假
       </text>
     </svg>
   );

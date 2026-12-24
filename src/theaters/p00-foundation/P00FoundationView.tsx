@@ -63,11 +63,11 @@ const ORCHESTRATION_INSIGHTS: VolumeTwoInsight[] = [
   {
     tag: '04 多 Agent 协作拓扑',
     tone: 'accent',
-    heading: '单窗口装不下探索过程或工具清单时，拆成协调者派单，或代理之间交接',
+    heading: '单窗口装不下探索过程或工具清单时，拆成协调者派单，或 Agent 之间交接',
     points: [
       {
         label: '两种主流拓扑',
-        text: '中心协调者（Orchestrator-Workers / Supervisor）由主代理统一派单并汇总；对等交接（Decentralized Handoffs / 共享任务板）让专职代理按状态移交控制权。',
+        text: '中心协调者（Orchestrator-Workers / Supervisor）由主 Agent 统一派单并汇总；对等交接（Decentralized Handoffs / 共享任务板）让专职 Agent 按状态移交控制权。',
       },
       {
         label: '使用边界',
@@ -118,7 +118,7 @@ const HARNESS_INSIGHTS: VolumeTwoInsight[] = [
       },
       {
         label: '规模扩展与交付',
-        text: '多代理隔离与长程自治（第 11 章）、脱敏可观测与无密钥回放测试（第 12 章）。',
+        text: '多 Agent 隔离与长程自治（第 11 章）、脱敏可观测与无密钥回放测试（第 12 章）。',
       },
     ],
   },
@@ -196,7 +196,7 @@ const DIVERGENCE_CONTENTS: Record<DualDivergenceId, DivergenceContent> = {
       {
         tag: 'Claude Code',
         tone: 'claude',
-        heading: '内置、MCP 与 REPL 工具共用 src/Tool.ts 的 Tool 接口',
+        heading: '内置、MCP 与交互终端工具共用 src/Tool.ts 的 Tool 接口',
         points: [
           {
             label: '统一接管',
@@ -294,7 +294,7 @@ const EVOLUTION_INSIGHTS: VolumeTwoInsight[] = [
       },
       {
         label: '评测驱动',
-        text: '只有真实评测证明当前形态无法覆盖需求时，再引入子代理隔离或更复杂的编排拓扑。',
+        text: '只有真实评测证明当前形态无法覆盖需求时，再引入子 Agent 隔离或更复杂的编排拓扑。',
       },
     ],
   },

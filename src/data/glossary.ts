@@ -178,7 +178,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     mechanism:
       'ReactLoopAgent 内部 Phase 有 idle / maintenance / running 三态。执行 /compact（耗时约 5 秒）等维护任务时通过 runMaintenance() 独占 maintenance 态并绑定独立 AbortController，拦截新 Turn 提前启动；而对外 getter agent.status 故意把 maintenance 折叠为 idle。',
     inProject:
-      '两全其美：内部防止维护任务与新对话并发踩踏，外部防止监听 running → idle 判断“一轮对话结束”的插件（如目标驱动、子代理结算）误触发；维护进度改由专属 compaction/* 事件通知前端。',
+      '两全其美：内部防止维护任务与新对话并发踩踏，外部防止监听 running → idle 判断“一轮对话结束”的插件（如目标驱动、子 Agent 结算）误触发；维护进度改由专属 compaction/* 事件通知前端。',
     sourceRef: 'packages/core/agent-loop/src/agent.ts:52-60, 154-156, 201-222',
     interviewTip:
       '这是 DeepSeek 架构里非常经典的面试题：为什么内部三态、对外两态？答案就是“防并发踩踏”和“防结束事件误触发”的职责分离。',
@@ -258,7 +258,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     mechanism:
       '调用 storage.run(value, fn) 后，fn 内部触发的所有嵌套 await、Promise、定时器回调里，随时调用 storage.getStore() 都能取回同一个 value，且并发执行的多条异步链路彼此严格隔离、不会串台。',
     inProject:
-      'DeepSeek 的 AgentRegistry 通过 AsyncLocalStorage 实现 withInitiator(agent, () => kick())：深层工具执行、权限审批与子代理无需层层传参、也无需 import agent-loop，就能随时查出当前调用是哪个 Agent 发起的。',
+      'DeepSeek 的 AgentRegistry 通过 AsyncLocalStorage 实现 withInitiator(agent, () => kick())：深层工具执行、权限审批与子 Agent 无需层层传参、也无需 import agent-loop，就能随时查出当前调用是哪个 Agent 发起的。',
     sourceRef: 'packages/core/agent/src/index.ts:297, 391',
     related: ['agent-handle', 'cordis'],
   },
@@ -348,7 +348,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     category: 'claude-code',
     oneLiner: 'Claude Code 第 5 级主动压缩：在有效窗口预留 13,000 Token 缓冲触发全量摘要，并带连续失败 3 次熔断保护。',
     mechanism:
-      '满足递归保护、未关闭自动压缩、非纯应急、非折叠活跃且估算用量（扣减 L2 释放量）达阈值时触发。先尝试 Session Memory Compact 复用本会话 summary.md 省去模型调用；不可用时派生禁止调用工具的子代理按两阶段模板总结——先写 <analysis> 草稿再输出 9 段 <summary>，写入前剥离草稿只留结论。若摘要请求本身超限，按轮次从头部截断重试最多 3 次；连续失败 3 次即熔断跳过。',
+      '满足递归保护、未关闭自动压缩、非纯应急、非折叠活跃且估算用量（扣减 L2 释放量）达阈值时触发。先尝试 Session Memory Compact 复用本会话 summary.md 省去模型调用；不可用时派生禁止调用工具的子 Agent 按两阶段模板总结——先写 <analysis> 草稿再输出 9 段 <summary>，写入前剥离草稿只留结论。若摘要请求本身超限，按轮次从头部截断重试最多 3 次；连续失败 3 次即熔断跳过。',
     inProject:
       '压缩完成后由主压缩流程（compactConversation）重新注入最近读过的最多 5 个文件（每文件上限 5,000 Token）与已激活技能（总预算 25,000 Token），再由 runPostCompactCleanup() 统一重置微压缩、折叠与系统提示词分段缓存。',
     sourceRef: 'src/services/compact/autoCompact.ts · src/services/compact/compact.ts · postCompactCleanup.ts',
@@ -619,11 +619,11 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'workflow-ptc（确定性脚本工作流）',
     aliases: ['workflow-ptc'],
     category: 'deepseek-harness',
-    oneLiner: '复用 Node PTC 沙箱运行 JavaScript 编排脚本，将几十上百个子代理组织为确定性的并发或分阶段流水线。',
+    oneLiner: '复用 Node PTC 沙箱运行 JavaScript 编排脚本，将几十上百个子 Agent 组织为确定性的并发或分阶段流水线。',
     mechanism:
-      '暴露 agent、parallel、pipeline、phase、log 五个核心原语：传入 JSON Schema 可强制校验子代理的结构化返回，单点失败自动收敛为 null 不拖垮整批；默认优先使用无屏障 pipeline 压缩总耗时，仅在全量去重或交叉比对时使用 parallel 同步屏障。',
+      '暴露 agent、parallel、pipeline、phase、log 五个核心原语：传入 JSON Schema 可强制校验子 Agent 的结构化返回，单点失败自动收敛为 null 不拖垮整批；默认优先使用无屏障 pipeline 压缩总耗时，仅在全量去重或交叉比对时使用 parallel 同步屏障。',
     inProject:
-      '单次批量调用上限 4,096 项，单次运行总计上限 1,000 个子代理，并发度默认按可用 CPU 核数解析，外部中止时立即停止沙箱并级联清理在途子代理。',
+      '单次批量调用上限 4,096 项，单次运行总计上限 1,000 个子 Agent，并发度默认按可用 CPU 核数解析，外部中止时立即停止沙箱并级联清理在途子 Agent。',
     sourceRef: 'packages/workflow/workflow-ptc/README.zh.md',
     related: ['ptc', 'scoped-repl'],
   },
@@ -658,11 +658,11 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: '后台共享缓存记忆提炼（runForkedAgent）',
     aliases: ['runForkedAgent'],
     category: 'claude-code',
-    oneLiner: '回合结束后在后台派生共享父级前缀缓存的子代理，从新对话中补提长期记忆，且写入权限严格锁定在记忆目录内。',
+    oneLiner: '回合结束后在后台派生共享父级前缀缓存的子 Agent，从新对话中补提长期记忆，且写入权限严格锁定在记忆目录内。',
     mechanism:
-      '在停止钩子中按节流间隔触发：若主对话本轮已直接写过记忆则跳过；提炼期间新到的回合会暂存排队避免冲突。该子代理复用父级前缀缓存大幅降低成本，工具权限锁定为只读检索、只读 Shell 命令以及仅限写入自动记忆目录（REPL 模式内部调用复用同一校验）。',
+      '在停止钩子中按节流间隔触发：若主对话本轮已直接写过记忆则跳过；提炼期间新到的回合会暂存排队避免冲突。该子 Agent 复用父级前缀缓存大幅降低成本，工具权限锁定为只读检索、只读 Shell 命令以及仅限写入自动记忆目录（交互终端模式内部调用复用同一校验）。',
     inProject:
-      '与技能系统的 fork 隔离模式共用底层子代理机制，在后台安静沉淀跨会话事实且不打断主对话。',
+      '与技能系统的 fork 隔离模式共用底层子 Agent 机制，在后台安静沉淀跨会话事实且不打断主对话。',
     sourceRef: 'src/services/extractMemories/extractMemories.ts',
     related: ['closed-taxonomy', 'kv-cache'],
   },
@@ -740,7 +740,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     mechanism:
       '进程内每次挂载预设定义都会建立独立的版本实例并统计活跃使用者数。后台卸载或更新定义时，旧版本仅被标记为已退役，直到使用者计数归零才销毁对应插件作用域，避免打断运行中的会话或击穿前缀缓存。会话日志只持久化预设 ID（agent-preset/selected），进程重启后按最新声明重新挂载。',
     inProject:
-      '由 packages/preset/agent-preset-registry 统一管理，会话与派生子代理均可按预设 ID 直接选用。',
+      '由 packages/preset/agent-preset-registry 统一管理，会话与派生子 Agent 均可按预设 ID 直接选用。',
     sourceRef: 'packages/preset/agent-preset-registry/src/index.ts',
     related: ['skill-progressive', 'event-sourcing'],
   },
@@ -749,24 +749,24 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'Git Worktree（工作树物理隔离）',
     aliases: ['Git Worktree', 'Worktree'],
     category: 'general',
-    oneLiner: '基于同一个 Git 仓库检出多个独立工作目录，让并行改代码的多个子代理各改各的副本，彻底避免写文件冲突。',
+    oneLiner: '基于同一个 Git 仓库检出多个独立工作目录，让并行改代码的多个子 Agent 各改各的副本，彻底避免写文件冲突。',
     mechanism:
       '相比整仓重新克隆，Git Worktree 共享底层 .git 对象库，仅创建独立工作目录与临时分支。任务结束后按变更情况决定去留：无改动自动删除目录，有改动则保留分支与路径供确认合并。',
     inProject:
-      'Claude Code 在派发子代理时支持开启 Git Worktree 隔离，适合多代理高频并行修改同一代码库的重度写入场景。',
+      'Claude Code 在派发子 Agent 时支持开启 Git Worktree 隔离，适合多 Agent 高频并行修改同一代码库的重度写入场景。',
     sourceRef: 'Claude Code: packages/builtin-tools/src/tools/AgentTool/ · src/utils/worktree.ts',
     related: ['coordinator-mode', 'cas-task-board'],
   },
   {
     id: 'fork-subagent',
-    term: '上下文分叉（Fork 子代理）',
-    aliases: ['上下文分叉', 'Fork 子代理'],
+    term: '上下文分叉（Fork 子 Agent）',
+    aliases: ['上下文分叉', 'Fork 子 Agent'],
     category: 'general',
-    oneLiner: '让子代理直接复用父级的系统提示词、工具定义与已完成历史前缀，只在末尾追加新指令，从而命中服务端 KV Cache。',
+    oneLiner: '让子 Agent 直接复用父级的系统提示词、工具定义与已完成历史前缀，只在末尾追加新指令，从而命中服务端 KV Cache。',
     mechanism:
       '相比空白启动可自由切换模型或预设，上下文分叉刻意保持系统提示词、工具列表与历史前缀与父级逐字节一致，以此复用已有的前缀缓存并省去重复预填充开销。',
     inProject:
-      'Claude Code 在省略子代理角色时复用父级已渲染前缀并设防递归守卫；DeepSeek Harness 的进程内分叉会截断至父级上一已完成轮次，并禁止更换预设以确保前缀一致。',
+      'Claude Code 在省略子 Agent 角色时复用父级已渲染前缀并设防递归守卫；DeepSeek Harness 的进程内分叉会截断至父级上一已完成轮次，并禁止更换预设以确保前缀一致。',
     sourceRef: 'Claude Code: forkSubagent.ts · DeepSeek: packages/subagent/subagent-fork-in-process/',
     related: ['kv-cache', 'anti-deadlock-pool'],
   },
@@ -775,11 +775,11 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: '协调器模式（Coordinator Mode）',
     aliases: ['协调器模式', 'Coordinator'],
     category: 'claude-code',
-    oneLiner: '将主 Agent 的工具集收窄为子代理派发、任务中止与消息收发，使其专注拆解、汇总与协调而不直接改写代码。',
+    oneLiner: '将主 Agent 的工具集收窄为子 Agent 派发、任务中止与消息收发，使其专注拆解、汇总与协调而不直接改写代码。',
     mechanism:
-      '若主 Agent 同时拥有直接编辑文件与派发子代理的能力，复杂任务往往容易退化为串行单代理操作。通过工具白名单剥离读写文件与终端工具后，主代理只能把调研与修改分发给专业子代理并行推进，再综合结果下发下一步指令。',
+      '若主 Agent 同时拥有直接编辑文件与派发子 Agent 的能力，复杂任务往往容易退化为串行单 Agent 操作。通过工具白名单剥离读写文件与终端工具后，主 Agent 只能把调研与修改分发给专业子 Agent 并行推进，再综合结果下发下一步指令。',
     inProject:
-      'Claude Code 在协调器模式下收敛主代理工具集，配合并行子代理与 Git Worktree 支撑复杂仓库协作。',
+      'Claude Code 在协调器模式下收敛主 Agent 工具集，配合并行子 Agent 与 Git Worktree 支撑复杂仓库协作。',
     sourceRef: 'src/coordinator/coordinatorMode.ts',
     related: ['git-worktree', 'cross-session-authority'],
   },
@@ -798,25 +798,25 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   },
   {
     id: 'anti-deadlock-pool',
-    term: '活跃子代理上限（满额即拒防死锁）',
-    aliases: ['活跃子代理名额', '满额即拒'],
+    term: '活跃子 Agent 上限（满额即拒防死锁）',
+    aliases: ['活跃子 Agent 名额', '满额即拒'],
     category: 'deepseek-harness',
-    oneLiner: '整棵代理树共享固定数量的活跃名额，名额用尽时直接拒绝而不排队等待，从根源避免父子嵌套死锁。',
+    oneLiner: '整棵 Agent 树共享固定数量的活跃名额，名额用尽时直接拒绝而不排队等待，从根源避免父子嵌套死锁。',
     mechanism:
-      '如果 8 个名额已满且允许新请求排队等待，已占名额的父代理在等子代理完成后才能释放名额，而子代理又在队列里等空名额才能启动，就会形成环形死锁。满额立即报错拒绝可迫使模型等待已有任务结束或复用现存子代理。',
+      '如果 8 个名额已满且允许新请求排队等待，已占名额的父 Agent 在等子 Agent 完成后才能释放名额，而子 Agent 又在队列里等空名额才能启动，就会形成环形死锁。满额立即报错拒绝可迫使模型等待已有任务结束或复用现存子 Agent。',
     inProject:
-      'DeepSeek Harness 默认限制嵌套深度为 1、整棵树共享 8 个活跃名额（根代理不占名额），新建与恢复前均先预留名额。',
+      'DeepSeek Harness 默认限制嵌套深度为 1、整棵树共享 8 个活跃名额（根 Agent 不占名额），新建与恢复前均先预留名额。',
     sourceRef: 'packages/subagent/subagent/README.zh.md',
     related: ['cold-resume', 'fork-subagent'],
   },
   {
     id: 'cold-resume',
-    term: '子代理按需恢复（Cold Resume）',
+    term: '子 Agent 按需恢复（Cold Resume）',
     aliases: ['按需恢复', '休眠态'],
     category: 'deepseek-harness',
-    oneLiner: '本地子代理完工后退出内存并归还并发名额，后续收到消息时可从持久化会话日志单独恢复该节点继续对话。',
+    oneLiner: '本地子 Agent 完工后退出内存并归还并发名额，后续收到消息时可从持久化会话日志单独恢复该节点继续对话。',
     mechanism:
-      '依托事件溯源的持久化会话日志，休眠中的子代理不占用进程内存与活跃槽位；当其他成员再向其发送消息时，运行时只需在树根下恢复这一个目标子代理，不必连带唤醒整条中间祖先链，还支持在休眠态先切换模型再恢复执行。',
+      '依托事件溯源的持久化会话日志，休眠中的子 Agent 不占用进程内存与活跃槽位；当其他成员再向其发送消息时，运行时只需在树根下恢复这一个目标子 Agent，不必连带唤醒整条中间祖先链，还支持在休眠态先切换模型再恢复执行。',
     inProject:
       'DeepSeek Harness 通过按需恢复配合 8 槽活跃上限，让多角色长期协作兼顾低资源占用与上下文延续性。',
     sourceRef: 'packages/subagent/subagent/README.zh.md',
@@ -844,7 +844,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     mechanism:
       '无人值守的工程难点不在“让循环转起来”，而在“什么时候必须停下”。运行时需要明确人类输入优先插队、轮次上限与截断停机、进程重启后不擅自恢复自动续行，以及定时任务避开整点拥堵和停机补跑合并。',
     inProject:
-      'Claude Code 的本地 Cron 定时支持避开 :00/:30 整点、叠加时间抖动与严格空闲触发；DeepSeek Harness 的目标续行驱动器在主子代理全空闲时推进，遇人类消息让路，并在重启/恢复/分叉后默认关闭续行；宿主定时服务在停机错过多次时重启后只补发最近一次。',
+      'Claude Code 的本地 Cron 定时支持避开 :00/:30 整点、叠加时间抖动与严格空闲触发；DeepSeek Harness 的目标续行驱动器在主/子 Agent 全空闲时推进，遇人类消息让路，并在重启/恢复/分叉后默认关闭续行；宿主定时服务在停机错过多次时重启后只补发最近一次。',
     sourceRef: 'Claude Code: ScheduleCronTool/prompt.ts · DeepSeek: packages/goal/goal-round-driver/README.zh.md · packages/schedule/schedule/README.zh.md',
     related: ['cold-resume', 'event-sourcing'],
   },
