@@ -14,9 +14,9 @@ export const p04SafetyHitlModule: TheaterModule = {
       id: 'p04-unified',
       tone: 'compare',
       badge: '09 · 权限控制与安全防线',
-      title: '权限裁决、操作系统沙箱、人工审批挂起恢复与纵深防御',
+      title: '给 Agent 接上文件和终端后的 6 道安全防线：权限、防绕过、OS 沙箱、人工与 AI 审批、防提示注入',
       narration:
-        '系统梳理现代 Agent 的安全工程主干：从最小权限与拒绝优先裁决、内核级沙箱隔离、检查点挂起恢复的人工审批（HITL），到应对间接提示注入与凭据泄露的纵深防御。',
+        '承接第 8 章的工具与 MCP 体系，按实际落地顺序拆解 Claude Code、DeepSeek Harness 与 LangGraph 的核心安全机制：权限怎么设、执行前怎么防命令和路径绕过、操作系统沙箱怎么锁住脚本和外网、人工审批如何兼顾本地与跨天恢复、AI 自动审核怎么防被主模型误导，以及如何防提示注入与密钥泄露。',
     },
   ],
   Stage: P04Stage,

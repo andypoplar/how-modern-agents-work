@@ -282,11 +282,11 @@ const GATES_INSIGHTS: VolumeTwoInsight[] = [
     ],
   },
   {
-    tag: '子系统闭环 · 衔接到第 13 章',
+    tag: '子系统闭环 · 衔接到第 14 章',
     tone: 'neutral',
     heading: '七大子系统全部拆完，下一章用一次真实任务把全链路串起来',
     summary:
-      '到这里，前面第 05–12 章已经把 Agent 运行时的架构哲学与七大核心子系统逐一拆清：主循环、上下文压缩、工具编排、权限沙箱、记忆技能、多 Agent 协作以及可观测与评测门禁。最后一章（第 13 章）不再引入新子系统，而是把这些零件装回同一条时间线，用一次真实的代码排障任务端到端走完后台全链路。',
+      '到这里，前面第 05–13 章已经把 Agent 运行时的架构哲学、七大核心子系统与外接 RAG 文档检索流水线逐一拆清：主循环、上下文压缩、工具编排、权限沙箱、记忆技能与文档分块、多 Agent 协作以及可观测与评测门禁。最后一章（第 14 章）不再引入新子系统，而是把这些零件装回同一条时间线，用一次真实的代码排障任务端到端走完后台全链路。',
   },
 ];
 
@@ -310,7 +310,7 @@ export function P07ObservabilityView() {
     <div className="w-full space-y-14">
       <VolumeTwoSection
         id="p07-observability-architecture"
-        numberLabel="12.1"
+        numberLabel="13.1"
         shortLabel="可观测性：怎么看清 Agent 到底慢在哪、钱花在哪"
         title="当用户说「今天回答很慢、账单还翻倍了」，为什么零散的日志根本查不清原因？"
         lead="传统接口调一次数据库就能看出瓶颈，但 Agent 跑一个任务往往跨越多轮模型调用、工具执行和人工弹窗确认。只靠一团 console.log，既算不清总账，也分不清究竟是模型变慢、工具卡死，还是用户看着确认框停了十几秒。"
@@ -328,7 +328,7 @@ export function P07ObservabilityView() {
 
       <VolumeTwoSection
         id="p07-privacy-redaction"
-        numberLabel="12.2"
+        numberLabel="13.2"
         shortLabel="隐私边界与脱敏：排障想看全、安全要少传怎么兼顾"
         title="Agent 天生能读到私有源码和本机密钥，怎样从机制上防止它们被误打进日志发到外网？"
         lead="排查复杂故障时总希望日志记得越全越好，但安全上又要求敏感数据越少离开本机越好。靠口头提醒「记得打码」在高频迭代中迟早会漏，两套系统分别用默认不传正文、编译期防误传、反馈后授权和失败即拦截脱敏链守住底线。"
@@ -381,7 +381,7 @@ export function P07ObservabilityView() {
 
       <VolumeTwoSection
         id="p07-replay-verification"
-        numberLabel="12.3"
+        numberLabel="13.3"
         shortLabel="测试与验证：大模型每次答得不一样，怎么测才靠谱"
         title="每次 CI 都调真实 API 又贵又不稳，全写 Mock 又测不出打包故障，工程上怎么破局？"
         lead="普通代码可以断言 1 + 1 永远等于 2，但 Agent 每次运行结果都可能略有不同。把「代码逻辑回归」和「模型效果波动」分开治理——离线靠无密钥录制回放跑真实产物，在线靠灰度对照和独立验证 Agent 兜底——才能堵住「单测全绿、发版就坏」的盲区。"
@@ -398,7 +398,7 @@ export function P07ObservabilityView() {
 
       <VolumeTwoSection
         id="p07-release-gates"
-        numberLabel="12.4"
+        numberLabel="13.4"
         shortLabel="发版质量门禁：如何防止越改越慢、老会话打不开"
         title="几十个插件包高频发版，靠哪些自动化门禁守住卸载清理、运行性能与历史记录可读性？"
         lead="项目做大之后，最危险的往往不是一眼能看见的崩溃，而是三种慢性退化：插件卸载残留状态、打开大历史会话越来越卡、以及改了日志字段导致老用户的历史记录无法打开。把这三条底线做成自动化门禁，团队才能放心持续发版。"

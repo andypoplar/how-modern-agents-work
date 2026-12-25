@@ -129,6 +129,8 @@ const CUSTOM_THEATER_LOADERS: Partial<Record<string, TheaterLoader>> = {
   'safety-hitl': () => import('@/theaters/p04-safety-hitl').then((m) => m.p04SafetyHitlModule),
   'memory-skills': () =>
     import('@/theaters/p05-memory-skills').then((m) => m.p05MemorySkillsModule),
+  'rag-chunking': () =>
+    import('@/theaters/p05b-rag-chunking').then((m) => m.p05bRagChunkingModule),
   'multi-agent-plan': () =>
     import('@/theaters/p06-multi-agent-plan').then((m) => m.p06MultiAgentPlanModule),
   'observability-eval': () =>

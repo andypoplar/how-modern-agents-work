@@ -522,7 +522,7 @@ export function AgentHandoffSvg() {
 
       <rect x="634" y="196" width="250" height="54" rx="10" fill="var(--color-success-soft)" />
       <text x="646" y="216" fill="var(--color-success)" fontSize="10.2" fontWeight="700" fontFamily={FONT}>
-        自然衔接第二卷（第 05–13 章）
+        自然衔接第二卷（第 05–14 章）
       </text>
       <text x="646" y="236" fill="var(--color-text-secondary)" fontSize="9.6" fontFamily={FONT}>
         深入主循环、前缀缓存、上下文压缩与安全沙箱
@@ -541,7 +541,7 @@ export function FourLayerStackSvg() {
     {
       y: 20,
       badge: '第 1 层 · Agent 运行时',
-      subBadge: '第二卷核心（05–13 章）',
+      subBadge: '第二卷核心（05–14 章）',
       name: 'Agent 运行时 / 业务应用',
       examples: 'Claude Code · DeepSeek Harness · 业务服务',
       duties: '拼装上下文 · 维护前缀缓存 · 执行工具与安全审批',
@@ -676,7 +676,7 @@ export function FourLayerStackSvg() {
       {/* Right Column: Static Model Weights (Data Asset Loaded Into HBM, Not A Runtime Layer) */}
       <rect x="716" y="20" width="182" height="54" rx="12" fill="var(--color-accent-soft)" />
       <text x="730" y="42" fill="var(--color-accent)" fontSize="11" fontWeight="800" fontFamily={FONT}>
-        第二卷范围（05–13 章）
+        第二卷范围（05–14 章）
       </text>
       <text x="730" y="60" fill="var(--color-text-secondary)" fontSize="9.6" fontFamily={FONT}>
         循环 · 缓存 · 工具 · 安全
@@ -782,7 +782,7 @@ export function DecadeTimelineSvg() {
     },
     {
       x: 620,
-      period: '2024–2026 · 第 04 & 05–13 章',
+      period: '2024–2026 · 第 04 & 05–14 章',
       title: '稀疏化、推理扩展与 Agent',
       tone: 'var(--color-success)',
       soft: 'var(--color-success-soft)',

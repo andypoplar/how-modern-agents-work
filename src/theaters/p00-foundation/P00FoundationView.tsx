@@ -118,7 +118,7 @@ const HARNESS_INSIGHTS: VolumeTwoInsight[] = [
       },
       {
         label: '规模扩展与交付',
-        text: '多 Agent 隔离与长程自治（第 11 章）、脱敏可观测与无密钥回放测试（第 12 章）。',
+        text: '多 Agent 隔离与长程自治（第 12 章）、脱敏可观测与无密钥回放测试（第 13 章）。',
       },
     ],
   },

@@ -346,7 +346,7 @@ const fileEditTool = buildTool({
       },
       {
         label: '措施 5 · 保证“模型看到的定义”与“实际执行的工具”完全一致',
-        text: '通过 ToolStep 单步快照防热更新参数错配、缓存键带 Schema 指纹防串用旧定义、参数只读冻结防日志与执行脱节，从根本上消除隐蔽的线上调用异常。',
+        text: '通过缓存键带 Schema 指纹防串用旧定义，再配合后续小节的 ToolStep 单步快照防热更新参数错配（见 8.2 节）与参数只读冻结防日志与执行脱节（见 8.5 节），从根本上消除隐蔽的线上调用异常。',
       },
     ],
   },
@@ -704,7 +704,7 @@ const PTC_SANDBOX_INSIGHTS: VolumeTwoInsight[] = [
     tone: 'neutral',
     heading: '少步探索用原生并发，多文件扫描、批量聚合与跨 MCP 编排用 PTC',
     summary:
-      '如果只需读两三个文件做局部修改，原生并发调用零脚本编写开销更直接；一旦涉及扫描几十个文件、批量拉取过滤远程 MCP 数据或需要把大量一次性中间产物留在上下文之外，PTC 在往返耗时、Token 成本与统计确定性上具备数量级优势。同一套沙箱底座在第 11 章还会把编排对象从“工具”进一步扩展为多子 Agent 并发任务（动态代码工作流 workflow-ptc / Dynamic Workflows），而面向任务规程封装的 Skills 按需挂载则在第 10 章拆解。',
+      '如果只需读两三个文件做局部修改，原生并发调用零脚本编写开销更直接；一旦涉及扫描几十个文件、批量拉取过滤远程 MCP 数据或需要把大量一次性中间产物留在上下文之外，PTC 在往返耗时、Token 成本与统计确定性上具备数量级优势。同一套沙箱底座在第 12 章还会把编排对象从“工具”进一步扩展为多子 Agent 并发任务（动态代码工作流 workflow-ptc / Dynamic Workflows），而面向任务规程封装的 Skills 按需挂载则在第 10 章拆解。',
   },
 ];
 
@@ -1075,15 +1075,126 @@ const MCP_GOVERNANCE_INSIGHTS: VolumeTwoInsight[] = [
   },
 ];
 
+const CHAPTER_ROADMAP = [
+  {
+    code: '8.1',
+    sectionId: 'sec-tool-design-validation',
+    name: '编写与入参校验',
+    desc: '写清 Schema、注册期拦错、运行期两层校验与纠偏',
+  },
+  {
+    code: '8.2',
+    sectionId: 'sec-tool-registry',
+    name: '发现与保前缀缓存',
+    desc: '七八十个工具分区排序、按需展开与热更新快照',
+  },
+  {
+    code: '8.3',
+    sectionId: 'sec-concurrency-barrier',
+    name: '并发调度与写屏障',
+    desc: '只读工具流式抢跑或并发池，遇写操作独占保序',
+  },
+  {
+    code: '8.4',
+    sectionId: 'sec-ptc-sandbox',
+    name: 'PTC 沙箱批量筛选',
+    desc: '用一段沙箱脚本筛完 15 份日志，省掉多轮往返',
+  },
+  {
+    code: '8.5',
+    sectionId: 'sec-execution-pipeline',
+    name: '单次调用流水线',
+    desc: '钩子改参 vs 冻结入参、守卫拦截与协作式取消',
+  },
+  {
+    code: '8.6',
+    sectionId: 'sec-tool-result-handling',
+    name: '大结果整理与存盘',
+    desc: '空输出兜底、大结果存文件留预览并锁定缓存前缀',
+  },
+  {
+    code: '8.7',
+    sectionId: 'sec-cross-env',
+    name: '跨环境与远端验证',
+    desc: '本机沙箱、Worktree、整套远端迁移 vs 接口解耦',
+  },
+  {
+    code: '8.8',
+    sectionId: 'sec-mcp-governance',
+    name: 'MCP 接入与五道防护',
+    desc: '三类传输接入，守住准入、重名、爆窗、脱敏与重连',
+  },
+];
+
 export function P03ToolsView() {
+  const handleJumpSection = (sectionId: string) => {
+    const el = document.getElementById(sectionId);
+    if (el) {
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+    }
+  };
+
   return (
     <div className="w-full space-y-14">
+      {/* Chapter-wide 8-stage orientation map (placed before 8.1 so each section figure stays focused) */}
+      <div className="surface-outer p-4 sm:p-5">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <p
+            className="text-sm font-bold tracking-tight"
+            style={{ color: 'var(--color-text-primary)' }}
+          >
+            全章总览：围绕一次“排查登录报错并远端验证”任务，工具系统依次要过哪 8 道关？
+          </p>
+          <span
+            className="text-xs font-medium"
+            style={{ color: 'var(--color-text-muted)' }}
+          >
+            点击卡片直达对应小节
+          </span>
+        </div>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          {CHAPTER_ROADMAP.map((item) => (
+            <button
+              key={item.code}
+              type="button"
+              onClick={() => handleJumpSection(item.sectionId)}
+              className="group rounded-xl bg-[var(--color-bg-nested)] p-3 text-left transition-colors hover:bg-[var(--color-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]"
+            >
+              <div className="mb-1 flex items-center gap-2">
+                <span
+                  className="font-mono-num inline-flex h-5 items-center rounded-full px-2 text-[11px] font-bold"
+                  style={{
+                    color: 'var(--color-accent)',
+                    backgroundColor: 'var(--color-accent-soft)',
+                  }}
+                >
+                  {item.code}
+                </span>
+                <span
+                  className="truncate text-[13px] font-bold"
+                  style={{ color: 'var(--color-text-primary)' }}
+                >
+                  {item.name}
+                </span>
+              </div>
+              <p
+                className="text-[12px] leading-relaxed"
+                style={{ color: 'var(--color-text-secondary)' }}
+              >
+                {item.desc}
+              </p>
+            </button>
+          ))}
+        </div>
+      </div>
+
       <VolumeTwoSection
         id="sec-tool-design-validation"
         numberLabel="8.1"
         shortLabel="工具编写、参数校验与稳定调用"
-        title="从生产环境出发：工具应该怎么写？参数注册错了怎么办？如何校验入参并保证模型稳定调用？"
-        lead="用一条真实任务串起全章：假设你让 Agent 排查线上登录报错、修好代码并上远端测试机验证。在谈并发、沙箱和几十个外部服务之前，先把最基础也最容易在线上翻车的第一关立住——怎么把一个工具写对、验稳、调准。"
+        title="从单个工具立住第一关：工具应该怎么写？注册错了怎么拦？调用入参又如何两层校验并稳定自纠？"
+        lead="在谈几十个工具并发、沙箱和远端执行之前，先把单个工具的闭环跑稳：划清哪些定义发给模型、哪些代码留在宿主，把错误 Schema 拦在启动注册期，并在调用期用“结构 + 业务”两层校验把每次出错转化为模型可自主修正的信号。"
         isFirst
         figure={<ToolDesignValidationSvg />}
         insights={TOOL_DESIGN_INSIGHTS}

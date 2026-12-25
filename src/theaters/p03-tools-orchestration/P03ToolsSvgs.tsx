@@ -4,7 +4,7 @@ const FONT = 'var(--font-sans)';
 const MONO = 'var(--font-mono)';
 
 /* ==========================================================================
-   8.1 Tool Design, Registration Checks, Validation & Stability (920 × 534)
+   8.1 Single Tool Lifecycle: Authoring Split, Registration Gate & Validation Loop (920 × 454)
    ========================================================================== */
 export function ToolDesignValidationSvg() {
   const uid = useId().replace(/:/g, '');
@@ -22,216 +22,227 @@ export function ToolDesignValidationSvg() {
   const okSoft = 'var(--color-success-soft)';
 
   const arrAccent = `p03-dv-a-${uid}`;
+  const arrDanger = `p03-dv-d-${uid}`;
 
-  const validationSteps = [
+  const runtimeSteps = [
     {
       x: 30,
-      badge: '入口 · 模型调用',
-      title: '模型输出 tool_use',
-      line1: '模型容易拼错字段名或漏填',
-      line2: '甚至凭记忆乱填未展开工具',
-      line3: '绝不直接拿原入参碰磁盘',
+      badge: '① 模型发起调用',
+      title: '输出 tool_use JSON',
+      line1: '支持时开 strict: true 约束格式',
+      line2: '直连官方 API 开精细流式防超时',
+      line3: '旧工具名靠 aliases 兼容迁移',
       fill: 'var(--color-bg-surface)',
       color: warn,
     },
     {
       x: 252,
-      badge: '第 1 层 · 结构校验',
-      title: 'Zod / Schema 严查类型',
+      badge: '② 第 1 层 · 结构校验',
+      title: '严查类型与必填字段',
       line1: 'CC: Zod safeParse + 类型转换',
-      line2: 'DSH: 无损 JSON 冻结 + 禁多余键',
-      line3: '失败生成字段级提示给模型',
+      line2: 'DSH: 严查 Schema + 禁多余键',
+      line3: '绝不拿未校验原入参直接碰磁盘',
       fill: ccSoft,
       color: cc,
     },
     {
       x: 474,
-      badge: '第 2 层 · 业务语义',
-      title: '校验上下文与文件状态',
-      line1: 'CC: validateInput 查文件与路径',
-      line2: '不明确时可转 ask 弹窗确认',
-      line3: 'DSH: 独立插件查“先读后改”',
+      badge: '③ 第 2 层 · 业务语义',
+      title: '校验路径与业务状态',
+      line1: '检查文件存在、路径越界与范围',
+      line2: '边界不明确转 ask 人工确认',
+      line3: '格式合法不代表业务上允许修改',
       fill: dshSoft,
       color: dsh,
     },
     {
       x: 696,
-      badge: '闭环 · 纠偏与出参',
-      title: '精准纠错 + 校验返回值',
-      line1: 'CC 额外提示先展开延迟 Schema',
-      line2: 'DSH 出参也过 output.schema',
-      line3: '防止坏输出污染下游脚本',
+      badge: '④ 执行与结果返回',
+      title: '宿主执行并校验出参',
+      line1: '带取消信号运行 execute()',
+      line2: 'DSH 出参同步过 output.schema',
+      line3: '业务报错转 is_error 绝不抛崩',
       fill: okSoft,
       color: ok,
-    },
-  ];
-
-  const stabilityTips = [
-    {
-      x: 30,
-      num: '措施 1',
-      title: '服务端严格模式',
-      line1: '开启 strict: true 受限解码',
-      line2: '源头保证 JSON 字段 100% 合法',
-      line3: '与延迟加载兼容无需重编语法',
-      color: cc,
-      fill: ccSoft,
-    },
-    {
-      x: 204,
-      num: '措施 2',
-      title: '控制可见数量',
-      line1: '按需加载 + 角色裁剪规则',
-      line2: 'isEnabled() 隐藏不可用工具',
-      line3: '减少相似工具引起的误选',
-      color: accent,
-      fill: 'var(--color-bg-surface)',
-    },
-    {
-      x: 378,
-      num: '措施 3',
-      title: '大参数流式传输',
-      line1: 'eager_input_streaming',
-      line2: '防大文件 JSON 缓冲超时卡死',
-      line3: '仅直连官方 API 启用防 400',
-      color: cc,
-      fill: 'var(--color-bg-surface)',
-    },
-    {
-      x: 552,
-      num: '措施 4',
-      title: '错误即纠偏信号',
-      line1: '校验失败转可读错误回传模型',
-      line2: '兼容旧名 aliases 并附迁移提醒',
-      line3: '让模型下一轮自动修正重试',
-      color: ok,
-      fill: okSoft,
-    },
-    {
-      x: 726,
-      num: '措施 5',
-      title: '定义与执行一致',
-      line1: 'ToolStep 快照防热更新错配',
-      line2: '缓存键带 Schema 防同名串台',
-      line3: '参数只读冻结确保日志可对账',
-      color: dsh,
-      fill: dshSoft,
     },
   ];
 
   return (
     <svg
-      viewBox="0 0 920 534"
+      viewBox="0 0 920 454"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="生产级工具设计、注册防错、两层参数校验与稳定调用架构图：上方对比工具编写规范与注册期三道防错，中间展示模型调用期结构校验与业务语义校验，下方列出五项提高线上工具调用稳定性的工程措施"
+      aria-label="单个工具从定义注册到运行期校验的完整闭环图：上方展示工具定义如何切分为发给模型的描述参数与留在宿主的执行代码，以及注册期三道防错；下方展示模型调用后的结构校验、业务语义校验、执行返回与报错自纠闭环"
     >
       <defs>
-        <marker id={arrAccent} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+        <marker
+          id={arrAccent}
+          viewBox="0 0 10 10"
+          refX="8"
+          refY="5"
+          markerWidth="5.5"
+          markerHeight="5.5"
+          orient="auto-start-reverse"
+        >
           <path d="M 1 1 L 9 5 L 1 9 z" fill={accent} />
+        </marker>
+        <marker
+          id={arrDanger}
+          viewBox="0 0 10 10"
+          refX="8"
+          refY="5"
+          markerWidth="5.5"
+          markerHeight="5.5"
+          orient="auto-start-reverse"
+        >
+          <path d="M 1 1 L 9 5 L 1 9 z" fill={danger} />
         </marker>
       </defs>
 
       {/* ================================================================
-          ROW 1: Tool Authoring Spec (Left) + Registration Error Defense (Right)
+          STAGE 1: Authoring Boundary (Model vs Host) + Registration Gate
          ================================================================ */}
-      {/* Left Card: How to Write a Good Tool */}
-      <rect x="16" y="10" width="436" height="168" rx="16" fill="var(--color-bg-nested)" />
-      <rect x="30" y="22" width="114" height="21" rx="10.5" fill={accentSoft} />
-      <text x="87" y="36" textAnchor="middle" fill={accent} fontSize="9.8" fontWeight="800" fontFamily={FONT}>
-        1. 工具怎么写？
+      <rect x="16" y="10" width="888" height="198" rx="16" fill="var(--color-bg-nested)" />
+      <rect x="30" y="22" width="144" height="22" rx="11" fill={accentSoft} />
+      <text x="102" y="36.5" textAnchor="middle" fill={accent} fontSize="9.8" fontWeight="800" fontFamily={FONT}>
+        阶段一 · 定义与注册期
       </text>
-      <text x="154" y="36.5" fill="var(--color-text-primary)" fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        内置与 MCP 共用统一工具接口规范
-      </text>
-
-      <rect x="30" y="52" width="408" height="26" rx="7" fill="var(--color-bg-surface)" />
-      <text x="42" y="68.5" fill="var(--color-text-primary)" fontSize="8.8" fontFamily={FONT}>
-        • 参数扁平 + enum 限死取值，对象显式声明 additionalProperties: false
-      </text>
-      <rect x="30" y="82" width="408" height="26" rx="7" fill="var(--color-bg-surface)" />
-      <text x="42" y="98.5" fill="var(--color-text-primary)" fontSize="8.8" fontFamily={FONT}>
-        • 描述写清适用边界与格式单位；工具禁用时对应说明同步从提示词移除
-      </text>
-      <rect x="30" y="112" width="408" height="26" rx="7" fill="var(--color-bg-surface)" />
-      <text x="42" y="128.5" fill="var(--color-text-primary)" fontSize="8.8" fontFamily={FONT}>
-        • 默认保守（Fail-Closed）：默认不可并发、有写副作用，按入参动态判定
-      </text>
-      <rect x="30" y="142" width="408" height="26" rx="7" fill="var(--color-bg-surface)" />
-      <text x="42" y="158.5" fill="var(--color-text-primary)" fontSize="8.8" fontFamily={FONT}>
-        • 报错必须带可执行修改建议（返回 is_error 数据，绝不崩溃主循环）
+      <text x="184" y="37" fill="var(--color-text-primary)" fontSize="10.6" fontWeight="800" fontFamily={FONT}>
+        先分清“发给模型”与“留在宿主”两半，再在启动注册期提前拦死坏定义
       </text>
 
-      {/* Right Card: What if Tool Registration / Schema is Wrong? */}
-      <rect x="468" y="10" width="436" height="168" rx="16" fill="var(--color-bg-nested)" />
-      <rect x="482" y="22" width="140" height="21" rx="10.5" fill={dangerSoft} />
-      <text x="552" y="36" textAnchor="middle" fill={danger} fontSize="9.8" fontWeight="800" fontFamily={FONT}>
-        2. 参数注册错了怎么办？
+      {/* Box 1A: Sent to Model */}
+      <rect x="30" y="54" width="246" height="140" rx="12" fill={accentSoft} />
+      <text x="42" y="73" fill={accent} fontSize="8.8" fontWeight="800" fontFamily={FONT}>
+        发给模型看（进入请求 tools[] / 提示词）
       </text>
-      <text x="632" y="36.5" fill="var(--color-text-primary)" fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-        启动期与加载期三道提前拦死
+      <text x="42" y="93" fill="var(--color-text-primary)" fontSize="10.2" fontWeight="800" fontFamily={FONT}>
+        描述与参数 Schema
       </text>
-
-      <rect x="482" y="52" width="408" height="36" rx="8" fill={dshSoft} />
-      <text x="494" y="67" fill={dsh} fontSize="8.8" fontWeight="800" fontFamily={FONT}>
-        DSH · 注册当下立刻编译 Schema（绝不拖到线上 API 报 400）
+      <text x="42" y="116" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
+        • 扁平参数 + enum 限死合法取值
       </text>
-      <text x="494" y="81" fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>
-        混用 type/oneOf、漏写 additionalProperties、不支持关键字或空 enum 当场抛错
+      <text x="42" y="135" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
+        • 显式声明 additionalProperties: false
       </text>
-
-      <rect x="482" y="93" width="408" height="36" rx="8" fill="var(--color-bg-surface)" />
-      <text x="494" y="108" fill="var(--color-text-primary)" fontSize="8.8" fontWeight="800" fontFamily={FONT}>
-        冲突与畸形 MCP 整批拒收（保护现有工具集）
+      <text x="42" y="154" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
+        • description 写清边界、单位与前置工具
       </text>
-      <text x="494" y="122" fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>
-        同作用域重名/循环引入抛 ToolCompositionError；坏 MCP 清单拒收保留上一版
+      <text x="42" y="173" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
+        • guidance 随工具启停自动拼入或移除
       </text>
 
-      <rect x="482" y="134" width="408" height="34" rx="8" fill={ccSoft} />
-      <text x="494" y="148.5" fill={cc} fontSize="8.8" fontWeight="800" fontFamily={FONT}>
-        CC · Schema 缓存键必须拼入内容指纹（真实线上事故修复）
+      {/* Connector "+" uniting Model-facing & Host-side halves of one tool */}
+      <circle cx="290" cy="124" r="10" fill="var(--color-bg-subtle)" />
+      <text
+        x="290"
+        y="128"
+        textAnchor="middle"
+        fill="var(--color-text-primary)"
+        fontSize="12"
+        fontWeight="800"
+        fontFamily={FONT}
+      >
+        +
       </text>
-      <text x="494" y="162" fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>
-        按 name 缓存同名不同参工具曾致错误率 5.4% → 51%，改用 name:schemaHash 根治
+
+      {/* Box 1B: Stays in Host Runtime */}
+      <rect x="304" y="54" width="236" height="140" rx="12" fill="var(--color-bg-surface)" />
+      <text x="316" y="73" fill="var(--color-text-primary)" fontSize="8.8" fontWeight="800" fontFamily={FONT}>
+        留在宿主跑（绝不发给模型）
+      </text>
+      <text x="316" y="93" fill="var(--color-text-primary)" fontSize="10.2" fontWeight="800" fontFamily={FONT}>
+        安全声明与执行主体
+      </text>
+      <text x="316" y="116" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
+        • 默认保守 Fail-Closed（不可并发）
+      </text>
+      <text x="316" y="135" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
+        • 按本次入参动态判定只读与并发
+      </text>
+      <text x="316" y="154" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
+        • validateInput() + execute() 宿主执行
+      </text>
+      <text x="316" y="173" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
+        • output.schema + 失败转可读报错
+      </text>
+
+      <line
+        x1="540"
+        y1="124"
+        x2="561"
+        y2="124"
+        stroke={accent}
+        strokeWidth="1.6"
+        markerEnd={`url(#${arrAccent})`}
+      />
+
+      {/* Box 1C: Registration-Time Defense */}
+      <rect x="566" y="54" width="324" height="140" rx="12" fill={dangerSoft} />
+      <text x="578" y="72" fill={danger} fontSize="8.8" fontWeight="800" fontFamily={FONT}>
+        注册期三道防错（启动即拦，不拖到线上 400）
+      </text>
+
+      <rect x="578" y="81" width="300" height="32" rx="7" fill="var(--color-bg-surface)" />
+      <text x="588" y="94" fill={dsh} fontSize="8.5" fontWeight="800" fontFamily={FONT}>
+        DSH · 注册当下立刻编译 Schema
+      </text>
+      <text x="588" y="107" fill="var(--color-text-secondary)" fontSize="8.1" fontFamily={FONT}>
+        混用 type/oneOf、漏禁多余键、空 enum 当场抛错
+      </text>
+
+      <rect x="578" y="117" width="300" height="32" rx="7" fill="var(--color-bg-surface)" />
+      <text x="588" y="130" fill="var(--color-text-primary)" fontSize="8.5" fontWeight="800" fontFamily={FONT}>
+        重名冲突与白名单防错拦截
+      </text>
+      <text x="588" y="143" fill="var(--color-text-secondary)" fontSize="8.1" fontFamily={FONT}>
+        同作用域重名抛 ToolCompositionError，拼错名即报错
+      </text>
+
+      <rect x="578" y="153" width="300" height="32" rx="7" fill="var(--color-bg-surface)" />
+      <text x="588" y="166" fill={cc} fontSize="8.5" fontWeight="800" fontFamily={FONT}>
+        CC · 缓存键强制拼入 Schema 内容指纹
+      </text>
+      <text x="588" y="179" fill="var(--color-text-secondary)" fontSize="8.1" fontFamily={FONT}>
+        name + Schema 序列化指纹，根治同名串台（5.4% → 51%）
       </text>
 
       {/* ================================================================
-          ROW 2: Runtime Two-Layer Argument Validation
+          STAGE 2: Single Call Validation & Self-Correction Loop
          ================================================================ */}
-      <rect x="16" y="190" width="888" height="164" rx="16" fill="var(--color-bg-nested)" />
-      <rect x="30" y="202" width="138" height="21" rx="10.5" fill={warnSoft} />
-      <text x="99" y="216" textAnchor="middle" fill={warn} fontSize="9.8" fontWeight="800" fontFamily={FONT}>
-        3. 运行期怎么校验参数？
+      <rect x="16" y="220" width="888" height="224" rx="16" fill="var(--color-bg-nested)" />
+      <rect x="30" y="232" width="174" height="22" rx="11" fill={warnSoft} />
+      <text x="117" y="246.5" textAnchor="middle" fill={warn} fontSize="9.8" fontWeight="800" fontFamily={FONT}>
+        阶段二 · 运行期校验与纠偏闭环
       </text>
-      <text x="178" y="216.5" fill="var(--color-text-primary)" fontSize="10.6" fontWeight="800" fontFamily={FONT}>
-        结构校验管“格式对不对”，业务校验管“现在能不能改”，失败转具体提示让模型自纠
+      <text x="214" y="247" fill="var(--color-text-primary)" fontSize="10.6" fontWeight="800" fontFamily={FONT}>
+        模型发出 tool_use 后，宿主先验格式再验业务；任意失败转可读提示让模型自纠重试
       </text>
 
-      {validationSteps.map((s, i) => (
+      {runtimeSteps.map((s, i) => (
         <g key={s.badge}>
-          <rect x={s.x} y="232" width="194" height="110" rx="12" fill={s.fill} />
-          <text x={s.x + 11} y="250" fill={s.color} fontSize="8.8" fontWeight="800" fontFamily={FONT}>
+          <rect x={s.x} y="264" width="194" height="118" rx="12" fill={s.fill} />
+          <text x={s.x + 11} y="282" fill={s.color} fontSize="8.8" fontWeight="800" fontFamily={FONT}>
             {s.badge}
           </text>
-          <text x={s.x + 11} y="269" fill="var(--color-text-primary)" fontSize="10.2" fontWeight="800" fontFamily={FONT}>
+          <text x={s.x + 11} y="302" fill="var(--color-text-primary)" fontSize="10.2" fontWeight="800" fontFamily={FONT}>
             {s.title}
           </text>
-          <text x={s.x + 11} y="291" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
+          <text x={s.x + 11} y="325" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
             • {s.line1}
           </text>
-          <text x={s.x + 11} y="309" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
+          <text x={s.x + 11} y="344" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
             • {s.line2}
           </text>
-          <text x={s.x + 11} y="327" fill="var(--color-text-muted)" fontSize="8.5" fontFamily={FONT}>
+          <text x={s.x + 11} y="363" fill="var(--color-text-muted)" fontSize="8.5" fontFamily={FONT}>
             • {s.line3}
           </text>
-          {i < validationSteps.length - 1 && (
+          {i < runtimeSteps.length - 1 && (
             <line
               x1={s.x + 194}
-              y1="287"
-              x2={validationSteps[i + 1].x - 5}
-              y2="287"
+              y1="323"
+              x2={runtimeSteps[i + 1].x - 5}
+              y2="323"
               stroke={accent}
               strokeWidth="1.5"
               markerEnd={`url(#${arrAccent})`}
@@ -240,38 +251,27 @@ export function ToolDesignValidationSvg() {
         </g>
       ))}
 
-      {/* ================================================================
-          ROW 3: 5 Engineering Measures for Higher Tool-Calling Stability
-         ================================================================ */}
-      <rect x="16" y="366" width="888" height="158" rx="16" fill="var(--color-bg-nested)" />
-      <rect x="30" y="378" width="146" height="21" rx="10.5" fill={okSoft} />
-      <text x="103" y="392" textAnchor="middle" fill={ok} fontSize="9.8" fontWeight="800" fontFamily={FONT}>
-        4. 怎么调用更稳定？
+      {/* Self-Correction Feedback Loop from Steps 2 / 3 / 4 back to Step 1 (centered symmetrically at x=460) */}
+      <line x1="349" y1="382" x2="349" y2="401" stroke={danger} strokeWidth="1.35" strokeDasharray="3.5 2.5" />
+      <line x1="571" y1="382" x2="571" y2="401" stroke={danger} strokeWidth="1.35" strokeDasharray="3.5 2.5" />
+      <path
+        d="M 793 382 L 793 414 L 700 414"
+        fill="none"
+        stroke={danger}
+        strokeWidth="1.35"
+        strokeDasharray="3.5 2.5"
+      />
+      <path
+        d="M 220 414 L 127 414 L 127 388"
+        fill="none"
+        stroke={danger}
+        strokeWidth="1.5"
+        markerEnd={`url(#${arrDanger})`}
+      />
+      <rect x="220" y="401" width="480" height="26" rx="13" fill={dangerSoft} />
+      <text x="460" y="417.5" textAnchor="middle" fill={danger} fontSize="8.9" fontWeight="800" fontFamily={FONT}>
+        任意一关失败 → 返回带“错因 + 下一步建议”的 is_error 文本，模型下一轮自主修正重试
       </text>
-      <text x="186" y="392.5" fill="var(--color-text-primary)" fontSize="10.6" fontWeight="800" fontFamily={FONT}>
-        生产环境把模型工具调用一次成功率拉高的 5 项核心措施
-      </text>
-
-      {stabilityTips.map((t) => (
-        <g key={t.num}>
-          <rect x={t.x} y="408" width="164" height="104" rx="11" fill={t.fill} />
-          <text x={t.x + 10} y="425" fill={t.color} fontSize="8.5" fontWeight="800" fontFamily={FONT}>
-            {t.num}
-          </text>
-          <text x={t.x + 10} y="443" fill="var(--color-text-primary)" fontSize="9.8" fontWeight="800" fontFamily={FONT}>
-            {t.title}
-          </text>
-          <text x={t.x + 10} y="463" fill="var(--color-text-secondary)" fontSize="8.2" fontFamily={FONT}>
-            {t.line1}
-          </text>
-          <text x={t.x + 10} y="480" fill="var(--color-text-secondary)" fontSize="8.2" fontFamily={FONT}>
-            {t.line2}
-          </text>
-          <text x={t.x + 10} y="497" fill="var(--color-text-muted)" fontSize="8.1" fontFamily={FONT}>
-            {t.line3}
-          </text>
-        </g>
-      ))}
     </svg>
   );
 }

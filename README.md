@@ -19,7 +19,7 @@
 - 看不见传统串行 Tool Calling 与 DeepSeek Harness 的 **PTC（编程式工具调用）** 在延迟与 Token 上的数量级差距；
 - 看不见高危终端命令如何穿过权限规则链、OS 沙箱与人工审批防线。
 
-**How Modern Agents Work** 以**共 13 章的竖向交互图解书形式**组织全站：
+**How Modern Agents Work** 以**共 14 章的竖向交互图解书形式**组织全站：
 1. **常驻章节与小节目录 + 悬浮圆角书页**：自动追踪当前章节小节与上次阅读位置，平滑手风琴展开；
 2. **微暖黑白灰 + 暖陶土 × 雾靛蓝克制视觉**：全站 0 边框圆角极简风，全宽交互图解配无卡片纯文字解读；
 3. **源码级双方案对照**：同屏拆解单体一体化（Claude Code）与插件微内核（DeepSeek Harness）的真实取舍；
@@ -27,7 +27,7 @@
 
 ---
 
-## 📖 全书目录：共 13 章 {#architecture-pillars}
+## 📖 全书目录：共 14 章 {#architecture-pillars}
 
 ### 大模型底层运行原理（第 01–04 章）
 
@@ -38,7 +38,7 @@
 | **03** | **对齐革命、开源崛起与长上下文** | RLHF 三步流 + PPO/DPO/GRPO 显存消融 + SRAM 分块图 | InstructGPT / ChatGPT · DPO · FlashAttention · LLaMA / 原生多模态 | ✅ 已完成 |
 | **04** | **稀疏提效、推理时代与通往 Agent** | MoE 路由 + MLA 压缩 + 思考预算拨盘 + 十年全景时间轴 | Sparse MoE · GQA/MLA · o1 / DeepSeek-R1 (GRPO/RLVR) · MCP 衔接 | ✅ 已完成 |
 
-### 现代 Agent 核心架构（第 05–13 章）
+### 现代 Agent 核心架构（第 05–14 章）
 
 | 章节 | 标题 | 图解对照焦点 | 双方案源码对照焦点 | 状态 |
 | :---: | :--- | :--- | :--- | :---: |
@@ -46,11 +46,12 @@
 | **06** | **执行循环与会话持久化** | 双主循环架构 + 会话存储 + 异常恢复 | Claude Code 双层生成器与流式并发 · DeepSeek Harness 三层解耦与只追加日志 | ✅ 已完成 |
 | **07** | **上下文工程与成本控制** | 三层请求构建 + 前缀缓存与诊断 + 用量估算与消息规范化 + 分级压缩与熔断 | Claude Code 双断点缓存、消息规范化、5 级压缩与连败熔断 · DeepSeek Harness 首条锁定、增量更新、4 级插件与复用热缓存写摘要 | ✅ 已完成 |
 | **08** | **工具系统与扩展编排** | 按需加载 + 原生 vs PTC + 跨环境与 MCP | Claude Code 流式并发管道 · DeepSeek Harness PTC 沙箱编排与跨环境抽象 | ✅ 已完成 |
-| **09** | **权限控制与安全审批** | 权限分级 + OS 沙箱 + AI 自动审核与纵深防御 | Claude Code 权限决策链与 Auto Mode · DeepSeek Harness OS 沙箱与本地凭据隔离 | ✅ 已完成 |
+| **09** | **权限控制与安全防线** | 权限禁止优先 + 命令/路径防绕过 + OS 沙箱 + 人工与跨天审批 + AI 自动审核 + 防提示注入 | Claude Code 语法解析、Seatbelt/bwrap 代理与 Auto Mode · DeepSeek Harness 跨平台沙箱、guard()、先读后改与凭据隔离 · LangGraph 跨天 HITL | ✅ 已完成 |
 | **10** | **记忆、知识检索与技能** | 长期记忆边界 + 历史检索/RAG + 技能按需披露 | Claude Code `MEMORY.md` 封闭四类记忆 · DeepSeek Harness 内核外置与 FTS5 历史检索 | ✅ 已完成 |
-| **11** | **多 Agent 协作与长任务编排** | 子 Agent 委派 + 团队防冲突 + 脚本流水线与长任务护栏 | Claude Code 角色子 Agent、Worktree 隔离与防拥堵 Cron · DeepSeek Harness 6 后端、CAS 任务板、workflow-ptc 与目标续行护栏 | ✅ 已完成 |
-| **12** | **可观测性、测试与评测** | 四层追踪 + 出口脱敏 + 无密钥回放与发版门禁 | Claude Code 耗时拆分与编译期防泄密 · DeepSeek Harness 双通道 OTel、四端回放与 16 位结构哈希 | ✅ 已完成 |
-| **13** | **端到端源码执行流程** | 双引擎两层源码执行架构图 | 按真实源码结构绘制 Claude Code 与 DeepSeek Harness 各 9 个关键节点、固定判断分支与退出条件，支持点击任意节点下钻查看内部子流程图、设计目的与核心逻辑 | ✅ 已完成 |
+| **11** | **文档分块与 RAG 检索流水线** | 版面解析 + 基础分块 + 父子/窗口 + 上下文补全 + 混合检索重排 + 工具分层 | MinerU/Docling 解析 · 父子分块/句子窗口 · Contextual Retrieval · BM25/向量 RRF + 重排 · PageIndex 目录树 | ✅ 已完成 |
+| **12** | **多 Agent 协作与长任务编排** | 子 Agent 委派 + 团队防冲突 + 脚本流水线与长任务护栏 | Claude Code 角色子 Agent、Worktree 隔离与防拥堵 Cron · DeepSeek Harness 6 后端、CAS 任务板、workflow-ptc 与目标续行护栏 | ✅ 已完成 |
+| **13** | **可观测性、测试与评测** | 四层追踪 + 出口脱敏 + 无密钥回放与发版门禁 | Claude Code 耗时拆分与编译期防泄密 · DeepSeek Harness 双通道 OTel、四端回放与 16 位结构哈希 | ✅ 已完成 |
+| **14** | **端到端源码执行流程** | 双引擎两层源码执行架构图 | 按真实源码结构绘制 Claude Code 与 DeepSeek Harness 各 9 个关键节点、固定判断分支与退出条件，支持点击任意节点下钻查看内部子流程图、设计目的与核心逻辑 | ✅ 已完成 |
 
 ---
 

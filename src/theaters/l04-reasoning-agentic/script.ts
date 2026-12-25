@@ -13,7 +13,7 @@ export const L04_ACTS: TheaterAct[] = [
 
 export const L04_INTERVIEW_BRIEF: InterviewBrief = {
   elevatorPitch:
-    '2024–2026 年大模型演进集中在三条主线：① 架构提效——Sparse MoE（如 DeepSeek-V3 总参 671B、每 Token 激活 37B）与 KV Cache 压缩（GQA → MLA）大幅降低单步计算量与长上下文显存；② 测试时扩展——OpenAI o1 与 DeepSeek-R1（公开采用 GRPO + 可验证规则奖励及四阶段训练）将算力延伸到推理期的长思维链推演与自我验证；③ 行动闭环——工具调用、约束解码与 Agent 运行时底座把无状态模型接入真实执行环境，直接衔接第二卷（第 05–13 章）。',
+    '2024–2026 年大模型演进集中在三条主线：① 架构提效——Sparse MoE（如 DeepSeek-V3 总参 671B、每 Token 激活 37B）与 KV Cache 压缩（GQA → MLA）大幅降低单步计算量与长上下文显存；② 测试时扩展——OpenAI o1 与 DeepSeek-R1（公开采用 GRPO + 可验证规则奖励及四阶段训练）将算力延伸到推理期的长思维链推演与自我验证；③ 行动闭环——工具调用、约束解码与 Agent 运行时底座把无状态模型接入真实执行环境，直接衔接第二卷（第 05–14 章）。',
   elevatorPoints: [
     {
       label: '架构提效 · MoE + MLA',
@@ -179,7 +179,7 @@ export const L04_INTERVIEW_BRIEF: InterviewBrief = {
     {
       dimension: '与第二卷的衔接',
       claudeCode: '决定模型的上下文容量与 KV Cache 底层特性',
-      deepseekHarness: '直接驱动第 05–13 章的执行循环、缓存维护、工具编排与安全审批设计',
+      deepseekHarness: '直接驱动第 05–14 章的执行循环、缓存维护、工具编排与安全审批设计',
     },
   ],
 };
