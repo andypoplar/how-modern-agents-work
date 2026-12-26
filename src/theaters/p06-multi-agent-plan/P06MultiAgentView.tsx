@@ -16,11 +16,7 @@ import {
   TeamCommsSecuritySvg,
   TeamTaskboardSvg,
   type AutonomyScene,
-  type CommsSecurityScene,
-  type PlanCoordScene,
-  type SpectrumScene,
   type SubagentScene,
-  type TaskboardScene,
   type WorkflowScene,
 } from './P06MultiAgentSvgs';
 
@@ -82,7 +78,7 @@ const CHAPTER_ROADMAP = [
   {
     code: '12.1',
     sectionId: 'sec-multi-agent-spectrum',
-    name: '4 种常见协作模式',
+    name: '常见多 Agent 协作模式',
     desc: '单 Agent 的 4 个常见瓶颈、4 种多 Agent 协作模式与选型思路',
   },
   {
@@ -94,14 +90,14 @@ const CHAPTER_ROADMAP = [
   {
     code: '12.3',
     sectionId: 'sec-plan-coordinator',
-    name: 'Plan 模式与协调器',
+    name: 'Plan 模式与协调器分工',
     desc: '先写方案再改代码的两阶段审批、协调器分工流程与共享草稿目录',
   },
   {
     code: '12.4',
     sectionId: 'sec-team-taskboard',
     name: '团队任务板与文件隔离',
-    desc: '一任务一文件双粒度锁 vs 串行事务加乐观锁、依赖环检查与 Worktree',
+    desc: '一任务一文件两档锁 vs 串行事务加乐观锁、依赖环检查与 Worktree',
   },
   {
     code: '12.5',
@@ -539,7 +535,7 @@ const TASKBOARD_INSIGHTS: VolumeTwoInsight[] = [
   {
     tag: '2. 共享任务板并发保护',
     tone: 'neutral',
-    heading: '一任务一文件双粒度锁（Claude Code）vs 串行事务 + 版本号乐观锁（DeepSeek Harness）',
+    heading: '一任务一文件两档锁（Claude Code）vs 串行事务 + 版本号乐观锁（DeepSeek Harness）',
     points: [
       {
         label: 'Claude Code（TodoV2：一个团队对应一张任务列表）',
@@ -552,7 +548,7 @@ const TASKBOARD_INSIGHTS: VolumeTwoInsight[] = [
           <CodeExampleFold
             badge="双实现源码结构"
             badgeTone="neutral"
-            label="Claude Code TodoV2 文件布局与双粒度锁 vs DSH 串行事务加乐观锁"
+            label="Claude Code TodoV2 文件布局与两档锁 vs DSH 串行事务加乐观锁"
           >
             <MarkdownCodeBlock
               variants={[
@@ -936,12 +932,8 @@ const AUTONOMY_INSIGHTS: VolumeTwoInsight[] = [
 ];
 
 export function P06MultiAgentView() {
-  const [spectrumScene, setSpectrumScene] = useState<SpectrumScene>('tiers');
   const [subagentScene, setSubagentScene] = useState<SubagentScene>('spawn-fork');
-  const [planCoordScene, setPlanCoordScene] = useState<PlanCoordScene>('plan');
-  const [taskboardScene, setTaskboardScene] = useState<TaskboardScene>('locking');
-  const [commsScene, setCommsScene] = useState<CommsSecurityScene>('addressing');
-  const [workflowScene, setWorkflowScene] = useState<WorkflowScene>('compare');
+  const [workflowScene, setWorkflowScene] = useState<WorkflowScene>('pipeline');
   const [autonomyScene, setAutonomyScene] = useState<AutonomyScene>('goal');
 
   const handleJumpSection = (sectionId: string) => {
@@ -1010,22 +1002,11 @@ export function P06MultiAgentView() {
       <VolumeTwoSection
         id="sec-multi-agent-spectrum"
         numberLabel="12.1"
-        shortLabel="4 种常见多 Agent 协作模式与选型思路"
+        shortLabel="常见多 Agent 协作模式"
         title="单个 Agent 跑大任务容易卡在哪 4 个瓶颈？子 Agent、协调器、平级团队和脚本工作流分别怎么选？"
         lead="不要把“多 Agent”当成一个笼统概念。先把横向分工、跨轮自动推进和脱离终端后台运行三个维度理清，再看清 4 种常见协作模式各自的适用场景与代价。"
         isFirst
-        controls={
-          <SceneTabs
-            label="切换架构视图"
-            value={spectrumScene}
-            onChange={setSpectrumScene}
-            options={[
-              { id: 'tiers', label: '① 4 种常见协作模式总览' },
-              { id: 'routing', label: '② 单 Agent 瓶颈与选型路线' },
-            ]}
-          />
-        }
-        figure={<MultiAgentSpectrumSvg scene={spectrumScene} />}
+        figure={<MultiAgentSpectrumSvg />}
         insights={SPECTRUM_INSIGHTS}
       />
 
@@ -1033,7 +1014,7 @@ export function P06MultiAgentView() {
       <VolumeTwoSection
         id="sec-subagent-delegation"
         numberLabel="12.2"
-        shortLabel="子 Agent 委派：空白启动与分叉复用、工具过滤、状态隔离与防死锁"
+        shortLabel="子 Agent 委派与隔离"
         title="派出去一个子 Agent 背后发生了什么：怎么靠前缀复用省缓存费、哪些状态必须隔离，以及名额满了为什么绝不能排队？"
         lead="子 Agent 是所有多 Agent 协作的底层基石。拆清空白启动与分叉复用的构造差异、4 层工具过滤、上下文状态隔离与共享边界、6 种可插拔后端，以及防死锁上限和按需恢复。"
         controls={
@@ -1056,21 +1037,10 @@ export function P06MultiAgentView() {
       <VolumeTwoSection
         id="sec-plan-coordinator"
         numberLabel="12.3"
-        shortLabel="先规划再分工：Plan 模式与 Coordinator 协调器"
+        shortLabel="Plan 模式与协调器分工"
         title="动手大改前怎么把“边想边改”收成先审方案再执行，协调器又怎样只管分工汇总而不退回自己改代码？"
         lead="面对跨多个文件的复杂改动，先用 Plan 模式把零碎确认合并为一次方案审批；进入多 Worker 分工后，靠协调器移掉读写工具、四阶段分工纪律、Continue/Spawn 取舍与共享草稿目录保住编排质量。"
-        controls={
-          <SceneTabs
-            label="切换编排视图"
-            value={planCoordScene}
-            onChange={setPlanCoordScene}
-            options={[
-              { id: 'plan', label: '① Plan 先审方案与权限路线' },
-              { id: 'coordinator', label: '② Coordinator 四阶段与执行后端' },
-            ]}
-          />
-        }
-        figure={<PlanCoordinatorSvg scene={planCoordScene} />}
+        figure={<PlanCoordinatorSvg />}
         insights={PLAN_COORDINATOR_INSIGHTS}
       />
 
@@ -1078,21 +1048,10 @@ export function P06MultiAgentView() {
       <VolumeTwoSection
         id="sec-team-taskboard"
         numberLabel="12.4"
-        shortLabel="平级团队协作：共享任务板、锁机制与文件隔离"
+        shortLabel="团队任务板与文件隔离"
         title="几个平级成员同时看一张任务板、改同一个仓库：怎么防抢单覆盖、防编号撞车、防改文件互相冲掉？"
-        lead="从主从派活升级到平级团队，所有并发写冲突都会立刻冒出来。对照一任务一文件双粒度锁与串行事务加版本号乐观锁，并理清 Git Worktree 独立目录与共享目录路径提醒的取舍。"
-        controls={
-          <SceneTabs
-            label="切换并发防线"
-            value={taskboardScene}
-            onChange={setTaskboardScene}
-            options={[
-              { id: 'locking', label: '① 任务板锁机制与依赖环检查' },
-              { id: 'isolation', label: '② Worktree 独立目录 vs 路径提醒' },
-            ]}
-          />
-        }
-        figure={<TeamTaskboardSvg scene={taskboardScene} />}
+        lead="从主从派活升级到平级团队，所有并发写冲突都会立刻冒出来。对照一任务一文件两档锁与串行事务加版本号乐观锁，并理清 Git Worktree 独立目录与共享目录路径提醒的取舍。"
+        figure={<TeamTaskboardSvg />}
         insights={TASKBOARD_INSIGHTS}
       />
 
@@ -1100,21 +1059,10 @@ export function P06MultiAgentView() {
       <VolumeTwoSection
         id="sec-team-comms-security"
         numberLabel="12.5"
-        shortLabel="团队通信、共享产出与跨会话安全"
+        shortLabel="团队通信与跨会话安全"
         title="队友间怎么显式传话和中止？为什么别的会话发来的话绝不能当成用户本人授权，跨机发信又为何连全自动模式都绕不过？"
         lead="当消息能在队友、本机其他会话甚至另一台机器之间流动，安全核心就从“谁指挥谁”变成“谁有权授权谁”。拆清 4 种消息范围、树内 4 工具、收发两道跨会话安全关，以及共享记忆防漏密钥。"
-        controls={
-          <SceneTabs
-            label="切换机制视图"
-            value={commsScene}
-            onChange={setCommsScene}
-            options={[
-              { id: 'addressing', label: '① 4 种消息范围与树内控制工具' },
-              { id: 'security', label: '② 跨会话收发两道关与共享记忆' },
-            ]}
-          />
-        }
-        figure={<TeamCommsSecuritySvg scene={commsScene} />}
+        figure={<TeamCommsSecuritySvg />}
         insights={COMMS_SECURITY_INSIGHTS}
       />
 
@@ -1122,7 +1070,7 @@ export function P06MultiAgentView() {
       <VolumeTwoSection
         id="sec-script-workflows"
         numberLabel="12.6"
-        shortLabel="脚本批量编排工作流：Dynamic Workflows 与 workflow-ptc"
+        shortLabel="脚本批量编排工作流"
         title="批量审计 50 个接口并逐条复核：如何用确定性 JS 脚本、pipeline 流水线、结构化输出与断点续跑兼顾速度与准确率？"
         lead="当同类子任务涨到几十上百个，让模型一次性写出确定性脚本交由运行时批量执行，比对话里逐轮派单快得多也稳得多。正面拆解两家的核心函数、3 道上限、断点续跑与常用复核套路。"
         controls={
@@ -1131,9 +1079,8 @@ export function P06MultiAgentView() {
             value={workflowScene}
             onChange={setWorkflowScene}
             options={[
-              { id: 'compare', label: '① 逐轮派单 vs 脚本批量跑' },
-              { id: 'pipeline', label: '② parallel 汇总等 vs pipeline 流水线' },
-              { id: 'reliability', label: '③ 结构化校验、断点续跑与复核套路' },
+              { id: 'pipeline', label: '① pipeline 流水线 vs parallel 汇总等' },
+              { id: 'reliability', label: '② 结构化校验、断点续跑与复核套路' },
             ]}
           />
         }
@@ -1145,7 +1092,7 @@ export function P06MultiAgentView() {
       <VolumeTwoSection
         id="sec-autonomy-fleet"
         numberLabel="12.7"
-        shortLabel="长任务自动续跑、定时防拥堵与脱离终端后台运行"
+        shortLabel="长任务续跑与后台运行"
         title="合上电脑离开后，如何安全自动续跑、按缓存有效期定等待时间，并让会话脱离终端跑完自动开草稿 PR？"
         lead="把循环和定时器接上去并不难，难的是人离开屏幕之后不出事故：明确停机保护、定时错开整点与关机补跑合并，以及脱离终端的本地后台守护进程与草稿 PR 收尾红线。"
         controls={

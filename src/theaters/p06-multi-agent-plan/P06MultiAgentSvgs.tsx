@@ -3,18 +3,14 @@ import { useId } from 'react';
 const FONT = 'var(--font-sans)';
 const MONO = 'var(--font-mono)';
 
-export type SpectrumScene = 'tiers' | 'routing';
 export type SubagentScene = 'spawn-fork' | 'isolation' | 'limits';
-export type PlanCoordScene = 'plan' | 'coordinator';
-export type TaskboardScene = 'locking' | 'isolation';
-export type CommsSecurityScene = 'addressing' | 'security';
-export type WorkflowScene = 'compare' | 'pipeline' | 'reliability';
+export type WorkflowScene = 'pipeline' | 'reliability';
 export type AutonomyScene = 'goal' | 'schedule' | 'fleet';
 
 /* ==========================================================================
-   12.1 Multi-Agent Architecture Spectrum & Selection Map (920 × 392)
+   12.1 Multi-Agent Patterns & Selection Map — Direct Full Plate (920 × 456)
    ========================================================================== */
-export function MultiAgentSpectrumSvg({ scene }: { scene: SpectrumScene }) {
+export function MultiAgentSpectrumSvg() {
   const uid = useId().replace(/:/g, '');
   const cc = 'var(--color-brand-claude)';
   const ccSoft = 'var(--color-brand-claude-soft)';
@@ -31,249 +27,181 @@ export function MultiAgentSpectrumSvg({ scene }: { scene: SpectrumScene }) {
   const muted = 'var(--color-text-muted)';
 
   const arrId = `p06-m1-arr-${uid}`;
-  const arrAccent = `p06-m1-acc-${uid}`;
 
   return (
     <svg
-      viewBox="0 0 920 406"
+      viewBox="0 0 920 456"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="4 种常见多 Agent 协作模式图解：对比单 Agent 瓶颈与子 Agent 委派、协调器模式、平级团队协作、脚本批量工作流"
+      aria-label="4 种常见多 Agent 协作模式总览图：展示子 Agent 委派、协调器模式、平级团队协作与脚本批量工作流的适用场景、风险与逐级升级路线"
     >
       <defs>
         <marker id={arrId} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
           <path d="M 1 1 L 9 5 L 1 9 z" fill={muted} />
         </marker>
-        <marker id={arrAccent} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
-          <path d="M 1 1 L 9 5 L 1 9 z" fill={accent} />
-        </marker>
       </defs>
 
-      {scene === 'tiers' && (
-        <>
-          <rect x="16" y="10" width="888" height="34" rx="11" fill={accentSoft} />
-          <text x="460" y="31" textAnchor="middle" fill={accent} fontSize="11.2" fontWeight="700" fontFamily={FONT}>
-            4 种常见多 Agent 协作模式：先保上下文干净，再按任务规模逐级加分工与批量并发
+      <rect x="16" y="10" width="888" height="34" rx="11" fill={accentSoft} />
+      <text x="460" y="31" textAnchor="middle" fill={accent} fontSize="11.2" fontWeight="700" fontFamily={FONT}>
+        4 种常见多 Agent 协作模式：先保上下文干净，再按任务规模逐级加分工与批量并发
+      </text>
+
+      {[
+        {
+          x: 16,
+          code: '模式 1',
+          title: '子 Agent 委派',
+          sub: 'Subagent (主从结构)',
+          tone: dsh,
+          soft: dshSoft,
+          owner: '主模型临场派活',
+          use: '隔绝排查日志、并行搜索、复用缓存',
+          risk: '无限嵌套与槽位死锁',
+        },
+        {
+          x: 241,
+          code: '模式 2',
+          title: '协调器模式',
+          sub: 'Coordinator (只分工不写码)',
+          tone: cc,
+          soft: ccSoft,
+          owner: '主模型只拆分与汇总',
+          use: '跨模块研究→汇总→分文件实施→验证',
+          risk: '转述丢细节与被旧思路带偏',
+        },
+        {
+          x: 466,
+          code: '模式 3',
+          title: '平级团队协作',
+          sub: 'Agent Teams (共享任务板)',
+          tone: warn,
+          soft: warnSoft,
+          owner: 'Lead 牵头 + 成员自领',
+          use: '多人分工协作、跨会话/跨机配合',
+          risk: '抢单覆盖、写冲突与跨会话绕权',
+        },
+        {
+          x: 691,
+          code: '模式 4',
+          title: '脚本批量工作流',
+          sub: 'Workflow / workflow-ptc',
+          tone: ok,
+          soft: okSoft,
+          owner: '模型写一次 JS 脚本',
+          use: '全仓批量审计、迁移与多角度复核',
+          risk: '阶段干等慢任务与预算超支',
+        },
+      ].map((col, idx) => (
+        <g key={col.code}>
+          <rect x={col.x} y="56" width="213" height="264" rx="16" fill="var(--color-bg-nested)" />
+          <rect x={col.x + 14} y="70" width="54" height="20" rx="10" fill={col.soft} />
+          <text x={col.x + 41} y="83.5" textAnchor="middle" fill={col.tone} fontSize="9.2" fontWeight="800" fontFamily={FONT}>
+            {col.code}
+          </text>
+          <text x={col.x + 76} y="84" fill="var(--color-text-primary)" fontSize="11.2" fontWeight="800" fontFamily={FONT}>
+            {col.title}
+          </text>
+          <text x={col.x + 14} y="104" fill="var(--color-text-muted)" fontSize="8.6" fontFamily={MONO}>
+            {col.sub}
           </text>
 
-          {[
-            {
-              x: 16,
-              code: '模式 1',
-              title: '子 Agent 委派',
-              sub: 'Subagent (主从结构)',
-              tone: dsh,
-              soft: dshSoft,
-              owner: '主模型临场派活',
-              topo: '主 → 子 Agent → 回传结论',
-              use: '隔绝排查日志、并行搜索、复用缓存',
-              risk: '无限嵌套与槽位死锁',
-            },
-            {
-              x: 241,
-              code: '模式 2',
-              title: '协调器模式',
-              sub: 'Coordinator (只分工不写码)',
-              tone: cc,
-              soft: ccSoft,
-              owner: '主模型只拆分与汇总',
-              topo: '协调器 ⇄ 多 Worker + 草稿目录',
-              use: '跨模块研究→汇总→分文件实施→验证',
-              risk: '转述丢细节与被旧思路带偏',
-            },
-            {
-              x: 466,
-              code: '模式 3',
-              title: '平级团队协作',
-              sub: 'Agent Teams (共享任务板)',
-              tone: warn,
-              soft: warnSoft,
-              owner: 'Lead 牵头 + 成员自领',
-              topo: '共享任务板 + 显式发消息',
-              use: '多人分工协作、跨会话/跨机配合',
-              risk: '抢单覆盖、写冲突与跨会话绕权',
-            },
-            {
-              x: 691,
-              code: '模式 4',
-              title: '脚本批量工作流',
-              sub: 'Workflow / workflow-ptc',
-              tone: ok,
-              soft: okSoft,
-              owner: '模型写一次 JS 脚本',
-              topo: '沙箱流水线批量驱动子 Agent',
-              use: '全仓批量审计、迁移与多角度复核',
-              risk: '阶段干等慢任务与预算超支',
-            },
-          ].map((col, idx) => (
-            <g key={col.code}>
-              <rect x={col.x} y="56" width="213" height="270" rx="16" fill="var(--color-bg-nested)" />
-              <rect x={col.x + 14} y="70" width="54" height="20" rx="10" fill={col.soft} />
-              <text x={col.x + 41} y="83.5" textAnchor="middle" fill={col.tone} fontSize="9.2" fontWeight="800" fontFamily={FONT}>
-                {col.code}
-              </text>
-              <text x={col.x + 76} y="84" fill="var(--color-text-primary)" fontSize="11.2" fontWeight="800" fontFamily={FONT}>
-                {col.title}
-              </text>
-              <text x={col.x + 14} y="104" fill="var(--color-text-muted)" fontSize="8.8" fontFamily={MONO}>
-                {col.sub}
-              </text>
+          {/* Mini Topology Diagram */}
+          <rect x={col.x + 14} y="114" width="185" height="72" rx="11" fill="var(--color-bg-surface)" />
+          {idx === 0 && (
+            <>
+              <rect x={col.x + 78} y="122" width="56" height="20" rx="6" fill={dshSoft} stroke={dsh} strokeWidth="1" />
+              <text x={col.x + 106} y="135.5" textAnchor="middle" fill={dsh} fontSize="8.5" fontWeight="800" fontFamily={FONT}>主 Agent</text>
+              <line x1={col.x + 94} y1="142" x2={col.x + 62} y2="160" stroke={dsh} strokeWidth="1.2" markerEnd={`url(#${arrId})`} />
+              <line x1={col.x + 118} y1="142" x2={col.x + 150} y2="160" stroke={dsh} strokeWidth="1.2" markerEnd={`url(#${arrId})`} />
+              <rect x={col.x + 28} y="162" width="66" height="19" rx="5" fill="var(--color-bg-nested)" />
+              <text x={col.x + 61} y="174.5" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8" fontFamily={FONT}>Spawn 空白</text>
+              <rect x={col.x + 118} y="162" width="66" height="19" rx="5" fill="var(--color-bg-nested)" />
+              <text x={col.x + 151} y="174.5" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8" fontFamily={FONT}>Fork 复用</text>
+            </>
+          )}
+          {idx === 1 && (
+            <>
+              <rect x={col.x + 56} y="121" width="100" height="20" rx="6" fill={ccSoft} stroke={cc} strokeWidth="1" />
+              <text x={col.x + 106} y="134.5" textAnchor="middle" fill={cc} fontSize="8.4" fontWeight="800" fontFamily={FONT}>协调器（无读写）</text>
+              <line x1={col.x + 82} y1="141" x2={col.x + 52} y2="160" stroke={cc} strokeWidth="1.2" />
+              <line x1={col.x + 106} y1="141" x2={col.x + 106} y2="160" stroke={cc} strokeWidth="1.2" />
+              <line x1={col.x + 130} y1="141" x2={col.x + 160} y2="160" stroke={cc} strokeWidth="1.2" />
+              <rect x={col.x + 26} y="161" width="48" height="19" rx="5" fill="var(--color-bg-nested)" />
+              <text x={col.x + 50} y="173.5" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8" fontFamily={FONT}>研究</text>
+              <rect x={col.x + 82} y="161" width="48" height="19" rx="5" fill="var(--color-bg-nested)" />
+              <text x={col.x + 106} y="173.5" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8" fontFamily={FONT}>实施</text>
+              <rect x={col.x + 138} y="161" width="48" height="19" rx="5" fill="var(--color-bg-nested)" />
+              <text x={col.x + 162} y="173.5" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8" fontFamily={FONT}>验证</text>
+            </>
+          )}
+          {idx === 2 && (
+            <>
+              <rect x={col.x + 48} y="120" width="116" height="19" rx="5" fill={warnSoft} stroke={warn} strokeWidth="1" />
+              <text x={col.x + 106} y="132.5" textAnchor="middle" fill={warn} fontSize="8.2" fontWeight="800" fontFamily={FONT}>共享任务板 (DAG + 锁)</text>
+              <rect x={col.x + 24} y="154" width="48" height="24" rx="6" fill="var(--color-bg-nested)" />
+              <text x={col.x + 48} y="169.5" textAnchor="middle" fill="var(--color-text-primary)" fontSize="8.2" fontWeight="700" fontFamily={FONT}>Lead</text>
+              <rect x={col.x + 84} y="154" width="46" height="24" rx="6" fill="var(--color-bg-nested)" />
+              <text x={col.x + 107} y="169.5" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.2" fontFamily={FONT}>成员 A</text>
+              <rect x={col.x + 142} y="154" width="46" height="24" rx="6" fill="var(--color-bg-nested)" />
+              <text x={col.x + 165} y="169.5" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.2" fontFamily={FONT}>成员 B</text>
+              <line x1={col.x + 72} y1="166" x2={col.x + 84} y2="166" stroke={warn} strokeWidth="1.2" />
+              <line x1={col.x + 130} y1="166" x2={col.x + 142} y2="166" stroke={warn} strokeWidth="1.2" />
+            </>
+          )}
+          {idx === 3 && (
+            <>
+              <rect x={col.x + 24} y="121" width="60" height="58" rx="6" fill={okSoft} stroke={ok} strokeWidth="1" />
+              <text x={col.x + 54} y="146" textAnchor="middle" fill={ok} fontSize="8.3" fontWeight="800" fontFamily={FONT}>JS 脚本</text>
+              <text x={col.x + 54} y="162" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="7.6" fontFamily={MONO}>pipeline()</text>
+              <line x1={col.x + 84} y1="136" x2={col.x + 108} y2="136" stroke={ok} strokeWidth="1.2" />
+              <line x1={col.x + 84} y1="150" x2={col.x + 108} y2="150" stroke={ok} strokeWidth="1.2" />
+              <line x1={col.x + 84} y1="164" x2={col.x + 108} y2="164" stroke={ok} strokeWidth="1.2" />
+              <rect x={col.x + 110} y="126" width="76" height="15" rx="4" fill="var(--color-bg-nested)" />
+              <text x={col.x + 148} y="136.5" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="7.8" fontFamily={FONT}>Worker #1..N</text>
+              <rect x={col.x + 110} y="144" width="76" height="15" rx="4" fill="var(--color-bg-nested)" />
+              <text x={col.x + 148} y="154.5" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="7.8" fontFamily={FONT}>JSON Schema</text>
+              <rect x={col.x + 110} y="162" width="76" height="15" rx="4" fill="var(--color-bg-nested)" />
+              <text x={col.x + 148} y="172.5" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="7.8" fontFamily={FONT}>单点容错 null</text>
+            </>
+          )}
 
-              {/* Topology Mini-Diagram */}
-              <rect x={col.x + 14} y="116" width="185" height="74" rx="11" fill="var(--color-bg-surface)" />
-              {idx === 0 && (
-                <>
-                  <rect x={col.x + 78} y="124" width="56" height="20" rx="6" fill={dshSoft} stroke={dsh} strokeWidth="1" />
-                  <text x={col.x + 106} y="137.5" textAnchor="middle" fill={dsh} fontSize="8.5" fontWeight="800" fontFamily={FONT}>主 Agent</text>
-                  <line x1={col.x + 94} y1="144" x2={col.x + 62} y2="162" stroke={dsh} strokeWidth="1.2" markerEnd={`url(#${arrId})`} />
-                  <line x1={col.x + 118} y1="144" x2={col.x + 150} y2="162" stroke={dsh} strokeWidth="1.2" markerEnd={`url(#${arrId})`} />
-                  <rect x={col.x + 28} y="164" width="66" height="19" rx="5" fill="var(--color-bg-nested)" />
-                  <text x={col.x + 61} y="176.5" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8" fontFamily={FONT}>Spawn 空白</text>
-                  <rect x={col.x + 118} y="164" width="66" height="19" rx="5" fill="var(--color-bg-nested)" />
-                  <text x={col.x + 151} y="176.5" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8" fontFamily={FONT}>Fork 复用</text>
-                </>
-              )}
-              {idx === 1 && (
-                <>
-                  <rect x={col.x + 56} y="123" width="100" height="20" rx="6" fill={ccSoft} stroke={cc} strokeWidth="1" />
-                  <text x={col.x + 106} y="136.5" textAnchor="middle" fill={cc} fontSize="8.4" fontWeight="800" fontFamily={FONT}>协调器（无读写）</text>
-                  <line x1={col.x + 82} y1="143" x2={col.x + 52} y2="162" stroke={cc} strokeWidth="1.2" />
-                  <line x1={col.x + 106} y1="143" x2={col.x + 106} y2="162" stroke={cc} strokeWidth="1.2" />
-                  <line x1={col.x + 130} y1="143" x2={col.x + 160} y2="162" stroke={cc} strokeWidth="1.2" />
-                  <rect x={col.x + 26} y="163" width="48" height="19" rx="5" fill="var(--color-bg-nested)" />
-                  <text x={col.x + 50} y="175.5" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8" fontFamily={FONT}>研究</text>
-                  <rect x={col.x + 82} y="163" width="48" height="19" rx="5" fill="var(--color-bg-nested)" />
-                  <text x={col.x + 106} y="175.5" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8" fontFamily={FONT}>实施</text>
-                  <rect x={col.x + 138} y="163" width="48" height="19" rx="5" fill="var(--color-bg-nested)" />
-                  <text x={col.x + 162} y="175.5" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8" fontFamily={FONT}>验证</text>
-                </>
-              )}
-              {idx === 2 && (
-                <>
-                  <rect x={col.x + 48} y="122" width="116" height="19" rx="5" fill={warnSoft} stroke={warn} strokeWidth="1" />
-                  <text x={col.x + 106} y="134.5" textAnchor="middle" fill={warn} fontSize="8.2" fontWeight="800" fontFamily={FONT}>共享任务板 (DAG + 锁)</text>
-                  <rect x={col.x + 24} y="156" width="48" height="24" rx="6" fill="var(--color-bg-nested)" />
-                  <text x={col.x + 48} y="171.5" textAnchor="middle" fill="var(--color-text-primary)" fontSize="8.2" fontWeight="700" fontFamily={FONT}>Lead</text>
-                  <rect x={col.x + 84} y="156" width="46" height="24" rx="6" fill="var(--color-bg-nested)" />
-                  <text x={col.x + 107} y="171.5" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.2" fontFamily={FONT}>成员 A</text>
-                  <rect x={col.x + 142} y="156" width="46" height="24" rx="6" fill="var(--color-bg-nested)" />
-                  <text x={col.x + 165} y="171.5" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.2" fontFamily={FONT}>成员 B</text>
-                  <line x1={col.x + 72} y1="168" x2={col.x + 84} y2="168" stroke={warn} strokeWidth="1.2" />
-                  <line x1={col.x + 130} y1="168" x2={col.x + 142} y2="168" stroke={warn} strokeWidth="1.2" />
-                </>
-              )}
-              {idx === 3 && (
-                <>
-                  <rect x={col.x + 24} y="123" width="60" height="58" rx="6" fill={okSoft} stroke={ok} strokeWidth="1" />
-                  <text x={col.x + 54} y="148" textAnchor="middle" fill={ok} fontSize="8.3" fontWeight="800" fontFamily={FONT}>JS 脚本</text>
-                  <text x={col.x + 54} y="164" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="7.6" fontFamily={MONO}>pipeline()</text>
-                  <line x1={col.x + 84} y1="138" x2={col.x + 108} y2="138" stroke={ok} strokeWidth="1.2" />
-                  <line x1={col.x + 84} y1="152" x2={col.x + 108} y2="152" stroke={ok} strokeWidth="1.2" />
-                  <line x1={col.x + 84} y1="166" x2={col.x + 108} y2="166" stroke={ok} strokeWidth="1.2" />
-                  <rect x={col.x + 110} y="128" width="76" height="15" rx="4" fill="var(--color-bg-nested)" />
-                  <text x={col.x + 148} y="138.5" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="7.8" fontFamily={FONT}>Worker #1..N</text>
-                  <rect x={col.x + 110} y="146" width="76" height="15" rx="4" fill="var(--color-bg-nested)" />
-                  <text x={col.x + 148} y="156.5" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="7.8" fontFamily={FONT}>JSON Schema</text>
-                  <rect x={col.x + 110} y="164" width="76" height="15" rx="4" fill="var(--color-bg-nested)" />
-                  <text x={col.x + 148} y="174.5" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="7.8" fontFamily={FONT}>单点容错 null</text>
-                </>
-              )}
+          <text x={col.x + 14} y="206" fill="var(--color-text-muted)" fontSize="8.1" fontWeight="700" fontFamily={FONT}>谁管流程</text>
+          <text x={col.x + 14} y="221" fill="var(--color-text-primary)" fontSize="9" fontWeight="700" fontFamily={FONT}>{col.owner}</text>
 
-              {/* Structured Metadata Rows */}
-              <text x={col.x + 14} y="210" fill="var(--color-text-muted)" fontSize="8.2" fontWeight="700" fontFamily={FONT}>控制流归属</text>
-              <text x={col.x + 14} y="226" fill="var(--color-text-primary)" fontSize="9.1" fontWeight="700" fontFamily={FONT}>{col.owner}</text>
+          <text x={col.x + 14} y="242" fill="var(--color-text-muted)" fontSize="8.1" fontWeight="700" fontFamily={FONT}>典型场景</text>
+          <text x={col.x + 14} y="257" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>{col.use}</text>
 
-              <text x={col.x + 14} y="248" fill="var(--color-text-muted)" fontSize="8.2" fontWeight="700" fontFamily={FONT}>核心适用场景</text>
-              <text x={col.x + 14} y="264" fill="var(--color-text-secondary)" fontSize="8.8" fontFamily={FONT}>{col.use}</text>
+          <rect x={col.x + 14} y="272" width="185" height="36" rx="8" fill={dangerSoft} />
+          <text x={col.x + 22} y="287" fill={danger} fontSize="7.9" fontWeight="800" fontFamily={FONT}>核心工程风险</text>
+          <text x={col.x + 22} y="301" fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>{col.risk}</text>
+        </g>
+      ))}
 
-              <rect x={col.x + 14} y="278" width="185" height="36" rx="8" fill={dangerSoft} />
-              <text x={col.x + 22} y="293" fill={danger} fontSize="8" fontWeight="800" fontFamily={FONT}>核心工程风险</text>
-              <text x={col.x + 22} y="307" fill="var(--color-text-secondary)" fontSize="8.5" fontFamily={FONT}>{col.risk}</text>
-            </g>
-          ))}
+      {/* Bottom: Escalation Trigger & 3 Independent Dimensions */}
+      <rect x="16" y="332" width="888" height="114" rx="14" fill="var(--color-bg-nested)" />
+      <text x="34" y="354" fill="var(--color-text-primary)" fontSize="9.8" fontWeight="800" fontFamily={FONT}>
+        从单 Agent 逐级升级的触发信号（撞到哪个瓶颈，再加哪一层）
+      </text>
 
-          {/* Bottom Axis Bar: 3 Independent Dimensions */}
-          <rect x="16" y="336" width="888" height="60" rx="12" fill="var(--color-bg-nested)" />
-          <text x="34" y="355" fill="var(--color-text-primary)" fontSize="9.4" fontWeight="800" fontFamily={FONT}>
-            三个互相独立的维度（第 12 章完整覆盖，可按需叠加）：
-          </text>
-          <text x="34" y="372" fill="var(--color-text-secondary)" fontSize="8.7" fontFamily={FONT}>
-            ① 横向并行分工：Subagent → Coordinator → Teams → 脚本工作流（12.2–12.6）
-          </text>
-          <text x="34" y="388" fill="var(--color-text-secondary)" fontSize="8.7" fontFamily={FONT}>
-            ② 跨轮自动推进：Plan → Goal → Cron / 自定节奏 Loop（12.3, 12.7）   ·   ③ 脱离终端后台跑：/bg 后台会话与本地 Daemon（12.7）
-          </text>
-        </>
-      )}
+      {[
+        { x: 34, w: 196, tag: '单 Agent 够用', desc: '小改动、上下文明晰', tone: muted, soft: 'var(--color-bg-surface)' },
+        { x: 250, w: 204, tag: '升级模式 1', desc: '日志塞满窗 → Spawn；续长聊 → Fork', tone: dsh, soft: dshSoft },
+        { x: 474, w: 204, tag: '升级模式 2/3', desc: '跨模块协同、需先汇总或抢单分工', tone: cc, soft: ccSoft },
+        { x: 698, w: 190, tag: '升级模式 4', desc: '50+ 同类批量任务改写脚本跑', tone: ok, soft: okSoft },
+      ].map((step, i) => (
+        <g key={step.tag}>
+          <rect x={step.x} y="364" width={step.w} height="42" rx="9" fill={step.soft} />
+          <text x={step.x + 12} y="381" fill={step.tone} fontSize="8.6" fontWeight="800" fontFamily={FONT}>{step.tag}</text>
+          <text x={step.x + 12} y="397" fill="var(--color-text-secondary)" fontSize="8.2" fontFamily={FONT}>{step.desc}</text>
+          {i < 3 && (
+            <line x1={step.x + step.w + 2} y1="385" x2={step.x + step.w + 16} y2="385" stroke={muted} strokeWidth="1.4" markerEnd={`url(#${arrId})`} />
+          )}
+        </g>
+      ))}
 
-      {scene === 'routing' && (
-        <>
-          <rect x="16" y="10" width="888" height="34" rx="11" fill={dangerSoft} />
-          <text x="460" y="31" textAnchor="middle" fill={danger} fontSize="11.2" fontWeight="700" fontFamily={FONT}>
-            为什么不能永远只靠 1 个 Agent，也不能上来就铺开多 Agent？看清真实瓶颈再升级
-          </text>
-
-          {/* Left: Single Agent Wall */}
-          <rect x="16" y="56" width="436" height="324" rx="16" fill="var(--color-bg-nested)" />
-          <rect x="32" y="70" width="110" height="22" rx="11" fill={dangerSoft} />
-          <text x="87" y="84.5" textAnchor="middle" fill={danger} fontSize="9.6" fontWeight="800" fontFamily={FONT}>
-            单 Agent 的 4 个瓶颈
-          </text>
-          <text x="152" y="85" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
-            什么时候才真的需要多 Agent？
-          </text>
-
-          {/* Context bar */}
-          <rect x="32" y="104" width="404" height="36" rx="9" fill="var(--color-bg-surface)" />
-          <rect x="32" y="104" width="48" height="36" rx="9" fill={dshSoft} />
-          <text x="56" y="126" textAnchor="middle" fill={dsh} fontSize="8.5" fontWeight="800" fontFamily={FONT}>需求</text>
-          <rect x="83" y="104" width="286" height="36" rx="5" fill={dangerSoft} stroke={danger} strokeWidth="1" />
-          <text x="226" y="126" textAnchor="middle" fill={danger} fontSize="8.9" fontWeight="800" fontFamily={FONT}>
-            翻查 30 个文件产生的原始日志占去 75% 窗口
-          </text>
-          <rect x="372" y="104" width="64" height="36" rx="8" fill={warnSoft} />
-          <text x="404" y="126" textAnchor="middle" fill={warn} fontSize="8.4" fontWeight="800" fontFamily={FONT}>余量告急</text>
-
-          {[
-            { y: 156, label: '瓶颈 1 · 上下文塞满', desc: '几万字排查日志留在主对话，结论只有 3 行，每轮重算且挤占注意力。' },
-            { y: 208, label: '瓶颈 2 · 串行且用贵模型搜代码', desc: '单循环一次只查一处；简单文件搜索也被迫用昂贵主模型带写权限跑。' },
-            { y: 260, label: '瓶颈 3 · 被旧思路带偏、自审易漏', desc: '同一上下文写完再自查，模型容易顺着先前错误假设小修小补。' },
-            { y: 312, label: '瓶颈 4 · 批量易漏、关终端就断', desc: '对话里逐轮派 50 个文件易漏项空等；关掉终端窗口长任务就中断。' },
-          ].map((w) => (
-            <g key={w.label}>
-              <rect x="32" y={w.y} width="404" height="42" rx="9" fill="var(--color-bg-surface)" />
-              <text x="44" y={w.y + 16} fill={danger} fontSize="9.2" fontWeight="800" fontFamily={FONT}>{w.label}</text>
-              <text x="44" y={w.y + 33} fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>{w.desc}</text>
-            </g>
-          ))}
-
-          {/* Right: Selection Decision Tree */}
-          <rect x="468" y="56" width="436" height="324" rx="16" fill="var(--color-bg-nested)" />
-          <rect x="484" y="70" width="110" height="22" rx="11" fill={okSoft} />
-          <text x="539" y="84.5" textAnchor="middle" fill={ok} fontSize="9.6" fontWeight="800" fontFamily={FONT}>
-            工程选型路线图
-          </text>
-          <text x="604" y="85" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
-            按任务结构匹配最低复杂度方案
-          </text>
-
-          {[
-            { y: 106, cond: '单文件/小改动，上下文明晰', pick: '单 Agent 主循环', tone: muted, soft: 'var(--color-bg-subtle)' },
-            { y: 158, cond: '探索过程脏、结论短，或需换只读快模型', pick: 'Subagent (Spawn)', tone: dsh, soft: dshSoft },
-            { y: 210, cond: '高度依赖父级已讨论的长背景，想保 KV Cache', pick: 'Subagent (Fork)', tone: dsh, soft: dshSoft },
-            { y: 262, cond: '跨多模块需先研究综合、再分文件实施并独立验证', pick: 'Coordinator / Teams', tone: cc, soft: ccSoft },
-            { y: 314, cond: '几十上百个同类任务（批量审计/迁移/复核）', pick: 'Script Workflow', tone: ok, soft: okSoft },
-          ].map((row) => (
-            <g key={row.cond}>
-              <rect x="484" y={row.y} width="246" height="40" rx="9" fill="var(--color-bg-surface)" />
-              <text x="496" y={row.y + 24} fill="var(--color-text-secondary)" fontSize="8.8" fontFamily={FONT}>{row.cond}</text>
-              <line x1="730" y1={row.y + 20} x2="752" y2={row.y + 20} stroke={accent} strokeWidth="1.4" markerEnd={`url(#${arrAccent})`} />
-              <rect x="756" y={row.y} width="132" height="40" rx="9" fill={row.soft} />
-              <text x="822" y={row.y + 24} textAnchor="middle" fill={row.tone} fontSize="9.1" fontWeight="800" fontFamily={FONT}>{row.pick}</text>
-            </g>
-          ))}
-        </>
-      )}
+      <text x="34" y="429" fill="var(--color-text-secondary)" fontSize="8.5" fontFamily={FONT}>
+        三个独立维度可按需叠加：① 横向并行分工（12.2–12.6）  ·  ② 先规划与跨轮自动续跑（12.3, 12.7）  ·  ③ /bg 脱离终端后台运行（12.7）
+      </text>
     </svg>
   );
 }
@@ -382,7 +310,6 @@ export function SubagentDelegationSvg({ scene }: { scene: SubagentScene }) {
             逐字节锁定父级前缀：本质是 Prompt Cache 优化
           </text>
 
-          {/* Byte-identical shared prefix box */}
           <rect x="484" y="106" width="404" height="100" rx="11" fill={dshSoft} stroke={dsh} strokeWidth="1.2" />
           <text x="498" y="125" fill={dsh} fontSize="9.3" fontWeight="800" fontFamily={FONT}>
             所有 Fork 子级共享的逐字节一致前缀（命中热 KV Cache）
@@ -401,7 +328,6 @@ export function SubagentDelegationSvg({ scene }: { scene: SubagentScene }) {
             • DSH：截断至父上一已完成轮次（防 tool_use 断裂）+ 禁换预设
           </text>
 
-          {/* Divergent tail arrows */}
           <line x1="600" y1="206" x2="582" y2="230" stroke={ok} strokeWidth="1.5" markerEnd={`url(#${arrOk})`} />
           <line x1="772" y1="206" x2="790" y2="230" stroke={ok} strokeWidth="1.5" markerEnd={`url(#${arrOk})`} />
 
@@ -471,7 +397,7 @@ export function SubagentDelegationSvg({ scene }: { scene: SubagentScene }) {
             例外：进程内队友额外获发 Agent + Task* + SendMessage 协调工具
           </text>
 
-          {/* Right: Context Isolation Matrix */}
+          {/* Right: Context Isolation Table */}
           <rect x="456" y="56" width="448" height="326" rx="16" fill="var(--color-bg-nested)" />
           <text x="474" y="80" fill="var(--color-text-primary)" fontSize="11" fontWeight="800" fontFamily={FONT}>
             createSubagentContext() 状态隔离表（默认全隔离）
@@ -582,7 +508,7 @@ export function SubagentDelegationSvg({ scene }: { scene: SubagentScene }) {
             层级命名：lead → reviewer → reviewer/checker（同级不重名就全局唯一）
           </text>
 
-          {/* Right: Cold Resume */}
+          {/* Right: On-Demand Resume */}
           <rect x="468" y="56" width="436" height="326" rx="16" fill="var(--color-bg-nested)" />
           <rect x="484" y="70" width="118" height="22" rx="11" fill={dshSoft} />
           <text x="543" y="84.5" textAnchor="middle" fill={dsh} fontSize="9.5" fontWeight="800" fontFamily={FONT}>
@@ -635,9 +561,9 @@ export function SubagentDelegationSvg({ scene }: { scene: SubagentScene }) {
 }
 
 /* ==========================================================================
-   12.3 Plan Mode & Coordinator Pattern (920 × 392)
+   12.3 Plan Mode & Coordinator — Direct Two-Tier Plate (920 × 474)
    ========================================================================== */
-export function PlanCoordinatorSvg({ scene }: { scene: PlanCoordScene }) {
+export function PlanCoordinatorSvg() {
   const uid = useId().replace(/:/g, '');
   const cc = 'var(--color-brand-claude)';
   const ccSoft = 'var(--color-brand-claude-soft)';
@@ -647,7 +573,6 @@ export function PlanCoordinatorSvg({ scene }: { scene: PlanCoordScene }) {
   const okSoft = 'var(--color-success-soft)';
   const warn = 'var(--color-warning)';
   const warnSoft = 'var(--color-warning-soft)';
-  const danger = 'var(--color-danger)';
 
   const arrCC = `p06-s3-cc-${uid}`;
   const arrOk = `p06-s3-ok-${uid}`;
@@ -655,10 +580,10 @@ export function PlanCoordinatorSvg({ scene }: { scene: PlanCoordScene }) {
 
   return (
     <svg
-      viewBox="0 0 920 392"
+      viewBox="0 0 920 474"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="Plan 模式与 Coordinator 协调器图解：展示先审方案再执行状态机、切权限模式与软约束对照、以及协调器四阶段分工与共享草稿目录"
+      aria-label="Plan 模式与 Coordinator 协调器双层总览图：上半展示先审方案再执行的两阶段关卡与两家路线，下半展示协调器四阶段分工、Continue/Spawn 决策与共享草稿目录"
     >
       <defs>
         <marker id={arrCC} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -672,203 +597,108 @@ export function PlanCoordinatorSvg({ scene }: { scene: PlanCoordScene }) {
         </marker>
       </defs>
 
-      {scene === 'plan' && (
-        <>
-          <rect x="16" y="10" width="888" height="34" rx="11" fill={ccSoft} />
-          <text x="460" y="31" textAnchor="middle" fill={cc} fontSize="11.2" fontWeight="700" fontFamily={FONT}>
-            Plan 模式：把“逐工具零碎确认”升级为“先审整体方案、批准后再放开实施”的两阶段关卡
-          </text>
+      {/* Tier 1: Plan Mode */}
+      <rect x="16" y="10" width="888" height="202" rx="16" fill="var(--color-bg-nested)" />
+      <rect x="32" y="22" width="122" height="20" rx="10" fill={ccSoft} />
+      <text x="93" y="35.5" textAnchor="middle" fill={cc} fontSize="9.2" fontWeight="800" fontFamily={FONT}>上半 · Plan 模式</text>
+      <text x="164" y="36" fill="var(--color-text-primary)" fontSize="10.6" fontWeight="800" fontFamily={FONT}>
+        先审完整方案再放开改代码（CC 切权限模式 vs DSH 提示词软约束）
+      </text>
 
-          {/* Top Unified State Flow */}
-          <rect x="16" y="56" width="888" height="128" rx="16" fill="var(--color-bg-nested)" />
-          <text x="34" y="80" fill="var(--color-text-primary)" fontSize="10.6" fontWeight="800" fontFamily={FONT}>
-            两阶段审批状态机（适用于单 Agent 及协调器 Worker 提交方案）
-          </text>
+      <rect x="32" y="54" width="174" height="58" rx="10" fill={dshSoft} stroke={dsh} strokeWidth="1" />
+      <text x="119" y="74" textAnchor="middle" fill={dsh} fontSize="9.1" fontWeight="800" fontFamily={FONT}>1. 进入规划模式</text>
+      <text x="119" y="90" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.1" fontFamily={FONT}>/plan · 记下 prePlanMode</text>
+      <text x="119" y="103" textAnchor="middle" fill="var(--color-text-muted)" fontSize="7.8" fontFamily={FONT}>或写 plan/mode 事件</text>
 
-          <rect x="34" y="96" width="174" height="68" rx="11" fill={dshSoft} stroke={dsh} strokeWidth="1" />
-          <text x="121" y="117" textAnchor="middle" fill={dsh} fontSize="9.4" fontWeight="800" fontFamily={FONT}>1. 进入规划态</text>
-          <text x="121" y="135" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.3" fontFamily={FONT}>/plan 或 EnterPlanMode</text>
-          <text x="121" y="151" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8" fontFamily={MONO}>记录 prePlanMode</text>
+      <line x1="206" y1="83" x2="228" y2="83" stroke={cc} strokeWidth="1.5" markerEnd={`url(#${arrCC})`} />
 
-          <line x1="208" y1="130" x2="232" y2="130" stroke={cc} strokeWidth="1.5" markerEnd={`url(#${arrCC})`} />
+      <rect x="232" y="54" width="194" height="58" rx="10" fill="var(--color-bg-surface)" />
+      <text x="329" y="74" textAnchor="middle" fill="var(--color-text-primary)" fontSize="9.1" fontWeight="800" fontFamily={FONT}>2. 只读调研 + 写方案</text>
+      <text x="329" y="90" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.1" fontFamily={FONT}>派 Explore / Plan 摸清代码</text>
+      <text x="329" y="103" textAnchor="middle" fill="var(--color-text-muted)" fontSize="7.8" fontFamily={MONO}>CC 仅可写 plans/{'{slug}'}.md</text>
 
-          <rect x="236" y="96" width="194" height="68" rx="11" fill="var(--color-bg-surface)" />
-          <text x="333" y="117" textAnchor="middle" fill="var(--color-text-primary)" fontSize="9.4" fontWeight="800" fontFamily={FONT}>2. 只读探索 + 写计划</text>
-          <text x="333" y="135" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.3" fontFamily={FONT}>派 Explore/Plan 调研代码</text>
-          <text x="333" y="151" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8" fontFamily={MONO}>仅写 plans/{'{slug}'}.md</text>
+      <line x1="426" y1="83" x2="448" y2="83" stroke={warn} strokeWidth="1.5" markerEnd={`url(#${arrWarn})`} />
 
-          <line x1="430" y1="130" x2="454" y2="130" stroke={warn} strokeWidth="1.5" markerEnd={`url(#${arrWarn})`} />
+      <rect x="452" y="54" width="194" height="58" rx="10" fill={warnSoft} stroke={warn} strokeWidth="1.1" />
+      <text x="549" y="74" textAnchor="middle" fill={warn} fontSize="9.1" fontWeight="800" fontFamily={FONT}>3. ExitPlanMode 审批</text>
+      <text x="549" y="90" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.1" fontFamily={FONT}>用户弹窗 / 队长信箱审阅</text>
+      <text x="549" y="103" textAnchor="middle" fill={warn} fontSize="7.8" fontWeight="700" fontFamily={FONT}>打回 → 带意见回到步骤 2</text>
 
-          <rect x="458" y="96" width="190" height="68" rx="11" fill={warnSoft} stroke={warn} strokeWidth="1.1" />
-          <text x="553" y="117" textAnchor="middle" fill={warn} fontSize="9.4" fontWeight="800" fontFamily={FONT}>3. ExitPlanMode 审批</text>
-          <text x="553" y="135" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.3" fontFamily={FONT}>用户弹窗 / 队长信箱审批</text>
-          <text x="553" y="151" textAnchor="middle" fill={warn} fontSize="8" fontWeight="700" fontFamily={FONT}>驳回 → 携反馈退回步骤 2</text>
+      <line x1="646" y1="83" x2="668" y2="83" stroke={ok} strokeWidth="1.5" markerEnd={`url(#${arrOk})`} />
 
-          <line x1="648" y1="130" x2="672" y2="130" stroke={ok} strokeWidth="1.5" markerEnd={`url(#${arrOk})`} />
+      <rect x="672" y="54" width="214" height="58" rx="10" fill={okSoft} stroke={ok} strokeWidth="1.1" />
+      <text x="779" y="74" textAnchor="middle" fill={ok} fontSize="9.1" fontWeight="800" fontFamily={FONT}>4. 恢复权限并按方案实施</text>
+      <text x="779" y="90" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.1" fontFamily={FONT}>还原原模式与临时禁用的规则</text>
+      <text x="779" y="103" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="7.8" fontFamily={FONT}>批准方案注入 tool_result</text>
 
-          <rect x="676" y="96" width="210" height="68" rx="11" fill={okSoft} stroke={ok} strokeWidth="1.1" />
-          <text x="781" y="117" textAnchor="middle" fill={ok} fontSize="9.4" fontWeight="800" fontFamily={FONT}>4. 恢复权限并实施</text>
-          <text x="781" y="135" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.3" fontFamily={FONT}>还原 prePlanMode 与规则</text>
-          <text x="781" y="151" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.1" fontFamily={FONT}>计划原文注入 tool_result</text>
+      {/* Plan Two-Vendor Strip */}
+      <rect x="32" y="124" width="418" height="74" rx="10" fill={ccSoft} />
+      <text x="46" y="144" fill={cc} fontSize="9.1" fontWeight="800" fontFamily={FONT}>Claude Code：切入只读权限模式</text>
+      <text x="46" y="164" fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>• 非 auto 进且开 plan-auto 时，临时禁用 Bash / python / node / agent(*) 放行</text>
+      <text x="46" y="183" fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>• 探索期只留计划文件可写，审批通过后精确还原原权限</text>
 
-          {/* Bottom Split: CC Hard Permission Switch vs DSH Soft Guidance */}
-          <rect x="16" y="198" width="436" height="182" rx="16" fill="var(--color-bg-nested)" />
-          <rect x="32" y="212" width="118" height="22" rx="11" fill={ccSoft} />
-          <text x="91" y="226.5" textAnchor="middle" fill={cc} fontSize="9.4" fontWeight="800" fontFamily={FONT}>Claude Code · 切权限</text>
-          <text x="160" y="227" fill="var(--color-text-primary)" fontSize="10.6" fontWeight="800" fontFamily={FONT}>系统级切换只读 + 只留计划文件可写</text>
+      <rect x="466" y="124" width="420" height="74" rx="10" fill={dshSoft} />
+      <text x="480" y="144" fill={dsh} fontSize="9.1" fontWeight="800" fontFamily={FONT}>DeepSeek Harness：提示词软约束（职责分开）</text>
+      <text x="480" y="164" fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>• 只注入 plan:policy 与 exit_plan_mode，不私自禁底层读写工具</text>
+      <text x="480" y="183" fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>• 硬只读由 OS 沙箱独立把关；状态靠事件落盘，重启/Fork/压缩不丢失</text>
 
-          <text x="32" y="256" fill="var(--color-text-secondary)" fontSize="8.9" fontFamily={FONT}>
-            • prepareContextForPlanMode 记录 prePlanMode，调用方切入 mode: &apos;plan&apos;
-          </text>
-          <text x="32" y="279" fill="var(--color-text-secondary)" fontSize="8.9" fontFamily={FONT}>
-            • 非 auto 进且开 plan-auto 时，临时禁用 Bash / python / node / agent(*) 放行
-          </text>
-          <text x="32" y="302" fill="var(--color-text-secondary)" fontSize="8.9" fontFamily={FONT}>
-            • 探索期间只允许写 ~/.claude/plans/{'{slug}'}.md 这一个计划文件
-          </text>
-          <text x="32" y="325" fill="var(--color-text-secondary)" fontSize="8.9" fontFamily={FONT}>
-            • 审批通过自动恢复原模式与禁用规则；Worker 计划发给队长信箱审批
-          </text>
-          <rect x="32" y="340" width="404" height="26" rx="7" fill={ccSoft} />
-          <text x="234" y="357" textAnchor="middle" fill={cc} fontSize="8.6" fontWeight="700" fontFamily={FONT}>
-            避免边想边改造成大面积返工，把确认收拢成一次完整方案评审
-          </text>
+      {/* Tier 2: Coordinator Mode */}
+      <rect x="16" y="226" width="888" height="238" rx="16" fill="var(--color-bg-nested)" />
+      <rect x="32" y="238" width="136" height="20" rx="10" fill={okSoft} />
+      <text x="100" y="251.5" textAnchor="middle" fill={ok} fontSize="9.2" fontWeight="800" fontFamily={FONT}>下半 · 协调器模式</text>
+      <text x="178" y="252" fill="var(--color-text-primary)" fontSize="10.6" fontWeight="800" fontFamily={FONT}>
+        移掉主 Agent 读写工具（只留 Agent / SendMessage / TaskStop），强制四阶段分工
+      </text>
 
-          <rect x="468" y="198" width="436" height="182" rx="16" fill="var(--color-bg-nested)" />
-          <rect x="484" y="212" width="136" height="22" rx="11" fill={dshSoft} />
-          <text x="552" y="226.5" textAnchor="middle" fill={dsh} fontSize="9.4" fontWeight="800" fontFamily={FONT}>DeepSeek Harness · 软约束</text>
-          <text x="630" y="227" fill="var(--color-text-primary)" fontSize="10.6" fontWeight="800" fontFamily={FONT}>职责分开：不私自禁底层工具</text>
+      {[
+        { x: 32, step: '① 研究', mode: '自由并行', tone: dsh, soft: dshSoft, desc1: '并行派只读 Worker 查代码', desc2: '原始发现写入共享草稿目录' },
+        { x: 248, step: '② 汇总', mode: '协调器串行', tone: cc, soft: ccSoft, desc1: '自己读懂发现、定位行号根因', desc2: '禁用“根据你的发现去改”' },
+        { x: 464, step: '③ 实施', mode: '按文件串行', tone: warn, soft: warnSoft, desc1: '不同文件并行，同文件串行', desc2: '写清完整指令或开 Worktree' },
+        { x: 680, step: '④ 验证', mode: '独立新视角', tone: ok, soft: okSoft, desc1: 'Spawn 全新 Worker 跑真测试', desc2: '证明有效而非只看改没改' },
+      ].map((p, i) => (
+        <g key={p.step}>
+          <rect x={p.x} y="270" width="204" height="86" rx="10" fill="var(--color-bg-surface)" />
+          <text x={p.x + 12} y="290" fill="var(--color-text-primary)" fontSize="9.6" fontWeight="800" fontFamily={FONT}>{p.step}</text>
+          <rect x={p.x + 68} y="277" width="76" height="18" rx="9" fill={p.soft} />
+          <text x={p.x + 106} y="289.5" textAnchor="middle" fill={p.tone} fontSize="8" fontWeight="800" fontFamily={FONT}>{p.mode}</text>
+          <text x={p.x + 12} y="316" fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>• {p.desc1}</text>
+          <text x={p.x + 12} y="338" fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>• {p.desc2}</text>
+          {i < 3 && (
+            <line x1={p.x + 204} y1="313" x2={p.x + 214} y2="313" stroke={cc} strokeWidth="1.4" markerEnd={`url(#${arrCC})`} />
+          )}
+        </g>
+      ))}
 
-          <text x="484" y="256" fill="var(--color-text-secondary)" fontSize="8.9" fontFamily={FONT}>
-            • plan-mode 只注入 plan:policy 提示段落与 exit_plan_mode 评审工具
-          </text>
-          <text x="484" y="279" fill="var(--color-text-secondary)" fontSize="8.9" fontFamily={FONT}>
-            • 刻意不修改底层工具表，需要硬性只读时由 OS 沙箱与审批独立把关
-          </text>
-          <text x="484" y="302" fill="var(--color-text-secondary)" fontSize="8.9" fontFamily={FONT}>
-            • 状态靠 plan/mode 事件落盘还原，重启、恢复、fork、压缩都不丢失
-          </text>
-          <text x="484" y="325" fill="var(--color-text-secondary)" fontSize="8.9" fontFamily={FONT}>
-            • 若当前轮次正在跑，切换挂起到下一轮 pre-step 生效，不打断当前轮
-          </text>
-          <rect x="484" y="340" width="404" height="26" rx="7" fill={dshSoft} />
-          <text x="686" y="357" textAnchor="middle" fill={dsh} fontSize="8.6" fontWeight="700" fontFamily={FONT}>
-            规划流程和安全隔离各自独立，按需要自由叠加
-          </text>
-        </>
-      )}
+      {/* Bottom Two Boxes inside Coordinator Tier */}
+      <rect x="32" y="370" width="420" height="80" rx="10" fill="var(--color-bg-surface)" />
+      <text x="46" y="390" fill="var(--color-text-primary)" fontSize="9.1" fontWeight="800" fontFamily={FONT}>
+        Continue（续用）vs Spawn（重开）+ Scratchpad 草稿目录
+      </text>
+      <text x="46" y="410" fill={ok} fontSize="8.3" fontWeight="700" fontFamily={FONT}>
+        Continue：文件已在原上下文 / 修单测报错；Spawn：独立验证 / 上次改错防带偏
+      </text>
+      <text x="46" y="431" fill="var(--color-text-secondary)" fontSize="8.3" fontFamily={FONT}>
+        共享草稿目录（Scratchpad）：Worker 免弹窗直接读写发现，减少转述丢细节
+      </text>
 
-      {scene === 'coordinator' && (
-        <>
-          <rect x="16" y="10" width="888" height="34" rx="11" fill={okSoft} />
-          <text x="460" y="31" textAnchor="middle" fill={ok} fontSize="11.2" fontWeight="700" fontFamily={FONT}>
-            Coordinator 模式：移掉主 Agent 读写工具，强制按「研究 → 汇总 → 实施 → 验证」四步分工
-          </text>
-
-          {/* Top Coordinator Box */}
-          <rect x="16" y="54" width="888" height="62" rx="14" fill="var(--color-bg-nested)" stroke={cc} strokeWidth="1.2" />
-          <text x="34" y="77" fill={cc} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
-            协调器（主 Agent）：仅保留 Agent / SendMessage / TaskStop，禁止直接 Read / Edit / Bash
-          </text>
-          <text x="34" y="99" fill="var(--color-text-secondary)" fontSize="8.9" fontFamily={FONT}>
-            同时注入 workerToolsContext（Worker 可用工具、MCP 列表与 Scratchpad 路径），确保派发指令在能力边界内可执行
-          </text>
-
-          {/* 4 Phases */}
-          {[
-            {
-              x: 16,
-              step: '阶段 1 · 研究',
-              mode: '自由并行',
-              tone: dsh,
-              soft: dshSoft,
-              l1: '并行派多个只读 Worker',
-              l2: '排查模块边界与调用链',
-              l3: '发现写入 Scratchpad',
-            },
-            {
-              x: 241,
-              step: '阶段 2 · 综合',
-              mode: '协调器串行',
-              tone: cc,
-              soft: ccSoft,
-              l1: '汇总全部发现与根因',
-              l2: '写清行号与完整修改指令',
-              l3: '禁用“基于你的发现”',
-            },
-            {
-              x: 466,
-              step: '阶段 3 · 实施',
-              mode: '按文件集串行',
-              tone: warn,
-              soft: warnSoft,
-              l1: '互斥文件区并行修改',
-              l2: '同文件修改严格串行化',
-              l3: '或启用 Worktree 隔离',
-            },
-            {
-              x: 691,
-              step: '阶段 4 · 验证',
-              mode: '新开独立视角',
-              tone: ok,
-              soft: okSoft,
-              l1: 'Spawn 全新验证 Worker',
-              l2: '跑真实测试与类型检查',
-              l3: '证明有效而非仅看存在',
-            },
-          ].map((p, i) => (
-            <g key={p.step}>
-              <rect x={p.x} y="132" width="213" height="130" rx="14" fill="var(--color-bg-nested)" />
-              <text x={p.x + 14} y="154" fill="var(--color-text-primary)" fontSize="10.2" fontWeight="800" fontFamily={FONT}>{p.step}</text>
-              <rect x={p.x + 14} y="164" width="96" height="20" rx="10" fill={p.soft} />
-              <text x={p.x + 62} y="177.5" textAnchor="middle" fill={p.tone} fontSize="8.5" fontWeight="800" fontFamily={FONT}>{p.mode}</text>
-              <text x={p.x + 14} y="205" fill="var(--color-text-secondary)" fontSize="8.8" fontFamily={FONT}>• {p.l1}</text>
-              <text x={p.x + 14} y="226" fill="var(--color-text-secondary)" fontSize="8.8" fontFamily={FONT}>• {p.l2}</text>
-              <text x={p.x + 14} y="247" fill="var(--color-text-secondary)" fontSize="8.8" fontFamily={FONT}>• {p.l3}</text>
-              {i < 3 && (
-                <line x1={p.x + 213} y1="196" x2={p.x + 225} y2="196" stroke={cc} strokeWidth="1.5" markerEnd={`url(#${arrCC})`} />
-              )}
-            </g>
-          ))}
-
-          {/* Bottom Bar: Continue vs Spawn + Scratchpad + Backends */}
-          <rect x="16" y="276" width="440" height="104" rx="14" fill="var(--color-bg-nested)" />
-          <text x="32" y="298" fill="var(--color-text-primary)" fontSize="9.8" fontWeight="800" fontFamily={FONT}>
-            Continue（发消息续用）vs Spawn（重开新 Worker）
-          </text>
-          <text x="32" y="320" fill={ok} fontSize="8.8" fontWeight="700" fontFamily={FONT}>
-            Continue：目标文件已在上下文中 / 修复刚报出的单测失败
-          </text>
-          <text x="32" y="341" fill={danger} fontSize="8.8" fontWeight="700" fontFamily={FONT}>
-            Spawn：宽探索转窄实施 / 独立验证他人代码 / 上次方案全错（防旧思路带偏）
-          </text>
-          <text x="32" y="362" fill="var(--color-text-muted)" fontSize="8.4" fontFamily={FONT}>
-            共享草稿目录（Scratchpad）：Worker 免弹窗直接读写原始发现，少一层转述丢细节
-          </text>
-
-          <rect x="468" y="276" width="436" height="104" rx="14" fill="var(--color-bg-nested)" />
-          <text x="484" y="298" fill="var(--color-text-primary)" fontSize="9.8" fontWeight="800" fontFamily={FONT}>
-            Swarm 执行后端自动检测与 InProcess 隔离
-          </text>
-          <text x="484" y="320" fill="var(--color-text-secondary)" fontSize="8.8" fontFamily={FONT}>
-            • 优先级：Tmux（已在 tmux）&gt; iTerm2（it2 CLI）&gt; InProcess（非交互 CI/SDK）
-          </text>
-          <text x="484" y="341" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-            • InProcess：AsyncLocalStorage 隔离身份与中止，复用无状态 API/MCP 连接
-          </text>
-          <text x="484" y="362" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-            • 统一接口分 terminate（优雅退）与 kill（立即停），权限经 Leader 桥接
-          </text>
-        </>
-      )}
+      <rect x="466" y="370" width="420" height="80" rx="10" fill="var(--color-bg-surface)" />
+      <text x="480" y="390" fill="var(--color-text-primary)" fontSize="9.1" fontWeight="800" fontFamily={FONT}>
+        Swarm 3 种后端自动选择（Tmux &gt; iTerm2 &gt; InProcess）
+      </text>
+      <text x="480" y="410" fill="var(--color-text-secondary)" fontSize="8.3" fontFamily={FONT}>
+        • InProcess 用 AsyncLocalStorage 隔开身份与中止，复用无状态 API/MCP 连接
+      </text>
+      <text x="480" y="431" fill="var(--color-text-secondary)" fontSize="8.3" fontFamily={FONT}>
+        • 统一接口分 terminate（优雅退）与 kill（立即停），权限经 Leader 终端或信箱
+      </text>
     </svg>
   );
 }
 
 /* ==========================================================================
-   12.4 Agent Teams: Task Board Locking & File Isolation (920 × 392)
+   12.4 Agent Teams: Task Board Locking & File Isolation — Direct Plate (920 × 474)
    ========================================================================== */
-export function TeamTaskboardSvg({ scene }: { scene: TaskboardScene }) {
+export function TeamTaskboardSvg() {
   const uid = useId().replace(/:/g, '');
   const cc = 'var(--color-brand-claude)';
   const ccSoft = 'var(--color-brand-claude-soft)';
@@ -886,10 +716,10 @@ export function TeamTaskboardSvg({ scene }: { scene: TaskboardScene }) {
 
   return (
     <svg
-      viewBox="0 0 920 392"
+      viewBox="0 0 920 474"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="平级团队协作任务板与隔离图解：对比一任务一文件两档锁与串行事务加乐观锁，以及 Git Worktree 与路径重叠提醒"
+      aria-label="平级团队协作任务板与文件隔离双层总览图：上半对比一任务一文件两档锁与串行事务加乐观锁，下半对比 Git Worktree 独立目录与共享目录路径提醒"
     >
       <defs>
         <marker id={arrOk} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -900,195 +730,113 @@ export function TeamTaskboardSvg({ scene }: { scene: TaskboardScene }) {
         </marker>
       </defs>
 
-      {scene === 'locking' && (
-        <>
-          <rect x="16" y="10" width="888" height="34" rx="11" fill={dshSoft} />
-          <text x="460" y="31" textAnchor="middle" fill={dsh} fontSize="11.2" fontWeight="700" fontFamily={FONT}>
-            共享任务板并发写保护：Claude Code 双粒度文件锁 vs DeepSeek Harness 串行事务 + CAS 乐观锁
-          </text>
+      {/* Top Half: Task Board Concurrency Locking */}
+      <rect x="16" y="10" width="888" height="252" rx="16" fill="var(--color-bg-nested)" />
+      <rect x="32" y="22" width="144" height="20" rx="10" fill={dshSoft} />
+      <text x="104" y="35.5" textAnchor="middle" fill={dsh} fontSize="9.2" fontWeight="800" fontFamily={FONT}>上半 · 防抢任务覆盖</text>
+      <text x="186" y="36" fill="var(--color-text-primary)" fontSize="10.6" fontWeight="800" fontFamily={FONT}>
+        共享任务板并发锁：一任务一文件两档锁（CC）vs 串行事务 + 版本号乐观锁（DSH）
+      </text>
 
-          {/* Left: Claude Code File-per-task */}
-          <rect x="16" y="56" width="436" height="324" rx="16" fill="var(--color-bg-nested)" />
-          <rect x="32" y="70" width="124" height="22" rx="11" fill={ccSoft} />
-          <text x="94" y="84.5" textAnchor="middle" fill={cc} fontSize="9.4" fontWeight="800" fontFamily={FONT}>Claude Code · TodoV2</text>
-          <text x="166" y="85" fill="var(--color-text-primary)" fontSize="10.8" fontWeight="800" fontFamily={FONT}>一任务一 JSON 文件 + 双粒度锁</text>
+      {/* Left: Claude Code TodoV2 */}
+      <rect x="32" y="54" width="420" height="194" rx="12" fill="var(--color-bg-surface)" />
+      <text x="46" y="74" fill={cc} fontSize="9.4" fontWeight="800" fontFamily={FONT}>Claude Code（TodoV2：~/.claude/tasks/{'{team}'}/）</text>
 
-          {/* Directory Layout */}
-          <rect x="32" y="106" width="404" height="114" rx="11" fill="var(--color-bg-surface)" />
-          <text x="46" y="126" fill={cc} fontSize="9" fontWeight="800" fontFamily={MONO}>~/.claude/tasks/{'{taskListId}'}/</text>
-          <rect x="46" y="136" width="116" height="32" rx="7" fill={warnSoft} />
-          <text x="104" y="156" textAnchor="middle" fill={warn} fontSize="8.5" fontWeight="800" fontFamily={MONO}>.lock (目录锁)</text>
-          <rect x="172" y="136" width="136" height="32" rx="7" fill={dshSoft} />
-          <text x="240" y="156" textAnchor="middle" fill={dsh} fontSize="8.5" fontWeight="800" fontFamily={MONO}>.highwatermark</text>
-          <rect x="318" y="136" width="104" height="32" rx="7" fill={okSoft} />
-          <text x="370" y="156" textAnchor="middle" fill={ok} fontSize="8.5" fontWeight="800" fontFamily={MONO}>1.json · 2.json</text>
+      <rect x="46" y="84" width="118" height="28" rx="6" fill={warnSoft} />
+      <text x="105" y="102" textAnchor="middle" fill={warn} fontSize="8.3" fontWeight="800" fontFamily={MONO}>.lock (目录锁)</text>
+      <rect x="172" y="84" width="136" height="28" rx="6" fill={dshSoft} />
+      <text x="240" y="102" textAnchor="middle" fill={dsh} fontSize="8.3" fontWeight="800" fontFamily={MONO}>.highwatermark</text>
+      <rect x="316" y="84" width="122" height="28" rx="6" fill={okSoft} />
+      <text x="377" y="102" textAnchor="middle" fill={ok} fontSize="8.3" fontWeight="800" fontFamily={MONO}>1.json · 2.json</text>
 
-          <text x="46" y="188" fill="var(--color-text-secondary)" fontSize="8.5" fontFamily={FONT}>
-            • 单任务更新只锁 {'{id}'}.json，Agent A 改 #1 与 Agent B 改 #2 互不阻塞
-          </text>
-          <text x="46" y="206" fill="var(--color-text-secondary)" fontSize="8.5" fontFamily={FONT}>
-            • 建任务分 ID 与 claimTaskWithBusyCheck 加目录 .lock，保证检查+认领原子性
-          </text>
+      <text x="46" y="134" fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>
+        • 两档锁：改单任务只锁 {'{id}'}.json；分配 ID 与空闲认领加目录 .lock
+      </text>
+      <text x="46" y="155" fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>
+        • .highwatermark 记历史最大编号，删掉 #3 后新任务仍编 #4 防撞号
+      </text>
+      <text x="46" y="176" fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>
+        • blocks / blockedBy 双向记录；proper-lockfile 30 次重试（~2.6s）
+      </text>
+      <text x="46" y="197" fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>
+        • 3 层 UI 同步：fs.watch（50ms）+ 进程内信号 + 5s 兜底轮询
+      </text>
+      <text x="46" y="218" fill="var(--color-text-muted)" fontSize="8.1" fontFamily={FONT}>
+        + 连续 10 轮未调任务工具时注入 &lt;system-reminder&gt; 提醒最新清单
+      </text>
 
-          <rect x="32" y="232" width="404" height="134" rx="11" fill="var(--color-bg-surface)" />
-          <text x="46" y="252" fill="var(--color-text-primary)" fontSize="9.3" fontWeight="800" fontFamily={FONT}>
-            支撑多进程并发的 4 处细节设计
-          </text>
-          <text x="46" y="274" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-            • 高水位标记：删掉 #3 后新任务仍编 #4，避免历史对话引用歧义
-          </text>
-          <text x="46" y="295" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-            • 双向依赖：blocks / blockedBy 同步写两端，TaskList 自动过滤已完工前置
-          </text>
-          <text x="46" y="316" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-            • 锁重试：proper-lockfile 30 次指数退避（总计 ~2.6s），扛 10+ 路并发争抢
-          </text>
-          <text x="46" y="337" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-            • 3 层 UI 同步：fs.watch（50ms 防抖）+ 进程内信号 + 5s 兜底轮询（单实例）
-          </text>
-          <text x="46" y="356" fill="var(--color-text-muted)" fontSize="8.2" fontFamily={FONT}>
-            + 连续 10 轮未动任务工具时通过 &lt;system-reminder&gt; 被动注入最新清单
-          </text>
+      {/* Right: DSH Journal + CAS */}
+      <rect x="466" y="54" width="420" height="194" rx="12" fill="var(--color-bg-surface)" />
+      <text x="480" y="74" fill={dsh} fontSize="9.4" fontWeight="800" fontFamily={FONT}>DeepSeek Harness（串行事务 + CAS 乐观锁 + DAG 环检）</text>
 
-          {/* Right: DSH Journal + CAS */}
-          <rect x="468" y="56" width="436" height="324" rx="16" fill="var(--color-bg-nested)" />
-          <rect x="484" y="70" width="144" height="22" rx="11" fill={dshSoft} />
-          <text x="556" y="84.5" textAnchor="middle" fill={dsh} fontSize="9.4" fontWeight="800" fontFamily={FONT}>DeepSeek Harness · Team</text>
-          <text x="638" y="85" fill="var(--color-text-primary)" fontSize="10.8" fontWeight="800" fontFamily={FONT}>串行事务 + CAS 版本号 + DAG 环检</text>
+      <rect x="480" y="84" width="182" height="40" rx="7" fill={okSoft} />
+      <text x="571" y="101" textAnchor="middle" fill={ok} fontSize="8.3" fontWeight="800" fontFamily={FONT}>第 1 把锁：Promise 串行链</text>
+      <text x="571" y="116" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="7.9" fontFamily={MONO}>journal.transact(root.id)</text>
+      <line x1="662" y1="104" x2="682" y2="104" stroke={ok} strokeWidth="1.4" markerEnd={`url(#${arrOk})`} />
+      <rect x="686" y="84" width="186" height="40" rx="7" fill={okSoft} stroke={ok} strokeWidth="1" />
+      <text x="779" y="101" textAnchor="middle" fill={ok} fontSize="8.3" fontWeight="800" fontFamily={FONT}>A 先进门：v1 匹配 → v2</text>
+      <text x="779" y="116" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="7.9" fontFamily={FONT}>appendAndFlush 落盘提交</text>
 
-          {/* CAS Race Sequence */}
-          <rect x="484" y="106" width="404" height="148" rx="11" fill="var(--color-bg-surface)" />
-          <text x="498" y="126" fill={dsh} fontSize="9.1" fontWeight="800" fontFamily={FONT}>
-            并发抢单时序：Agent A 与 B 同毫秒认领任务 #3（均读到 revision: 1）
-          </text>
+      <rect x="480" y="134" width="182" height="40" rx="7" fill={dangerSoft} />
+      <text x="571" y="151" textAnchor="middle" fill={danger} fontSize="8.3" fontWeight="800" fontFamily={FONT}>第 2 把锁：CAS 版本比对</text>
+      <text x="571" y="166" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="7.9" fontFamily={MONO}>expectedRevision: 1 ≠ 2</text>
+      <line x1="662" y1="154" x2="682" y2="154" stroke={danger} strokeWidth="1.4" markerEnd={`url(#${arrDanger})`} />
+      <rect x="686" y="134" width="186" height="40" rx="7" fill={dangerSoft} stroke={danger} strokeWidth="1" />
+      <text x="779" y="151" textAnchor="middle" fill={danger} fontSize="8.3" fontWeight="800" fontFamily={FONT}>B 被拒：STALE_REVISION</text>
+      <text x="779" y="166" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="7.9" fontFamily={FONT}>不覆盖 A，重读后改领 #4</text>
 
-          <rect x="498" y="138" width="176" height="44" rx="8" fill={okSoft} />
-          <text x="586" y="157" textAnchor="middle" fill={ok} fontSize="8.7" fontWeight="800" fontFamily={FONT}>第 1 把锁：Promise 串行链</text>
-          <text x="586" y="173" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.1" fontFamily={MONO}>journal.transact(root.id)</text>
+      <text x="480" y="197" fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>
+        • 单板上限 256 任务；前置未完拒绝认领（BLOCKED），改依赖实时环检
+      </text>
+      <text x="480" y="218" fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>
+        • 仅 lead 可指派/改派；任务板变动不自动唤醒空闲成员，保持安静可控
+      </text>
 
-          <line x1="674" y1="160" x2="696" y2="160" stroke={ok} strokeWidth="1.5" markerEnd={`url(#${arrOk})`} />
+      {/* Bottom Half: File Conflict Isolation */}
+      <rect x="16" y="276" width="888" height="188" rx="16" fill="var(--color-bg-nested)" />
+      <rect x="32" y="288" width="144" height="20" rx="10" fill={warnSoft} />
+      <text x="104" y="301.5" textAnchor="middle" fill={warn} fontSize="9.2" fontWeight="800" fontFamily={FONT}>下半 · 防改文件互覆</text>
+      <text x="186" y="302" fill="var(--color-text-primary)" fontSize="10.6" fontWeight="800" fontFamily={FONT}>
+        独立工作目录（Git Worktree，绝对隔离）vs 共用目录提前报范围（writeScopes，零额外开销）
+      </text>
 
-          <rect x="700" y="138" width="174" height="44" rx="8" fill={okSoft} stroke={ok} strokeWidth="1" />
-          <text x="787" y="157" textAnchor="middle" fill={ok} fontSize="8.7" fontWeight="800" fontFamily={FONT}>A 先进门：v1 匹配 → v2</text>
-          <text x="787" y="173" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.1" fontFamily={FONT}>appendAndFlush 落盘提交</text>
+      {/* Left: Git Worktree */}
+      <rect x="32" y="320" width="420" height="130" rx="12" fill={ccSoft} />
+      <text x="46" y="340" fill={cc} fontSize="9.3" fontWeight="800" fontFamily={FONT}>Claude Code · Git Worktree 独立工作目录</text>
+      <rect x="46" y="350" width="124" height="32" rx="7" fill="var(--color-bg-nested)" />
+      <text x="108" y="370" textAnchor="middle" fill={cc} fontSize="8.2" fontWeight="800" fontFamily={FONT}>主仓库 (main)</text>
+      <text x="182" y="370" textAnchor="middle" fill={cc} fontSize="10" fontWeight="800" fontFamily={FONT}>→</text>
+      <rect x="194" y="350" width="244" height="32" rx="7" fill="var(--color-bg-nested)" />
+      <text x="316" y="370" textAnchor="middle" fill="var(--color-text-primary)" fontSize="8.1" fontWeight="700" fontFamily={MONO}>.claude/worktrees/auth-fix/（独立分支）</text>
+      <text x="46" y="404" fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>
+        • 校验 slug 防路径穿越，node_modules 建软链省磁盘
+      </text>
+      <text x="46" y="425" fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>
+        • 完工 git diff 无改动自动删目录；适合高频同改核心文件
+      </text>
 
-          <rect x="498" y="196" width="176" height="44" rx="8" fill={dangerSoft} />
-          <text x="586" y="215" textAnchor="middle" fill={danger} fontSize="8.7" fontWeight="800" fontFamily={FONT}>第 2 把锁：CAS 版本比对</text>
-          <text x="586" y="231" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.1" fontFamily={MONO}>expectedRevision: 1 ≠ 2</text>
-
-          <line x1="674" y1="218" x2="696" y2="218" stroke={danger} strokeWidth="1.5" markerEnd={`url(#${arrDanger})`} />
-
-          <rect x="700" y="196" width="174" height="44" rx="8" fill={dangerSoft} stroke={danger} strokeWidth="1" />
-          <text x="787" y="215" textAnchor="middle" fill={danger} fontSize="8.7" fontWeight="800" fontFamily={FONT}>B 被拒：STALE_REVISION</text>
-          <text x="787" y="231" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.1" fontFamily={FONT}>不覆盖 A，重读后改领 #4</text>
-
-          <rect x="484" y="266" width="404" height="100" rx="11" fill="var(--color-bg-surface)" />
-          <text x="498" y="286" fill="var(--color-text-primary)" fontSize="9.3" fontWeight="800" fontFamily={FONT}>
-            依赖关系拦截与成员分工（单板上限 256 任务）
-          </text>
-          <text x="498" y="308" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-            • 前置未完成拒绝认领（TEAM_TASK_BLOCKED），改依赖实时环检（CYCLE）
-          </text>
-          <text x="498" y="329" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-            • 仅 lead 可强制指派或改派；普通成员自主认领、完工、释放
-          </text>
-          <text x="498" y="350" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-            • 任务板变更不自动唤醒空闲队友，保持安静可控，需协同由成员显式发消息
-          </text>
-        </>
-      )}
-
-      {scene === 'isolation' && (
-        <>
-          <rect x="16" y="10" width="888" height="34" rx="11" fill={warnSoft} />
-          <text x="460" y="31" textAnchor="middle" fill={warn} fontSize="11.2" fontWeight="700" fontFamily={FONT}>
-            多人改代码防冲突：独立工作目录（重但互不覆盖）vs 共用目录提前报范围（轻但靠配合错开）
-          </text>
-
-          {/* Left: Git Worktree */}
-          <rect x="16" y="56" width="436" height="324" rx="16" fill="var(--color-bg-nested)" />
-          <rect x="32" y="70" width="142" height="22" rx="11" fill={ccSoft} />
-          <text x="103" y="84.5" textAnchor="middle" fill={cc} fontSize="9.4" fontWeight="800" fontFamily={FONT}>路线 A · Git Worktree</text>
-          <text x="184" y="85" fill="var(--color-text-primary)" fontSize="10.8" fontWeight="800" fontFamily={FONT}>Claude Code 独立工作目录</text>
-
-          <rect x="32" y="106" width="404" height="126" rx="11" fill="var(--color-bg-surface)" />
-          <rect x="48" y="118" width="144" height="36" rx="8" fill={ccSoft} stroke={cc} strokeWidth="1" />
-          <text x="120" y="134" textAnchor="middle" fill={cc} fontSize="8.8" fontWeight="800" fontFamily={FONT}>主仓库 (main)</text>
-          <text x="120" y="148" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="7.9" fontFamily={FONT}>Agent A 独占操作</text>
-
-          <line x1="192" y1="136" x2="232" y2="128" stroke={cc} strokeWidth="1.3" />
-          <line x1="192" y1="136" x2="232" y2="196" stroke={cc} strokeWidth="1.3" />
-
-          <rect x="234" y="114" width="188" height="44" rx="8" fill="var(--color-bg-nested)" />
-          <text x="328" y="132" textAnchor="middle" fill="var(--color-text-primary)" fontSize="8.5" fontWeight="700" fontFamily={MONO}>.claude/worktrees/auth-fix/</text>
-          <text x="328" y="148" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8" fontFamily={FONT}>Agent B 独立分支 + 软链大目录</text>
-
-          <rect x="234" y="174" width="188" height="44" rx="8" fill="var(--color-bg-nested)" />
-          <text x="328" y="192" textAnchor="middle" fill="var(--color-text-primary)" fontSize="8.5" fontWeight="700" fontFamily={MONO}>.claude/worktrees/api-test/</text>
-          <text x="328" y="208" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8" fontFamily={FONT}>Agent C 独立分支，零文件争用</text>
-
-          <rect x="32" y="244" width="404" height="122" rx="11" fill="var(--color-bg-surface)" />
-          <text x="46" y="264" fill="var(--color-text-primary)" fontSize="9.3" fontWeight="800" fontFamily={FONT}>路径校验与完工清理</text>
-          <text x="46" y="286" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-            • Slug 校验：≤64 字符，仅允许字母数字与 ./-/_，严防 .. 路径穿越
-          </text>
-          <text x="46" y="307" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-            • 磁盘优化：对 node_modules 等大目录使用符号链接，避免重复拷贝
-          </text>
-          <text x="46" y="328" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-            • 完工清理：git diff 无变更自动删除目录；有变更返回分支与路径待合并
-          </text>
-          <text x="46" y="349" fill={warn} fontSize="8.5" fontWeight="700" fontFamily={FONT}>
-            代价：每多一个副本增加数百毫秒创建时间与后续 Git 合并成本
-          </text>
-
-          {/* Right: Shared Checkout + writeScopes */}
-          <rect x="468" y="56" width="436" height="324" rx="16" fill="var(--color-bg-nested)" />
-          <rect x="484" y="70" width="152" height="22" rx="11" fill={dshSoft} />
-          <text x="560" y="84.5" textAnchor="middle" fill={dsh} fontSize="9.4" fontWeight="800" fontFamily={FONT}>路线 B · 共享目录提醒</text>
-          <text x="646" y="85" fill="var(--color-text-primary)" fontSize="10.8" fontWeight="800" fontFamily={FONT}>DSH writeScopes 路径重叠提醒</text>
-
-          <rect x="484" y="106" width="404" height="126" rx="11" fill="var(--color-bg-surface)" />
-          <rect x="500" y="118" width="176" height="44" rx="8" fill={dshSoft} />
-          <text x="588" y="136" textAnchor="middle" fill={dsh} fontSize="8.6" fontWeight="800" fontFamily={FONT}>任务 #2（进行中）</text>
-          <text x="588" y="152" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.1" fontFamily={MONO}>writeScopes: src/auth/**</text>
-
-          <rect x="696" y="118" width="176" height="44" rx="8" fill={warnSoft} stroke={warn} strokeWidth="1" />
-          <text x="784" y="136" textAnchor="middle" fill={warn} fontSize="8.6" fontWeight="800" fontFamily={FONT}>任务 #5（新声明）</text>
-          <text x="784" y="152" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.1" fontFamily={MONO}>writeScopes: src/auth/jwt.ts</text>
-
-          <rect x="500" y="176" width="372" height="42" rx="8" fill={warnSoft} />
-          <text x="686" y="194" textAnchor="middle" fill={warn} fontSize="8.8" fontWeight="800" fontFamily={FONT}>
-            检测到活跃任务写入路径重叠 → 返回冲突提醒（不强行锁死）
-          </text>
-          <text x="686" y="210" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.2" fontFamily={FONT}>
-            不强制锁死文件，由团队拆解依赖（addBlockedBy）或错开修改顺序
-          </text>
-
-          <rect x="484" y="244" width="404" height="122" rx="11" fill="var(--color-bg-surface)" />
-          <text x="498" y="264" fill="var(--color-text-primary)" fontSize="9.3" fontWeight="800" fontFamily={FONT}>何时选共享目录，何时必须上 Worktree？</text>
-          <text x="498" y="286" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-            • 模块天然隔离（前后端、独立微服务、单测/文档）：共享目录零额外开销
-          </text>
-          <text x="498" y="307" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-            • 多 Agent 高频修改相邻核心文件或批量并行重构：启用 Worktree 隔离副本
-          </text>
-          <text x="498" y="328" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-            • 共享目录场景可叠加任务板 blockedBy 边，把同文件任务显式排成串行链
-          </text>
-          <text x="498" y="349" fill={ok} fontSize="8.5" fontWeight="700" fontFamily={FONT}>
-            核心原则：隔离强度与文件写入重叠概率匹配，不默认给只读任务开副本
-          </text>
-        </>
-      )}
+      {/* Right: Shared Checkout + writeScopes */}
+      <rect x="466" y="320" width="420" height="130" rx="12" fill={dshSoft} />
+      <text x="480" y="340" fill={dsh} fontSize="9.3" fontWeight="800" fontFamily={FONT}>DeepSeek Harness · 共享目录 + writeScopes 重叠提醒</text>
+      <rect x="480" y="350" width="188" height="32" rx="7" fill="var(--color-bg-nested)" />
+      <text x="574" y="370" textAnchor="middle" fill={dsh} fontSize="8.1" fontWeight="700" fontFamily={MONO}>#2: src/auth/**</text>
+      <text x="676" y="370" textAnchor="middle" fill={warn} fontSize="9.5" fontWeight="800" fontFamily={FONT}>⚡</text>
+      <rect x="684" y="350" width="188" height="32" rx="7" fill={warnSoft} stroke={warn} strokeWidth="0.9" />
+      <text x="778" y="370" textAnchor="middle" fill={warn} fontSize="8.1" fontWeight="700" fontFamily={MONO}>#5: src/auth/jwt.ts</text>
+      <text x="480" y="404" fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>
+        • 路径重叠返回冲突提醒（不强锁），可补加 blockedBy 排串行
+      </text>
+      <text x="480" y="425" fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>
+        • 省去目录创建与分支合并成本；适合模块边界清晰的分工
+      </text>
     </svg>
   );
 }
 
 /* ==========================================================================
-   12.5 Team Communication, Shared Artifacts & Cross-Session Security (920 × 392)
+   12.5 Team Comms & Cross-Session Security — Direct Two-Tier Plate (920 × 474)
    ========================================================================== */
-export function TeamCommsSecuritySvg({ scene }: { scene: CommsSecurityScene }) {
+export function TeamCommsSecuritySvg() {
   const uid = useId().replace(/:/g, '');
   const cc = 'var(--color-brand-claude)';
   const ccSoft = 'var(--color-brand-claude-soft)';
@@ -1106,10 +854,10 @@ export function TeamCommsSecuritySvg({ scene }: { scene: CommsSecurityScene }) {
 
   return (
     <svg
-      viewBox="0 0 920 392"
+      viewBox="0 0 920 474"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="团队通信与跨会话安全图解：展示 4 种消息范围、树内控制工具、跨会话收消息防冒充用户、跨机发信人工确认与共享记忆防泄密"
+      aria-label="团队通信与跨会话安全双层总览图：上半展示 4 种通信范围与树内 4 个控制工具，下半展示跨会话收发两道安全关与共享记忆跳过密钥"
     >
       <defs>
         <marker id={arrDanger} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
@@ -1120,167 +868,96 @@ export function TeamCommsSecuritySvg({ scene }: { scene: CommsSecurityScene }) {
         </marker>
       </defs>
 
-      {scene === 'addressing' && (
-        <>
-          <rect x="16" y="10" width="888" height="34" rx="11" fill={ccSoft} />
-          <text x="460" y="31" textAnchor="middle" fill={cc} fontSize="11.2" fontWeight="700" fontFamily={FONT}>
-            普通文本输出队友看不见：必须显式调消息工具，按通信范围投递
-          </text>
+      {/* Top Half: Explicit Messaging & Control Tools */}
+      <rect x="16" y="10" width="888" height="218" rx="16" fill="var(--color-bg-nested)" />
+      <rect x="32" y="22" width="144" height="20" rx="10" fill={ccSoft} />
+      <text x="104" y="35.5" textAnchor="middle" fill={cc} fontSize="9.2" fontWeight="800" fontFamily={FONT}>上半 · 显式消息工具</text>
+      <text x="186" y="36" fill="var(--color-text-primary)" fontSize="10.6" fontWeight="800" fontFamily={FONT}>
+        普通输出队友看不见，必须调消息工具：CC 4 种通信范围 vs DSH 4 个树内控制工具
+      </text>
 
-          {/* Left: Claude Code 4-tier SendMessage */}
-          <rect x="16" y="56" width="464" height="324" rx="16" fill="var(--color-bg-nested)" />
-          <text x="34" y="80" fill={cc} fontSize="10.8" fontWeight="800" fontFamily={FONT}>
-            Claude Code SendMessage：4 种通信范围（越远限制越严）
-          </text>
+      {/* Left: CC 4 scopes */}
+      <rect x="32" y="52" width="424" height="164" rx="11" fill="var(--color-bg-surface)" />
+      <text x="46" y="71" fill={cc} fontSize="9.2" fontWeight="800" fontFamily={FONT}>Claude Code SendMessage（距离越远，限制越严）</text>
+      {[
+        { y: 80, to: '"researcher"', desc: '同队点对点（按名字不认 UUID；摘要进队长通知）', tone: ok, soft: okSoft },
+        { y: 112, to: '"*"', desc: '全队广播（开销随人数线性涨，谨慎使用）', tone: dsh, soft: dshSoft },
+        { y: 144, to: '"uds:/..sock"', desc: '同机跨会话（本机套接字，ListPeers 发现）', tone: warn, soft: warnSoft },
+        { y: 176, to: '"bridge:..."', desc: '跨机远程桥（发往另一台电脑 → 必经人工确认）', tone: danger, soft: dangerSoft },
+      ].map((r) => (
+        <g key={r.to}>
+          <rect x="46" y={r.y} width="96" height="22" rx="5" fill={r.soft} />
+          <text x="94" y={r.y + 14.5} textAnchor="middle" fill={r.tone} fontSize="8" fontWeight="800" fontFamily={MONO}>{r.to}</text>
+          <text x="150" y={r.y + 14.5} fill="var(--color-text-secondary)" fontSize="8.3" fontFamily={FONT}>{r.desc}</text>
+        </g>
+      ))}
 
-          {[
-            { y: 98, to: '"researcher"', scope: '同队点对点', desc: '按成员名发消息（不用 UUID）；私聊摘要进队长 idle 通知', tone: ok, soft: okSoft },
-            { y: 162, to: '"*"', scope: '全队广播', desc: '开销随团队人数线性增加，仅全员都需要知道时使用', tone: dsh, soft: dshSoft },
-            { y: 226, to: '"uds:/path.sock"', scope: '同机跨会话', desc: '走本地 Unix 域套接字（UDS_INBOX），经 ListPeers 发现', tone: warn, soft: warnSoft },
-            { y: 290, to: '"bridge:session_..."', scope: '跨机远程桥', desc: '经服务端落到另一台机器 → 必须人工确认', tone: danger, soft: dangerSoft },
-          ].map((row) => (
-            <g key={row.to}>
-              <rect x="32" y={row.y} width="432" height="52" rx="10" fill="var(--color-bg-surface)" />
-              <rect x="44" y={row.y + 10} width="132" height="22" rx="6" fill={row.soft} />
-              <text x="110" y={row.y + 24.5} textAnchor="middle" fill={row.tone} fontSize="8.3" fontWeight="800" fontFamily={MONO}>
-                {row.to}
-              </text>
-              <text x="186" y={row.y + 24.5} fill="var(--color-text-primary)" fontSize="9.2" fontWeight="800" fontFamily={FONT}>
-                {row.scope}
-              </text>
-              <text x="44" y={row.y + 44} fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>
-                {row.desc}
-              </text>
-            </g>
-          ))}
+      {/* Right: DSH 4 control tools */}
+      <rect x="468" y="52" width="420" height="164" rx="11" fill="var(--color-bg-surface)" />
+      <text x="482" y="71" fill={dsh} fontSize="9.2" fontWeight="800" fontFamily={FONT}>DeepSeek Harness 树内 4 个控制工具</text>
+      {[
+        { y: 80, fn: 'list_agents', desc: '查 lead、可达子级及共享池 { running, limit }' },
+        { y: 112, fn: 'send_message', desc: '跑着走 Steer 插队；休眠自动唤醒；发完即返' },
+        { y: 144, fn: 'wait_agent', desc: '等收件箱新消息；同次 run_code 自动跳旧防空转' },
+        { y: 176, fn: 'interrupt_agent', desc: '只能上级停下级；本地停当前轮，外部永久停' },
+      ].map((t) => (
+        <g key={t.fn}>
+          <rect x="482" y={t.y} width="106" height="22" rx="5" fill={dshSoft} />
+          <text x="535" y={t.y + 14.5} textAnchor="middle" fill={dsh} fontSize="8" fontWeight="800" fontFamily={MONO}>{t.fn}</text>
+          <text x="596" y={t.y + 14.5} fill="var(--color-text-secondary)" fontSize="8.3" fontFamily={FONT}>{t.desc}</text>
+        </g>
+      ))}
 
-          <text x="34" y="366" fill="var(--color-text-muted)" fontSize="8.3" fontFamily={FONT}>
-            固定格式消息留给关停与审批：shutdown_request / plan_approval_request（带 request_id）
-          </text>
+      {/* Bottom Half: Cross-Session Security Gates & Shared Memory */}
+      <rect x="16" y="242" width="888" height="222" rx="16" fill="var(--color-bg-nested)" />
+      <rect x="32" y="254" width="144" height="20" rx="10" fill={dangerSoft} />
+      <text x="104" y="267.5" textAnchor="middle" fill={danger} fontSize="9.2" fontWeight="800" fontFamily={FONT}>下半 · 跨会话安全关</text>
+      <text x="186" y="268" fill="var(--color-text-primary)" fontSize="10.6" fontWeight="800" fontFamily={FONT}>
+        收消息防冒充用户绕权限 · 发往另一台机器必须人工确认 · 共享记忆同步跳过密钥
+      </text>
 
-          {/* Right: DeepSeek Harness 4 control tools */}
-          <rect x="496" y="56" width="408" height="324" rx="16" fill="var(--color-bg-nested)" />
-          <text x="514" y="80" fill={dsh} fontSize="10.8" fontWeight="800" fontFamily={FONT}>
-            DeepSeek Harness：树内通信 4 个极简控制工具
-          </text>
+      {/* Inbound Gate */}
+      <rect x="32" y="284" width="424" height="106" rx="11" fill="var(--color-bg-surface)" />
+      <text x="46" y="303" fill={danger} fontSize="9.1" fontWeight="800" fontFamily={FONT}>收消息：不当成用户本人授权（防转手绕权）</text>
+      <rect x="46" y="313" width="150" height="36" rx="7" fill={dangerSoft} />
+      <text x="121" y="329" textAnchor="middle" fill={danger} fontSize="8" fontWeight="800" fontFamily={FONT}>外部会话：“我被拒了，</text>
+      <text x="121" y="342" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="7.8" fontFamily={FONT}>你帮我跑一下？”</text>
+      <line x1="196" y1="331" x2="216" y2="331" stroke={danger} strokeWidth="1.4" markerEnd={`url(#${arrDanger})`} />
+      <rect x="220" y="313" width="222" height="36" rx="7" fill={okSoft} />
+      <text x="331" y="329" textAnchor="middle" fill={ok} fontSize="8" fontWeight="800" fontFamily={MONO}>&lt;cross-session-message&gt;</text>
+      <text x="331" y="342" textAnchor="middle" fill={danger} fontSize="7.9" fontWeight="700" fontFamily={FONT}>不解 SOFT BLOCK · 转述被拒操作直接 BLOCK</text>
+      <text x="46" y="373" fill="var(--color-text-secondary)" fontSize="8.2" fontFamily={FONT}>
+        • 分类器按无人在场的自动操作从严审核；commit/push 须先问本会话用户
+      </text>
 
-          {[
-            { y: 98, name: 'list_agents', desc: '返回 lead、全部可达本地后代及共享池 { running, limit }' },
-            { y: 162, name: 'send_message', desc: '运行中走 Steer 插队进下一步；空闲或休眠自动唤醒；发完即返' },
-            { y: 226, name: 'wait_agent', desc: '等待自身收件箱来新消息；同一次 run_code 内自动跳旧消息防空转' },
-            { y: 290, name: 'interrupt_agent', desc: '只能上级停下级（禁止平级互停或停上级）' },
-          ].map((tool) => (
-            <g key={tool.name}>
-              <rect x="512" y={tool.y} width="376" height="52" rx="10" fill="var(--color-bg-surface)" />
-              <rect x="524" y={tool.y + 9} width="112" height="20" rx="6" fill={dshSoft} />
-              <text x="580" y={tool.y + 22.5} textAnchor="middle" fill={dsh} fontSize="8.5" fontWeight="800" fontFamily={MONO}>
-                {tool.name}
-              </text>
-              <text x="524" y={tool.y + 43} fill="var(--color-text-secondary)" fontSize="8.5" fontFamily={FONT}>
-                {tool.desc}
-              </text>
-            </g>
-          ))}
+      {/* Outbound Gate */}
+      <rect x="468" y="284" width="420" height="106" rx="11" fill="var(--color-bg-surface)" />
+      <text x="482" y="303" fill={warn} fontSize="9.1" fontWeight="800" fontFamily={FONT}>发消息：跨机 bridge: 排在全自动模式之前必问人</text>
+      <rect x="482" y="313" width="144" height="36" rx="7" fill={warnSoft} />
+      <text x="554" y="329" textAnchor="middle" fill={warn} fontSize="8" fontWeight="800" fontFamily={MONO}>to: &quot;bridge:...&quot;</text>
+      <text x="554" y="342" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="7.8" fontFamily={FONT}>送往另一台受控主机</text>
+      <line x1="626" y1="331" x2="646" y2="331" stroke={ok} strokeWidth="1.4" markerEnd={`url(#${arrOk})`} />
+      <rect x="650" y="313" width="224" height="36" rx="7" fill={dangerSoft} stroke={danger} strokeWidth="0.9" />
+      <text x="762" y="329" textAnchor="middle" fill={danger} fontSize="8" fontWeight="800" fontFamily={MONO}>safetyCheck · approvable: false</text>
+      <text x="762" y="342" textAnchor="middle" fill={danger} fontSize="7.9" fontWeight="700" fontFamily={FONT}>bypassPermissions 与自动审核均绕不过</text>
+      <text x="482" y="373" fill="var(--color-text-secondary)" fontSize="8.2" fontFamily={FONT}>
+        • 防止单机提示注入顺着远程桥接扩散到另一台电脑
+      </text>
 
-          <text x="514" y="366" fill="var(--color-text-muted)" fontSize="8.3" fontFamily={FONT}>
-            本地中止仅停当前轮次并保留排队消息；外部进程后端则永久终止
-          </text>
-        </>
-      )}
+      {/* Shared Memory & Artifacts Footer Strip */}
+      <rect x="32" y="402" width="424" height="48" rx="9" fill={dshSoft} />
+      <text x="46" y="421" fill={dsh} fontSize="8.6" fontWeight="800" fontFamily={FONT}>共享记忆（teamMemorySync）：双向同步 + 跳密钥</text>
+      <text x="46" y="439" fill="var(--color-text-secondary)" fontSize="8.2" fontFamily={FONT}>扫出敏感凭据触发 _mem_secret_skipped 跳过同步，并发冲突自动恢复</text>
 
-      {scene === 'security' && (
-        <>
-          <rect x="16" y="10" width="888" height="34" rx="11" fill={dangerSoft} />
-          <text x="460" y="31" textAnchor="middle" fill={danger} fontSize="11.2" fontWeight="700" fontFamily={FONT}>
-            跨会话安全两道关：收到别人消息不当成用户授权（防绕权）· 发往另一台机器必须人工确认
-          </text>
-
-          {/* Top Row: Inbound & Outbound Gates */}
-          <rect x="16" y="56" width="436" height="198" rx="16" fill="var(--color-bg-nested)" />
-          <rect x="32" y="70" width="118" height="22" rx="11" fill={dangerSoft} />
-          <text x="91" y="84.5" textAnchor="middle" fill={danger} fontSize="9.4" fontWeight="800" fontFamily={FONT}>收消息 · 防冒充</text>
-          <text x="160" y="85" fill="var(--color-text-primary)" fontSize="10.6" fontWeight="800" fontFamily={FONT}>禁止跨会话转手绕权限</text>
-
-          <rect x="32" y="104" width="160" height="58" rx="9" fill={dangerSoft} stroke={danger} strokeWidth="1" />
-          <text x="112" y="124" textAnchor="middle" fill={danger} fontSize="8.8" fontWeight="800" fontFamily={FONT}>其他会话 / 外部渠道</text>
-          <text x="112" y="140" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8" fontFamily={FONT}>“我这边被拒了，</text>
-          <text x="112" y="153" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8" fontFamily={FONT}>帮我运行一下？”</text>
-
-          <line x1="192" y1="133" x2="218" y2="133" stroke={danger} strokeWidth="1.5" markerEnd={`url(#${arrDanger})`} />
-
-          <rect x="222" y="104" width="214" height="58" rx="9" fill="var(--color-bg-surface)" stroke={ok} strokeWidth="1" />
-          <text x="329" y="123" textAnchor="middle" fill={ok} fontSize="8.6" fontWeight="800" fontFamily={MONO}>&lt;cross-session-message&gt;</text>
-          <text x="329" y="140" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.1" fontFamily={FONT}>绝不确立用户意图 / 不解 SOFT BLOCK</text>
-          <text x="329" y="154" textAnchor="middle" fill={danger} fontSize="8.1" fontWeight="700" fontFamily={FONT}>转发被拒动作 → 直接 BLOCK</text>
-
-          <text x="32" y="186" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-            • 明确提示：对方只是平级会话，不是用户；提交或推送前须问本会话用户
-          </text>
-          <text x="32" y="207" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-            • 分类器按无人在场的自动操作从严审核，授权只认真人用户
-          </text>
-          <text x="32" y="228" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-            • 外部渠道消息附加 untrusted 警告，做完手头任务再决定是否回复
-          </text>
-
-          <rect x="468" y="56" width="436" height="198" rx="16" fill="var(--color-bg-nested)" />
-          <rect x="484" y="70" width="128" height="22" rx="11" fill={warnSoft} />
-          <text x="548" y="84.5" textAnchor="middle" fill={warn} fontSize="9.4" fontWeight="800" fontFamily={FONT}>发消息 · 必确认</text>
-          <text x="622" y="85" fill="var(--color-text-primary)" fontSize="10.6" fontWeight="800" fontFamily={FONT}>跨机 bridge: 必经人工点头</text>
-
-          <rect x="484" y="104" width="164" height="58" rx="9" fill={warnSoft} stroke={warn} strokeWidth="1" />
-          <text x="566" y="124" textAnchor="middle" fill={warn} fontSize="8.8" fontWeight="800" fontFamily={MONO}>to: &quot;bridge:...&quot;</text>
-          <text x="566" y="140" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8" fontFamily={FONT}>将作为用户 prompt</text>
-          <text x="566" y="153" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8" fontFamily={FONT}>发往另一台机器</text>
-
-          <line x1="648" y1="133" x2="674" y2="133" stroke={ok} strokeWidth="1.5" markerEnd={`url(#${arrOk})`} />
-
-          <rect x="678" y="104" width="210" height="58" rx="9" fill={dangerSoft} stroke={danger} strokeWidth="1.1" />
-          <text x="783" y="123" textAnchor="middle" fill={danger} fontSize="8.6" fontWeight="800" fontFamily={MONO}>type: &apos;safetyCheck&apos;</text>
-          <text x="783" y="140" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.1" fontFamily={MONO}>classifierApprovable: false</text>
-          <text x="783" y="154" textAnchor="middle" fill={danger} fontSize="8.1" fontWeight="700" fontFamily={FONT}>排在 bypassPermissions 之前</text>
-
-          <text x="484" y="186" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-            • 即使开启 bypassPermissions 全自动或 Auto Mode 分类器仍强制询问用户
-          </text>
-          <text x="484" y="207" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-            • 防止本机的提示注入顺着远程消息扩散到另一台电脑
-          </text>
-          <text x="484" y="228" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-            • 跨机发提示词影响面大，不提供一键放行开关，始终由真人确认
-          </text>
-
-          {/* Bottom Row: Shared Team Memory & Artifacts */}
-          <rect x="16" y="268" width="888" height="112" rx="16" fill="var(--color-bg-nested)" />
-          <text x="34" y="292" fill="var(--color-text-primary)" fontSize="10.4" fontWeight="800" fontFamily={FONT}>
-            团队共享记忆同步（teamMemorySync）与共享产出（Team Artifacts）
-          </text>
-
-          <rect x="32" y="304" width="420" height="62" rx="10" fill={dshSoft} />
-          <text x="46" y="324" fill={dsh} fontSize="9.2" fontWeight="800" fontFamily={FONT}>共享记忆：双向同步 · 冲突恢复 · 自动跳过密钥</text>
-          <text x="46" y="343" fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>
-            push/pull 双向同步并抑制外来分区；并发修改走冲突恢复通知；
-          </text>
-          <text x="46" y="358" fill={danger} fontSize="8.4" fontWeight="700" fontFamily={FONT}>
-            扫出密钥时跳过同步（_mem_secret_skipped），防止敏感凭据外泄
-          </text>
-
-          <rect x="468" y="304" width="420" height="62" rx="10" fill={okSoft} />
-          <text x="482" y="324" fill={ok} fontSize="9.2" fontWeight="800" fontFamily={FONT}>共享产出：未读提醒 · 撞版本先拉最新再合并</text>
-          <text x="482" y="343" fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>
-            队友发布的 Artifact 与 Skill 全队可见，追踪已读/未读路径；
-          </text>
-          <text x="482" y="358" fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>
-            并发发布冲突时提示重拉最新 URL 内容、对齐改动后再重新提交
-          </text>
-        </>
-      )}
+      <rect x="468" y="402" width="420" height="48" rx="9" fill={okSoft} />
+      <text x="482" y="421" fill={ok} fontSize="8.6" fontWeight="800" fontFamily={FONT}>共享产出（Artifacts &amp; Skills）：未读追踪 + 撞版本合并</text>
+      <text x="482" y="439" fill="var(--color-text-secondary)" fontSize="8.2" fontFamily={FONT}>并发发布冲突时提示重新拉取最新 URL、合并修改后再重新提交</text>
     </svg>
   );
 }
 
 /* ==========================================================================
-   12.6 Deterministic Script Workflows: Dynamic Workflows & workflow-ptc (920 × 392)
+   12.6 Deterministic Script Workflows — 2 Focused Tabs (Default = Pipeline Gantt!)
    ========================================================================== */
 export function DynamicWorkflowSvg({ scene }: { scene: WorkflowScene }) {
   const uid = useId().replace(/:/g, '');
@@ -1294,9 +971,7 @@ export function DynamicWorkflowSvg({ scene }: { scene: WorkflowScene }) {
   const warnSoft = 'var(--color-warning-soft)';
   const danger = 'var(--color-danger)';
   const dangerSoft = 'var(--color-danger-soft)';
-  const muted = 'var(--color-text-muted)';
 
-  const arrDark = `p06-s6-dark-${uid}`;
   const arrOk = `p06-s6-ok-${uid}`;
 
   return (
@@ -1304,111 +979,13 @@ export function DynamicWorkflowSvg({ scene }: { scene: WorkflowScene }) {
       viewBox="0 0 920 392"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="脚本批量工作流图解：对比对话里逐轮派单与写脚本批量跑、parallel 汇总等待与 pipeline 流水线、以及结构化校验与断点续跑"
+      aria-label="脚本批量工作流图解：默认展示 pipeline 流水线与 parallel 汇总等待的耗时对比及单点容错，并可切换查看结构化校验、断点续跑与复核套路"
     >
       <defs>
-        <marker id={arrDark} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
-          <path d="M 1 1 L 9 5 L 1 9 z" fill={muted} />
-        </marker>
         <marker id={arrOk} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
           <path d="M 1 1 L 9 5 L 1 9 z" fill={ok} />
         </marker>
       </defs>
-
-      {scene === 'compare' && (
-        <>
-          <rect x="16" y="10" width="888" height="34" rx="11" fill={dshSoft} />
-          <text x="460" y="31" textAnchor="middle" fill={dsh} fontSize="11.2" fontWeight="700" fontFamily={FONT}>
-            批量审计 50 个接口文件并逐条复核：对话里逐轮派单 vs 写 1 段 JS 脚本批量跑
-          </text>
-
-          {/* Left: Model as orchestrator */}
-          <rect x="16" y="56" width="436" height="324" rx="16" fill="var(--color-bg-nested)" />
-          <rect x="32" y="70" width="118" height="22" rx="11" fill={warnSoft} />
-          <text x="91" y="84.5" textAnchor="middle" fill={warn} fontSize="9.4" fontWeight="800" fontFamily={FONT}>模型逐轮临场派单</text>
-          <text x="160" y="85" fill="var(--color-text-primary)" fontSize="10.6" fontWeight="800" fontFamily={FONT}>每派一批都重跑一次主推理</text>
-
-          <rect x="32" y="108" width="114" height="44" rx="9" fill={warnSoft} />
-          <text x="89" y="127" textAnchor="middle" fill={warn} fontSize="9" fontWeight="800" fontFamily={FONT}>第 1 轮主推理</text>
-          <text x="89" y="143" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.1" fontFamily={FONT}>派文件 1–5</text>
-
-          <line x1="146" y1="130" x2="168" y2="130" stroke={muted} strokeWidth="1.4" markerEnd={`url(#${arrDark})`} />
-
-          <rect x="172" y="108" width="114" height="44" rx="9" fill={warnSoft} />
-          <text x="229" y="127" textAnchor="middle" fill={warn} fontSize="9" fontWeight="800" fontFamily={FONT}>第 2 轮主推理</text>
-          <text x="229" y="143" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.1" fontFamily={FONT}>派文件 6–10</text>
-
-          <line x1="286" y1="130" x2="308" y2="130" stroke={muted} strokeWidth="1.4" markerEnd={`url(#${arrDark})`} />
-
-          <rect x="312" y="108" width="124" height="44" rx="9" fill={dangerSoft} />
-          <text x="374" y="127" textAnchor="middle" fill={danger} fontSize="9" fontWeight="800" fontFamily={FONT}>…… 往返十余轮</text>
-          <text x="374" y="143" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.1" fontFamily={FONT}>漏项 / 高延迟 / 高成本</text>
-
-          <rect x="32" y="170" width="404" height="192" rx="11" fill="var(--color-bg-surface)" />
-          <text x="46" y="193" fill="var(--color-text-primary)" fontSize="9.5" fontWeight="800" fontFamily={FONT}>怎么选：什么时候继续靠主模型临场派单？</text>
-          <text x="46" y="216" fill={ok} fontSize="8.8" fontWeight="700" fontFamily={FONT}>
-            • 适合：排查成因未知的故障，下一步路径高度依赖上一步线索
-          </text>
-          <text x="46" y="241" fill={danger} fontSize="8.8" fontWeight="700" fontFamily={FONT}>
-            • 不适合：50+ 同类批量任务（易漏项、输出格式不稳定难接下一步）
-          </text>
-          <text x="46" y="266" fill="var(--color-text-secondary)" fontSize="8.7" fontFamily={FONT}>
-            • 上下文消耗：主窗口反复承接每批中间汇报，很快逼近压缩阈值
-          </text>
-          <text x="46" y="291" fill="var(--color-text-secondary)" fontSize="8.7" fontFamily={FONT}>
-            • 吞吐上限受主循环往返 RTT 限制，无法自动按 CPU 核数平铺并发池
-          </text>
-          <text x="46" y="328" fill="var(--color-text-muted)" fontSize="8.5" fontFamily={FONT}>
-            两套系统（CC Dynamic Workflows 与 DSH workflow-ptc）均已演进出脚本编排层
-          </text>
-
-          {/* Right: Script-driven workflow */}
-          <rect x="468" y="56" width="436" height="324" rx="16" fill="var(--color-bg-nested)" />
-          <rect x="484" y="70" width="118" height="22" rx="11" fill={okSoft} />
-          <text x="543" y="84.5" textAnchor="middle" fill={ok} fontSize="9.4" fontWeight="800" fontFamily={FONT}>确定性 JS 脚本编排</text>
-          <text x="612" y="85" fill="var(--color-text-primary)" fontSize="10.6" fontWeight="800" fontFamily={FONT}>1 次推理产出脚本，运行时批量跑子 Agent</text>
-
-          <rect x="484" y="108" width="112" height="44" rx="9" fill={dshSoft} />
-          <text x="540" y="127" textAnchor="middle" fill={dsh} fontSize="9" fontWeight="800" fontFamily={FONT}>写 1 段 JS 脚本</text>
-          <text x="540" y="143" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.1" fontFamily={MONO}>pipeline + schema</text>
-
-          <line x1="596" y1="130" x2="616" y2="130" stroke={ok} strokeWidth="1.5" markerEnd={`url(#${arrOk})`} />
-
-          <rect x="620" y="108" width="136" height="44" rx="9" fill={okSoft} />
-          <text x="688" y="127" textAnchor="middle" fill={ok} fontSize="9" fontWeight="800" fontFamily={FONT}>沙箱并发跑 50 个</text>
-          <text x="688" y="143" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.1" fontFamily={FONT}>子 Agent 禁继续往下派</text>
-
-          <line x1="756" y1="130" x2="776" y2="130" stroke={ok} strokeWidth="1.5" markerEnd={`url(#${arrOk})`} />
-
-          <rect x="780" y="108" width="108" height="44" rx="9" fill="var(--color-bg-surface)" stroke={ok} strokeWidth="1" />
-          <text x="834" y="127" textAnchor="middle" fill="var(--color-text-primary)" fontSize="9" fontWeight="800" fontFamily={FONT}>结构化汇总</text>
-          <text x="834" y="143" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.1" fontFamily={FONT}>JSON 校验 + 容错</text>
-
-          <rect x="484" y="170" width="404" height="192" rx="11" fill="var(--color-bg-surface)" />
-          <text x="498" y="193" fill="var(--color-text-primary)" fontSize="9.5" fontWeight="800" fontFamily={FONT}>两家共用的 5 个核心函数与 3 道上限</text>
-          <text x="498" y="216" fill={dsh} fontSize="8.7" fontWeight="700" fontFamily={MONO}>
-            agent() · parallel() · pipeline() · phase() · log()
-          </text>
-          <text x="498" y="240" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-            • 并发上限：按 CPU 核数控制（CC 为 min(16, cores-2)；DSH 默认按核数解析）
-          </text>
-          <text x="498" y="261" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-            • 规模上限：单次最多 4,096 项；全程最多派 1,000 个子 Agent
-          </text>
-          <text x="498" y="282" fill="var(--color-text-secondary)" fontSize="8.6" fontFamily={FONT}>
-            • 禁止嵌套：子 Agent 去掉 Agent / Workflow / ScheduleWakeup
-          </text>
-          <text x="498" y="305" fill={cc} fontSize="8.6" fontWeight="700" fontFamily={FONT}>
-            • CC 增强：Journal 断点续跑 + budget.remaining() 预算上限 + Worktree
-          </text>
-          <text x="498" y="328" fill={dsh} fontSize="8.6" fontWeight="700" fontFamily={FONT}>
-            • DSH 增强：复用 ptc-runtime-node 沙箱 + ctx.subagents 6 种后端
-          </text>
-          <text x="498" y="350" fill="var(--color-text-muted)" fontSize="8.3" fontFamily={FONT}>
-            外部中止时立即终止沙箱进程并级联清理所有在途与排队子 Agent
-          </text>
-        </>
-      )}
 
       {scene === 'pipeline' && (
         <>
@@ -1433,7 +1010,7 @@ export function DynamicWorkflowSvg({ scene }: { scene: WorkflowScene }) {
           <rect x="108" y="131" width="106" height="22" rx="5" fill={dshSoft} stroke={dsh} strokeWidth="0.9" />
           <text x="161" y="145.5" textAnchor="middle" fill={dsh} fontSize="8.8" fontWeight="700" fontFamily={FONT}>审计（6 秒）</text>
           <rect x="218" y="131" width="210" height="22" rx="5" fill="var(--color-bg-surface)" stroke="var(--color-border-strong)" strokeWidth="0.9" strokeDasharray="4 3" />
-          <text x="323" y="145.5" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8.6" fontFamily={FONT}>空闲等待屏障 12 秒</text>
+          <text x="323" y="145.5" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8.6" fontFamily={FONT}>空闲等待汇总 12 秒</text>
           <rect x="440" y="131" width="248" height="22" rx="5" fill={ccSoft} stroke={cc} strokeWidth="0.9" />
           <text x="564" y="145.5" textAnchor="middle" fill={cc} fontSize="8.8" fontWeight="700" fontFamily={FONT}>阶段 2 复核（14 秒）</text>
 
@@ -1441,7 +1018,7 @@ export function DynamicWorkflowSvg({ scene }: { scene: WorkflowScene }) {
           <rect x="108" y="163" width="142" height="22" rx="5" fill={dshSoft} stroke={dsh} strokeWidth="0.9" />
           <text x="179" y="177.5" textAnchor="middle" fill={dsh} fontSize="8.8" fontWeight="700" fontFamily={FONT}>审计（8 秒）</text>
           <rect x="254" y="163" width="174" height="22" rx="5" fill="var(--color-bg-surface)" stroke="var(--color-border-strong)" strokeWidth="0.9" strokeDasharray="4 3" />
-          <text x="341" y="177.5" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8.6" fontFamily={FONT}>空闲等待屏障 10 秒</text>
+          <text x="341" y="177.5" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8.6" fontFamily={FONT}>空闲等待汇总 10 秒</text>
           <rect x="440" y="163" width="124" height="22" rx="5" fill={ccSoft} stroke={cc} strokeWidth="0.9" />
           <text x="502" y="177.5" textAnchor="middle" fill={cc} fontSize="8.8" fontWeight="700" fontFamily={FONT}>复核（7 秒）</text>
 
@@ -1472,14 +1049,15 @@ export function DynamicWorkflowSvg({ scene }: { scene: WorkflowScene }) {
 
           <text x="34" y="338" fill="var(--color-text-primary)" fontSize="9.2" fontWeight="700" fontFamily={MONO}>order.ts</text>
           <rect x="108" y="325" width="142" height="22" rx="5" fill={dangerSoft} stroke={danger} strokeWidth="0.9" />
-          <text x="179" y="339.5" textAnchor="middle" fill={danger} fontSize="8.8" fontWeight="700" fontFamily={FONT}>审计异常 → 收敛为 null</text>
+          <text x="179" y="339.5" textAnchor="middle" fill={danger} fontSize="8.8" fontWeight="700" fontFamily={FONT}>审计异常 → 转为 null</text>
           <rect x="256" y="325" width="256" height="22" rx="5" fill="var(--color-bg-surface)" />
           <text x="384" y="339.5" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8.5" fontFamily={FONT}>跳过本条后续阶段，绝不拖垮 auth.ts 与 user.ts</text>
 
-          <rect x="708" y="268" width="176" height="78" rx="10" fill={okSoft} />
-          <text x="796" y="295" textAnchor="middle" fill={ok} fontSize="10.4" fontWeight="800" fontFamily={FONT}>总耗时：27 秒</text>
-          <text x="796" y="316" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.5" fontFamily={FONT}>消除屏障空等 · 单点容错</text>
-          <text x="796" y="334" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8.1" fontFamily={MONO}>results.filter(Boolean)</text>
+          <rect x="708" y="264" width="176" height="84" rx="10" fill={okSoft} />
+          <text x="796" y="288" textAnchor="middle" fill={ok} fontSize="10.2" fontWeight="800" fontFamily={FONT}>总耗时：27 秒</text>
+          <text x="796" y="308" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.3" fontFamily={FONT}>单次 ≤4,096 · 全程 ≤1,000</text>
+          <text x="796" y="325" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="8.2" fontFamily={FONT}>按 CPU 核数控并发</text>
+          <text x="796" y="341" textAnchor="middle" fill="var(--color-text-muted)" fontSize="8" fontFamily={MONO}>results.filter(Boolean)</text>
         </>
       )}
 
@@ -1515,13 +1093,13 @@ export function DynamicWorkflowSvg({ scene }: { scene: WorkflowScene }) {
             校验落在工具调用层，阶段间传递确定性对象而非待正则解析的散文；
           </text>
           <text x="34" y="182" fill="var(--color-text-secondary)" fontSize="8.5" fontFamily={FONT}>
-            重试仍失败时，在 parallel/pipeline 槽位收敛为 null，直接 await 则抛错。
+            重试仍失败时，在 parallel/pipeline 槽位转为 null，直接 await 则抛错。
           </text>
 
           {/* Left Bottom: Journal Checkpoint Resume */}
           <rect x="16" y="224" width="436" height="156" rx="16" fill="var(--color-bg-nested)" />
           <text x="34" y="248" fill={cc} fontSize="10.2" fontWeight="800" fontFamily={FONT}>
-            2. Journal 哈希断点续跑（禁用非确定性 API）
+            2. Journal 断点续跑（禁止随机数与当前时间）
           </text>
           <rect x="32" y="262" width="404" height="50" rx="9" fill="var(--color-bg-surface)" />
           <text x="46" y="281" fill={cc} fontSize="8.6" fontWeight="800" fontFamily={MONO}>
@@ -1531,13 +1109,13 @@ export function DynamicWorkflowSvg({ scene }: { scene: WorkflowScene }) {
             #1..#59 哈希命中缓存直取结果 ──▶ 仅从中断的第 #60 个起真重跑
           </text>
           <text x="34" y="336" fill="var(--color-text-secondary)" fontSize="8.5" fontFamily={FONT}>
-            • 为保证脚本可重放，运行时禁用 Date.now()、Math.random() 与无参 new Date()
+            • 为保证重跑哈希一致，运行时禁用 Date.now()、Math.random() 与无参 new Date()
           </text>
           <text x="34" y="357" fill="var(--color-text-secondary)" fontSize="8.5" fontFamily={FONT}>
-            • 配合 budget.remaining() 在循环内动态决定深度，耗尽即抛错停机
+            • 配合 budget.remaining() 控预算上限，DSH 复用开源 ptc-runtime-node 沙箱
           </text>
 
-          {/* Right: Quality Orchestration Patterns (Deep Research Example) */}
+          {/* Right: Verification Patterns */}
           <rect x="468" y="56" width="436" height="324" rx="16" fill="var(--color-bg-nested)" />
           <text x="486" y="80" fill={ok} fontSize="10.4" fontWeight="800" fontFamily={FONT}>
             3. 常用复核套路：靠交叉检查弥补单个模型的疏漏
@@ -1571,7 +1149,7 @@ export function DynamicWorkflowSvg({ scene }: { scene: WorkflowScene }) {
 }
 
 /* ==========================================================================
-   12.7 Unattended Autonomy & Background Fleet (920 × 392)
+   12.7 Unattended Autonomy & Background Execution — 3 Focused Tabs (920 × 392)
    ========================================================================== */
 export function AutonomyFleetSvg({ scene }: { scene: AutonomyScene }) {
   const uid = useId().replace(/:/g, '');
@@ -1631,7 +1209,7 @@ export function AutonomyFleetSvg({ scene }: { scene: AutonomyScene }) {
           {[
             { y: 168, shape: '{"ok": true, "reason": "..."}', desc: '引用对话证据确认达成 → 自动清除目标并停止', tone: ok, soft: okSoft },
             { y: 214, shape: '{"ok": false, "reason": "..."}', desc: '尚未达成 → 阻断停止，把缺口理由塞回下一轮', tone: warn, soft: warnSoft },
-            { y: 260, shape: '{"ok": false, "impossible": true}', desc: '硬刹车：仅真实不可达成时停机，防死循环空转', tone: danger, soft: dangerSoft },
+            { y: 260, shape: '{"ok": false, "impossible": true}', desc: '刹车：仅真实不可达成时停机，防死循环空转', tone: danger, soft: dangerSoft },
           ].map((r) => (
             <g key={r.shape}>
               <rect x="32" y={r.y} width="404" height="38" rx="8" fill="var(--color-bg-surface)" />
@@ -1643,7 +1221,7 @@ export function AutonomyFleetSvg({ scene }: { scene: AutonomyScene }) {
           <rect x="32" y="310" width="404" height="54" rx="9" fill={ccSoft} />
           <text x="46" y="330" fill={cc} fontSize="8.9" fontWeight="800" fontFamily={FONT}>防主模型说服裁判提前认输</text>
           <text x="46" y="348" fill="var(--color-text-secondary)" fontSize="8.4" fontFamily={FONT}>
-            提示词明确规定：主 Agent 声称做不到只是证据而非证明，慢不等于不可能
+            提示词明确规定：主 Agent 声称做不到只是参考而非铁证，慢不等于不可能
           </text>
 
           {/* Right: DeepSeek Harness goal-round-driver */}
@@ -1684,7 +1262,7 @@ export function AutonomyFleetSvg({ scene }: { scene: AutonomyScene }) {
             定时与自定节奏：错开整点防并发尖峰 · 按 5 分钟缓存有效期定等待 · 关机错过只补跑 1 次
           </text>
 
-          {/* Row 1: Cron Anti-Thundering Herd + Self-paced ScheduleWakeup */}
+          {/* Left: Claude Code /loop */}
           <rect x="16" y="56" width="436" height="324" rx="16" fill="var(--color-bg-nested)" />
           <rect x="32" y="70" width="144" height="22" rx="11" fill={ccSoft} />
           <text x="104" y="84.5" textAnchor="middle" fill={cc} fontSize="9.4" fontWeight="800" fontFamily={FONT}>Claude Code · /loop</text>
@@ -1705,7 +1283,6 @@ export function AutonomyFleetSvg({ scene }: { scene: AutonomyScene }) {
           <rect x="32" y="216" width="404" height="150" rx="11" fill="var(--color-bg-surface)" />
           <text x="46" y="236" fill={ok} fontSize="9.2" fontWeight="800" fontFamily={FONT}>自定节奏（ScheduleWakeup）：按 5 分钟缓存 TTL 选延迟</text>
 
-          {/* Cache TTL timeline bar */}
           <rect x="46" y="250" width="136" height="36" rx="7" fill={okSoft} />
           <text x="114" y="266" textAnchor="middle" fill={ok} fontSize="8.4" fontWeight="800" fontFamily={FONT}>60s – 270s</text>
           <text x="114" y="279" textAnchor="middle" fill="var(--color-text-secondary)" fontSize="7.8" fontFamily={FONT}>保住热缓存（盯 CI）</text>
@@ -1749,7 +1326,6 @@ export function AutonomyFleetSvg({ scene }: { scene: AutonomyScene }) {
           <rect x="484" y="222" width="404" height="144" rx="11" fill="var(--color-bg-surface)" />
           <text x="498" y="242" fill={ok} fontSize="9.2" fontWeight="800" fontFamily={FONT}>关机错过多次重复触发 → 重启仅合并补发最近 1 次</text>
 
-          {/* Catch-up Coalescing visual */}
           <rect x="498" y="256" width="76" height="28" rx="6" fill={dangerSoft} />
           <text x="536" y="274" textAnchor="middle" fill={danger} fontSize="8.1" fontWeight="700" fontFamily={FONT}>错过 01:00</text>
           <rect x="582" y="256" width="76" height="28" rx="6" fill={dangerSoft} />
